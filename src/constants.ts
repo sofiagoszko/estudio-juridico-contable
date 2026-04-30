@@ -31,7 +31,7 @@ export const EQUIPO: MiembroEquipo[] = [
     especialidad: 'Derecho Laboral, Civil y Comercial, Familia y Sucesiones',  
     foto: fotoAbogada,                                 
     whatsapp: '5491168166928',                  
-    whatsappMensaje: 'Hola%2C%20me%20contacto%20desde%20la%20página%20%20del%20estudio.',
+    whatsappMensaje: 'Hola%2C%20me%20contacto%20desde%20la%20página%20del%20estudio.',
   },
   {
     id: 'contadora',
@@ -40,7 +40,7 @@ export const EQUIPO: MiembroEquipo[] = [
     especialidad: 'Contabilidad y Asesoría Impositiva', 
     foto: null,                                 
     whatsapp: '5491121786865',                  
-    whatsappMensaje: 'Hola%2C%20me%20contacto%20desde%20la%20página%20%20del%20estudio.',
+    whatsappMensaje: 'Hola%2C%20me%20contacto%20desde%20la%20página%20del%20estudio.',
   },
 ]
 
