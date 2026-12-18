@@ -52,3 +52,19 @@ No bajar de la 4.6.6: las anteriores pueden [agotar la memoria](https://github.c
 - **`DEV_AUTH_BYPASS` no se declara en producción** y nunca se carga ahí.
 - **Variables vacías en producción:** `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` y `ALLOWED_ORIGIN` no tienen valor hasta el #34 y el #35. El código que las use (#9 y #10) tiene que rechazar la petición si están vacías, nunca dejarla pasar.
 - **Sin URL de `workers.dev` ni de vista previa en producción:** Cloudflare Access protege solo el dominio del estudio, y esas direcciones quedarían afuera. Hasta tener dominio, el sitio de producción no es accesible.
+
+## WhatsApp y spam
+
+El enlace no envía mensajes: abre el chat con el texto escrito y la persona tiene que tocar "Enviar".
+
+**Riesgo aceptado:** el número es público. Está en el enlace, en la API pública de contenido y, como teléfono, en el pie del sitio. Un bot puede leerlo y el código no lo puede evitar.
+
+Lo que sí ayuda se configura en el teléfono de cada profesional:
+
+- Usar una línea del estudio con WhatsApp Business, no la personal.
+- Activar el bloqueo de mensajes de cuentas desconocidas en la configuración de privacidad de WhatsApp.
+- Bloquear y reportar cada mensaje de spam.
+
+**Descartado por ahora:** una redirección del Worker con límite de intentos. Frena a los bots más simples, pero el número se ve igual al abrir el chat. Si el spam aparece, se evalúa en un issue propio.
+
+En las pruebas, no enviar mensajes a los números de ejemplo: podrían ser de alguien.

@@ -126,6 +126,24 @@ Las usuarias solo pueden elegir archivos **JPG o PNG**; el panel bloquea el rest
 
 Las imágenes de ejemplo están en `public/media/`, para que se vean en esa misma dirección sin subir nada a R2.
 
+### Enlaces de WhatsApp
+
+Todos los enlaces se arman con `shared/whatsapp.ts`, nunca a mano en un componente.
+
+| Dónde | Función |
+|---|---|
+| Tarjeta de servicio | `whatsappDeServicio(profesionales, area, servicio)` |
+| Sobre nosotras | `whatsappDeProfesional(profesional)` |
+| Menú móvil | `whatsappDeProfesional(profesionalDeArea(profesionales, area))` |
+| Sugerencia del campo en el panel | `mensajePorDefecto(profesional, servicio)` |
+
+- **Área sin profesional:** lanza un error en lugar de armar un enlace roto. Con contenido validado no pasa.
+- **Nombre de pila:** se deduce de `nombre`, porque el contenido no lo guarda aparte. Se quitan los tratamientos del principio ("Dra.", "Cdora.") y se toma la primera palabra: "María Laura Fernández" da "María".
+- **Título en minúscula:** se pasa entero, como en la maqueta, así que una sigla también cambia ("IVA" da "iva"). Si queda mal, se carga un mensaje propio en ese servicio.
+- **Mensaje propio opcional:** si fuera obligatorio, habría que mantener uno por servicio y quedarían viejos al cambiar un título o una profesional.
+
+Sobre el spam a esos números, ver [seguridad.md](seguridad.md#whatsapp-y-spam).
+
 ## Alias
 
 | Alias | Carpeta | Disponible en |
