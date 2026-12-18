@@ -38,7 +38,9 @@ Copiar `.dev.vars.example` como `.dev.vars` y completar los valores ahí. Git ig
 ```text
 ├── docs/              Documentación y reglas de trabajo
 ├── public/            Archivos que se publican sin procesar (íconos)
+│   └── media/         Imágenes del contenido de ejemplo
 ├── shared/            Código común al frontend y al Worker
+│   └── content/       Esquema del contenido del sitio y JSON de ejemplo
 ├── src/               Frontend
 │   ├── app/           Arranque de la aplicación y composición de las pantallas
 │   ├── features/      Una carpeta por funcionalidad del sitio o del panel
@@ -99,6 +101,30 @@ Wrangler no hereda variables, secretos, KV ni R2 entre entornos: lo que se agreg
 | `DEV_AUTH_BYPASS` | Secreto, solo local | Simular una sesión de Access |
 
 Los ids de KV y R2 y los valores vacíos de producción se completan en el #34 y el #35.
+
+## Contenido
+
+Todo el contenido del sitio es un único JSON. `shared/content/schema.ts` define su forma con Zod y es la fuente de verdad para el Worker y el panel: los tipos (`Content`, `Area`, `Servicio`, `Profesional`) salen de ahí y los mensajes de error ya están escritos para mostrarse en el panel.
+
+`shared/content/ejemplo.json` tiene los textos de la maqueta. Los nombres, teléfonos y mails son de ejemplo.
+
+### Reglas que no se ven en los tipos
+
+- **Textos:** se guardan sin espacios en los extremos. Uno con solo espacios cuenta como vacío.
+- **`id` de servicio:** es el ancla `#s-<id>`, así que no se repite ni siquiera entre áreas. Es un texto legible, como `laboral`, y no un UUID, porque se ve en los enlaces que se comparten. No cambia aunque se edite el título.
+- **`mensajeWhatsapp`:** puede faltar o estar vacío. En los dos casos se usa el mensaje por defecto.
+- **Profesionales:** exactamente dos, una por área.
+- **Servicios:** entre 1 y 20 por área.
+- **Campos desconocidos:** se descartan sin dar error. Así, una versión vieja sigue siendo legible si después se quita un campo.
+- **Largos:** Zod cuenta un emoji como un carácter y `.length` como dos. Los contadores del panel tienen que usar `[...texto].length` para coincidir.
+
+### Imágenes
+
+El contenido guarda la clave del archivo, no la dirección. El sitio la pide en `/media/<clave>`.
+
+Las usuarias solo pueden elegir archivos **JPG o PNG**; el panel bloquea el resto (#27). El navegador los convierte a WebP antes de subirlos, por eso el esquema acepta claves `.webp` además de `.jpg` y `.png`, que son las de las imágenes de ejemplo.
+
+Las imágenes de ejemplo están en `public/media/`, para que se vean en esa misma dirección sin subir nada a R2.
 
 ## Alias
 
