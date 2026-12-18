@@ -1,0 +1,5 @@
+TURNSTILE_SECRET_KEY=
+EMAIL_API_KEY=
+
+# "true" simula una sesión de Access. Solo funciona en local.
+DEV_AUTH_BYPASS=

@@ -27,3 +27,15 @@ Seguir los pasos de [AGENTS.md](AGENTS.md), sección 5, "Dependencias". Valen ta
 | Excepción | Motivo | Cuándo se quita |
 |---|---|---|
 | `overrides` de `eslint-plugin-jsx-a11y` en `package.json` | La última versión (6.10.2) declara soporte solo hasta ESLint 9, que quedó sin soporte el 6/8/2026. Se probaron todas sus reglas con ESLint 10 | Cuando el plugin [declare soporte para ESLint 10](https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/issues/1075) |
+| `hono` 5.0.3 se instaló el 18/12/2026, con 4 días de publicado | Corrige dos fallas que tienen las versiones anteriores: [middlewares que no se ejecutan](https://github.com/honojs/hono/security/advisories/GHSA-4g8q-x826-x59j) y [validaciones que se saltean](https://github.com/honojs/hono/security/advisories/GHSA-j3r2-rrfw-mq2r). No tiene dependencias ni scripts de instalación, y su firma de origen coincide con el repositorio oficial | Fue por única vez, con `--min-release-age-exclude=hono`. `.npmrc` no cambió |
+
+### Scripts de instalación bloqueados
+
+`esbuild`, `workerd` y `fsevents` traen un script de instalación. `ignore-scripts` no lo ejecuta y todo funciona igual. Si aparece otro paquete con script, hay que revisarlo antes de instalar.
+
+## Worker
+
+- **Secretos:** `wrangler.jsonc` lista solo los nombres. Los valores van en `.dev.vars` en local y en `wrangler secret put` en producción. Si falta alguno, Wrangler rechaza el despliegue.
+- **`DEV_AUTH_BYPASS` no se declara en producción** y nunca se carga ahí.
+- **Variables vacías en producción:** `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` y `ALLOWED_ORIGIN` no tienen valor hasta el #34 y el #35. El código que las use (#9 y #10) tiene que rechazar la petición si están vacías, nunca dejarla pasar.
+- **Sin URL de `workers.dev` ni de vista previa en producción:** Cloudflare Access protege solo el dominio del estudio, y esas direcciones quedarían afuera. Hasta tener dominio, el sitio de producción no es accesible.
