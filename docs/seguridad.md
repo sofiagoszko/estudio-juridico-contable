@@ -33,6 +33,13 @@ Seguir los pasos de [AGENTS.md](AGENTS.md), sección 5, "Dependencias". Valen ta
 
 `esbuild`, `workerd` y `fsevents` traen un script de instalación. `ignore-scripts` no lo ejecuta y todo funciona igual. Si aparece otro paquete con script, hay que revisarlo antes de instalar.
 
+## GitHub Actions
+
+- **Actions fijadas por SHA**, con la versión en un comentario. Un tag se puede mover a otro código; un SHA, no. Al actualizar una, verificar que el SHA sea el del tag oficial y que tenga al menos 7 días de publicada.
+- **Permisos de solo lectura:** el workflow lee el código y nada más.
+- **El token de GitHub no queda en disco** (`persist-credentials: false`), para que el código de las dependencias no pueda leerlo de ahí.
+- **Sin secretos:** los tests y el build no los necesitan.
+
 ## Worker
 
 - **Secretos:** `wrangler.jsonc` lista solo los nombres. Los valores van en `.dev.vars` en local y en `wrangler secret put` en producción. Si falta alguno, Wrangler rechaza el despliegue.

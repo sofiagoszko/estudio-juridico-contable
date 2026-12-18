@@ -117,6 +117,13 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 
 **En Windows**, si los tests del frontend fallan con `Vitest failed to find the current suite`, la terminal está en `c:\` en minúscula. Se resuelve entrando a la carpeta con `C:\` en mayúscula.
 
+## CI
+
+`.github/workflows/ci.yml` corre en cada PR hacia `dev` o `main` y después de cada merge a esas ramas. Ejecuta `npm ci`, `lint`, `typecheck`, `test` y `build`, en ese orden, y se detiene en el primero que falla.
+
+- **Versión de Node:** la define `.nvmrc`. Al cambiarla, verificar que traiga npm 11.10 o posterior, porque una versión anterior ignora `min-release-age`.
+- **Nombre del check:** las reglas de `dev` y `main` lo exigen como `Lint, tipos, tests y build`. Si se cambia el `name` del job, hay que actualizarlo también en las reglas; si no, los PR quedan esperando un check que nunca llega.
+
 ## Decisiones
 
 - **Tokens de diseño en `src/index.css`**, dentro de `@theme`. Es la forma nativa de Tailwind 4 y reemplaza a `tailwind.config`. Por ahora están los colores y las familias tipográficas; el resto llega con el sistema de diseño (#12).
