@@ -1,0 +1,24 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-night-900: #0b1230;
+  --color-cream-50: #fdfbf7;
+  --color-mist-100: #eaf0f5;
+  --color-accent-600: #2337d6;
+  --color-ink-900: #1b1d29;
+  --color-ink-600: #545867;
+  --color-ink-500: #6b6f7d;
+  --color-line: #d6dae2;
+  --color-line-soft: #e4e7ec;
+  --color-error-700: #a3321f;
+  --color-onnight-muted: #b8bed3;
+
+  --font-serif: 'Libre Caslon Text', Georgia, serif;
+  --font-sans: 'Source Sans 3', system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-cream-50 font-sans text-ink-900;
+  }
+}
