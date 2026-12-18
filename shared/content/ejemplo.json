@@ -1,0 +1,129 @@
+{
+  "portada": {
+    "rotulo": "Abogacía · Contabilidad e impuestos",
+    "titulo": "Estudio Integral Jurídico-Contable",
+    "bajada": "Resolvemos tus temas legales, contables e impositivos en un solo lugar: una abogada y una asesora impositiva que trabajan tu consulta en conjunto.",
+    "imagen": "hero-luz.jpg"
+  },
+  "areas": {
+    "juridica": {
+      "titulo": "Servicios jurídicos",
+      "descripcion": "Te asesoramos y representamos en conflictos familiares, laborales y por siniestros, desde la primera consulta hasta la resolución.",
+      "servicios": [
+        {
+          "id": "familia-y-sucesiones",
+          "titulo": "Familia y sucesiones",
+          "resumenMenu": "Divorcios, alimentos, sucesiones",
+          "descripcion": "Divorcios, alimentos, cuidado personal y régimen de comunicación. Iniciamos y seguimos sucesiones y declaratorias de herederos."
+        },
+        {
+          "id": "laboral",
+          "titulo": "Laboral",
+          "resumenMenu": "Despidos, liquidaciones, accidentes",
+          "descripcion": "Despidos, liquidaciones finales, accidentes de trabajo e intercambio de telegramas, tanto para trabajadores como para empleadores."
+        },
+        {
+          "id": "siniestros",
+          "titulo": "Siniestros",
+          "resumenMenu": "Accidentes de tránsito y daños",
+          "descripcion": "Reclamos por accidentes de tránsito y daños ante aseguradoras, en mediación y en sede judicial."
+        },
+        {
+          "id": "otros-servicios",
+          "titulo": "Otros servicios",
+          "resumenMenu": "Contratos, cartas documento, mediaciones",
+          "descripcion": "Contratos de alquiler, cartas documento, mediaciones y otras consultas civiles. Si no sabés por dónde empezar, contanos tu caso y te orientamos."
+        }
+      ]
+    },
+    "contable": {
+      "titulo": "Servicios contables e impositivos",
+      "descripcion": "Para monotributistas, autónomos y pequeños contribuyentes que quieren tener sus obligaciones ante ARCA y ARBA en orden.",
+      "servicios": [
+        {
+          "id": "monotributo",
+          "titulo": "Monotributo",
+          "resumenMenu": "Alta, recategorización y baja",
+          "descripcion": "Alta, recategorización semestral, pago mensual y baja. Te ayudamos a elegir la categoría correcta según lo que facturás."
+        },
+        {
+          "id": "facturacion-electronica",
+          "titulo": "Facturación electrónica",
+          "resumenMenu": "Punto de venta y facturas en ARCA",
+          "descripcion": "Habilitamos tu punto de venta en ARCA y te mostramos cómo emitir facturas desde la computadora o el celular."
+        },
+        {
+          "id": "ingresos-brutos",
+          "titulo": "Ingresos Brutos",
+          "resumenMenu": "Inscripción y declaraciones en ARBA",
+          "descripcion": "Inscripción en ARBA, régimen simplificado o general, y presentación de las declaraciones juradas."
+        },
+        {
+          "id": "responsables-inscriptos",
+          "titulo": "Responsables inscriptos",
+          "resumenMenu": "IVA y Ganancias",
+          "descripcion": "IVA y Ganancias, mensuales y anuales, para quienes superan los topes del monotributo."
+        },
+        {
+          "id": "ganancias-y-bienes-personales",
+          "titulo": "Ganancias y Bienes Personales",
+          "resumenMenu": "Declaraciones juradas anuales",
+          "descripcion": "Declaraciones juradas anuales de personas humanas. También el formulario F.572 (SIRADIG) si trabajás en relación de dependencia."
+        },
+        {
+          "id": "consultas-puntuales",
+          "titulo": "Consultas puntuales",
+          "resumenMenu": "Una duda o un trámite aislado",
+          "descripcion": "Una duda concreta, una intimación de ARCA o ARBA, o un trámite aislado. Lo resolvemos en una consulta."
+        }
+      ],
+      "notaAbono": "Podés contratarnos con un abono mensual, que incluye el aviso y la presentación de tus vencimientos, o por trámite."
+    }
+  },
+  "nosotras": {
+    "rotulo": "Quiénes somos",
+    "titulo": "Sobre nosotras",
+    "texto": "Somos una abogada y una asesora impositiva que decidimos trabajar juntas porque muchos temas de la vida cotidiana tienen una parte legal y otra impositiva: una sucesión con bienes a declarar, un despido con su liquidación, un alquiler que hay que facturar. Atendemos cada consulta de forma personal y te explicamos cada paso con claridad."
+  },
+  "profesionales": [
+    {
+      "id": "laura-fernandez",
+      "nombre": "Dra. Laura Fernández",
+      "titulo": "Abogada (UBA)",
+      "matriculaOTrayectoria": "Colegio de Abogados, T.º 58 F.º 214",
+      "descripcion": "Amplia experiencia en derecho de familia, sucesiones y laboral. Prioriza los acuerdos cuando son posibles y el litigio cuando hace falta.",
+      "foto": "profile.png",
+      "telefono": "+54 9 221 555-0101",
+      "whatsapp": "5492215550101",
+      "email": "juridico@estudiointegral.com.ar",
+      "area": "juridica"
+    },
+    {
+      "id": "carolina-diaz",
+      "nombre": "Carolina Díaz",
+      "titulo": "Asesora impositiva",
+      "matriculaOTrayectoria": "Años de trabajo en estudios contables",
+      "descripcion": "Se formó trabajando en estudios contables y conoce de cerca los trámites ante ARCA y ARBA: monotributo, Ingresos Brutos y facturación electrónica. Te explica cada paso sin vueltas.",
+      "foto": "profile.png",
+      "telefono": "+54 9 221 555-0102",
+      "whatsapp": "5492215550102",
+      "email": "contable@estudiointegral.com.ar",
+      "area": "contable"
+    }
+  ],
+  "contacto": {
+    "texto": "Escribinos y te respondemos dentro de las 48 horas hábiles. La primera respuesta no tiene costo.",
+    "horario": "Lunes a viernes de 9 a 18 hs"
+  },
+  "pie": {
+    "descripcion": "Asesoramiento jurídico, contable e impositivo para particulares y pequeños contribuyentes."
+  },
+  "seo": {
+    "titulo": "Estudio Integral Jurídico-Contable",
+    "descripcion": "Asesoramiento jurídico, contable e impositivo para particulares y pequeños contribuyentes.",
+    "imagen": "hero-luz.jpg"
+  },
+  "privacidad": {
+    "texto": "Tus datos se tratan según la Ley 25.326. La Agencia de Acceso a la Información Pública es el órgano de control de esa ley."
+  }
+}

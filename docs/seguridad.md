@@ -29,6 +29,12 @@ Seguir los pasos de [AGENTS.md](AGENTS.md), sección 5, "Dependencias". Valen ta
 | `overrides` de `eslint-plugin-jsx-a11y` en `package.json` | La última versión (6.10.2) declara soporte solo hasta ESLint 9, que quedó sin soporte el 6/8/2026. Se probaron todas sus reglas con ESLint 10 | Cuando el plugin [declare soporte para ESLint 10](https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/issues/1075) |
 | `hono` 5.0.3 se instaló el 18/12/2026, con 4 días de publicado | Corrige dos fallas que tienen las versiones anteriores: [middlewares que no se ejecutan](https://github.com/honojs/hono/security/advisories/GHSA-4g8q-x826-x59j) y [validaciones que se saltean](https://github.com/honojs/hono/security/advisories/GHSA-j3r2-rrfw-mq2r). No tiene dependencias ni scripts de instalación, y su firma de origen coincide con el repositorio oficial | Fue por única vez, con `--min-release-age-exclude=hono`. `.npmrc` no cambió |
 
+### Zod
+
+El 21/9/2026 alguien subió commits maliciosos al repositorio de Zod en GitHub. Se revirtieron el mismo día y, según su mantenedor, [ninguno se publicó en npm](https://github.com/colinhacks/zod/releases/tag/v4.6.6). Antes de sumar la 4.6.7 se verificó que su firma de origen fuera la del repositorio oficial y que solo se diferenciara de la 4.6.6 en el número de versión.
+
+No bajar de la 4.6.6: las anteriores pueden [agotar la memoria](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) al validar listas enormes.
+
 ### Scripts de instalación bloqueados
 
 `esbuild`, `workerd` y `fsevents` traen un script de instalación. `ignore-scripts` no lo ejecuta y todo funciona igual. Si aparece otro paquete con script, hay que revisarlo antes de instalar.
