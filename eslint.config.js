@@ -7,7 +7,14 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig([
-  globalIgnores(['dist', 'coverage', '.github', 'docs/maqueta-estudio-html-figma']),
+  globalIgnores([
+    'dist',
+    'coverage',
+    '.github',
+    '.wrangler',
+    'worker-configuration.d.ts',
+    'docs/maqueta-estudio-html-figma',
+  ]),
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],

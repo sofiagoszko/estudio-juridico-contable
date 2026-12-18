@@ -1,0 +1,42 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "estudio-integral",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-12-01",
+
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+
+  // Entorno local. Producción está en env.production y no hereda nada de este bloque.
+  "vars": {
+    "ENVIRONMENT": "local",
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+    "ALLOWED_ORIGIN": "http://localhost:5173",
+  },
+  "secrets": {
+    "required": ["TURNSTILE_SECRET_KEY", "EMAIL_API_KEY", "DEV_AUTH_BYPASS"],
+  },
+  "kv_namespaces": [{ "binding": "CONTENT" }],
+  "r2_buckets": [{ "binding": "MEDIA" }],
+
+  "env": {
+    "production": {
+      "workers_dev": false,
+      "preview_urls": false,
+      "vars": {
+        "ENVIRONMENT": "production",
+        "ACCESS_TEAM_DOMAIN": "",
+        "ACCESS_AUD": "",
+        "ALLOWED_ORIGIN": "",
+      },
+      "secrets": {
+        "required": ["TURNSTILE_SECRET_KEY", "EMAIL_API_KEY"],
+      },
+      "kv_namespaces": [{ "binding": "CONTENT" }],
+      "r2_buckets": [{ "binding": "MEDIA" }],
+    },
+  },
+}

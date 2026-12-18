@@ -11,17 +11,26 @@ npm run dev
 
 Usar `npm ci` y no `npm install`: instala exactamente lo que dice el lockfile. Para sumar una librería, ver [seguridad.md](seguridad.md).
 
+El sitio y la API corren juntos en `http://localhost:5173`. KV y R2 se simulan en la computadora, sin cuenta de Cloudflare, y guardan sus datos en `.wrangler/`.
+
+### Secretos locales
+
+Copiar `.dev.vars.example` como `.dev.vars` y completar los valores ahí. Git ignora `.dev.vars`. Mientras falten, Wrangler muestra una advertencia, pero el proyecto arranca igual.
+
 ## Scripts
 
 | Script | Qué hace |
 |---|---|
-| `npm run dev` | Servidor de desarrollo |
-| `npm run build` | Verifica los tipos y compila en `dist/` |
+| `npm run dev` | Servidor de desarrollo: sitio y Worker |
+| `npm run build` | Verifica los tipos y compila en `dist/` con la configuración de producción |
 | `npm run preview` | Sirve `dist/` para probar el build |
-| `npm test` | Corre los tests una vez |
+| `npm run deploy` | Compila y publica en Cloudflare. No usarlo antes del #34 |
+| `npm test` | Corre todos los tests una vez |
 | `npm run test:watch` | Corre los tests al guardar |
+| `npm run test:worker` | Corre solo los tests del Worker |
 | `npm run lint` | ESLint, sin tolerar advertencias |
 | `npm run typecheck` | Verifica los tipos |
+| `npm run types:worker` | Regenera `worker-configuration.d.ts`. Correrlo después de cambiar `wrangler.jsonc` |
 | `npm run format` | Formatea con Prettier (no toca los `.md`) |
 
 ## Estructura
@@ -30,41 +39,97 @@ Usar `npm ci` y no `npm install`: instala exactamente lo que dice el lockfile. P
 ├── docs/              Documentación y reglas de trabajo
 ├── public/            Archivos que se publican sin procesar (íconos)
 ├── shared/            Código común al frontend y al Worker
-└── src/               Frontend
-    ├── app/           Arranque de la aplicación y composición de las pantallas
-    ├── features/      Una carpeta por funcionalidad del sitio o del panel
-    ├── components/    Componentes de interfaz reutilizables, sin lógica de negocio
-    ├── lib/           Integraciones y clientes, como el de la API
-    ├── hooks/         Hooks de React reutilizables
-    ├── utils/         Funciones puras
-    └── test/          Configuración común de los tests
+├── src/               Frontend
+│   ├── app/           Arranque de la aplicación y composición de las pantallas
+│   ├── features/      Una carpeta por funcionalidad del sitio o del panel
+│   ├── components/    Componentes de interfaz reutilizables, sin lógica de negocio
+│   ├── lib/           Integraciones y clientes, como el de la API
+│   ├── hooks/         Hooks de React reutilizables
+│   ├── utils/         Funciones puras
+│   └── test/          Configuración común de los tests
+└── worker/            API
+    ├── index.ts       Arma la aplicación y monta las rutas
+    ├── routes/        Rutas y los middlewares que lleva cada una
+    ├── controllers/   Pasan de la petición al service y del resultado a la respuesta
+    ├── services/      Reglas de negocio
+    ├── repositories/  Lectura y escritura en KV y R2
+    ├── models/        Tipos y errores del dominio
+    └── middlewares/   Lo que se repite entre rutas: autenticación, validación, errores
 ```
 
-Las capas del frontend van en este orden: `app → features → components → lib → hooks → utils`.
+Las capas van en este orden:
+
+- Frontend: `app → features → components → lib → hooks → utils`.
+- Worker: `routes → controllers → services → repositories → models`.
 
 Las carpetas sin código tienen un `.gitkeep` porque git no guarda carpetas vacías. Se borra al sumar el primer archivo.
 
+## Worker
+
+Un único Worker sirve el sitio y la API. Se configura en `wrangler.jsonc`.
+
+| Petición | Quién responde |
+|---|---|
+| `/api/*` | Siempre el Worker. Una ruta inexistente da 404, nunca el `index.html` |
+| Un archivo del build | Ese archivo |
+| Cualquier otra, como `/admin` o `/privacidad` | `index.html`, y React decide qué mostrar |
+
+### Entornos
+
+| Entorno | Dónde se define | Cuándo se usa |
+|---|---|---|
+| Local | Nivel superior de `wrangler.jsonc` | `npm run dev` y los tests |
+| Producción | `env.production` | `npm run build`, `npm run preview` y `npm run deploy` |
+
+El entorno se elige al compilar, en `vite.config.ts`. Pasarle `--env` a `wrangler deploy` no lo cambia.
+
+Wrangler no hereda variables, secretos, KV ni R2 entre entornos: lo que se agrega va en los dos.
+
+### Variables y recursos
+
+| Nombre | Tipo | Para qué |
+|---|---|---|
+| `CONTENT` | KV | Contenido del sitio |
+| `MEDIA` | R2 | Imágenes |
+| `ENVIRONMENT` | Variable | `local` o `production` |
+| `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` | Variable | Verificar el JWT de Cloudflare Access |
+| `ALLOWED_ORIGIN` | Variable | Origen aceptado por la API del panel |
+| `TURNSTILE_SECRET_KEY` | Secreto | Antispam del formulario |
+| `EMAIL_API_KEY` | Secreto | Envío de las consultas |
+| `DEV_AUTH_BYPASS` | Secreto, solo local | Simular una sesión de Access |
+
+Los ids de KV y R2 y los valores vacíos de producción se completan en el #34 y el #35.
+
 ## Alias
 
-| Alias | Carpeta |
-|---|---|
-| `@/` | `src/` |
-| `@shared/` | `shared/` |
+| Alias | Carpeta | Disponible en |
+|---|---|---|
+| `@/` | `src/` | Frontend |
+| `@shared/` | `shared/` | Frontend y Worker |
 
-Se definen en `vite.config.ts` (build y tests) y en `tsconfig.app.json` (tipos). Si se agrega uno, va en los dos.
+Se definen en `vite.config.ts` (build y tests) y en `tsconfig.app.json` o `tsconfig.worker.json` (tipos). Si se agrega uno, va en los dos lados.
 
 ## Tests
 
 Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 
+`vitest.config.ts` define dos proyectos: `frontend`, que corre en jsdom, y `worker`, que corre en `workerd`, el mismo motor que usa Cloudflare.
+
+**En Windows**, si los tests del frontend fallan con `Vitest failed to find the current suite`, la terminal está en `c:\` en minúscula. Se resuelve entrando a la carpeta con `C:\` en mayúscula.
+
 ## Decisiones
 
 - **Tokens de diseño en `src/index.css`**, dentro de `@theme`. Es la forma nativa de Tailwind 4 y reemplaza a `tailwind.config`. Por ahora están los colores y las familias tipográficas; el resto llega con el sistema de diseño (#12).
 - **Tipografías:** hasta el #12 se ven las alternativas (Georgia y la del sistema). Nunca se cargan desde Google Fonts.
+- **`@cloudflare/vite-plugin`** corre el Worker dentro del servidor de Vite: un solo proceso, un solo origen y recarga en caliente.
+- **`@cloudflare/vitest-plugin`** es el nombre nuevo de `@cloudflare/vitest-pool-workers`, que quedó obsoleto.
+- **`worker-configuration.d.ts` se versiona** aunque sea generado: sin él, `typecheck` falla en una copia recién clonada.
 - **Versiones que no son la última:**
 
 | Paquete | Versión | Motivo |
 |---|---|---|
 | `typescript` | 6.0 | `typescript-eslint` todavía no admite la 7 |
-| `vitest` | 4.1 | `@cloudflare/vitest-pool-workers`, que se usa en el #3, no admite la 5 |
+| `vitest` | 4.1 | Pasar a la 5 es una actualización aparte, junto con `jest-dom` |
 | `@testing-library/jest-dom` | 7.0 | La 8 exige Vitest 5 |
+| `@cloudflare/vite-plugin` | 1.72 | La 2 no lee `wrangler.jsonc` ni se publica con `wrangler deploy` |
+| `wrangler`, `@cloudflare/vitest-plugin` y `@cloudflare/workers-types` | 4.171, 1.10 y 5.20261201 | Coinciden con las que usa `@cloudflare/vite-plugin`, para no instalar `workerd` repetido. Se actualizan las cuatro juntas |
