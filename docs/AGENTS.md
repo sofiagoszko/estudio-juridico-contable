@@ -57,6 +57,18 @@ KV y R2 no tienen transacciones, así que las garantías se construyen en el có
 - Los secretos van solo en las variables secretas de Wrangler: nunca en el código ni en `wrangler.toml`.
 - El login es solo Cloudflare Access. El Worker únicamente verifica su JWT: no hay usuarios, contraseñas ni tokens propios.
 
+### Dependencias
+Antes de agregar o actualizar una dependencia:
+1. Justificala: que la pida el issue o la especificación, y que no se resuelva con lo que ya hay.
+2. Buscá ataques recientes a npm y revisá si afectan al paquete o a sus dependencias indirectas. Mirá también el mantenimiento, la fecha de publicación y si está obsoleto.
+3. Generá solo el lockfile: `npm install --package-lock-only <paquete>`.
+4. **Antes de descargar nada**, corré `npm audit --package-lock-only` y buscá en el lockfile paquetes nuevos con `hasInstallScript` o con un `resolved` fuera de `registry.npmjs.org`.
+5. Si aparece malware o algo que no podés explicar, **frená y avisá**. No sigas ni lo silencies.
+6. Recién entonces, `npm ci` y `npm audit signatures`.
+
+- **Nunca** desactives ni esquives lo que fija `.npmrc` (`min-release-age`, `ignore-scripts`, `save-exact`, `allow-git`), ni uses `--force` o `--legacy-peer-deps`. Si hace falta una excepción, la decide la desarrolladora y se registra en `docs/seguridad.md`.
+- Para instalar lo que ya está en el lockfile se usa `npm ci`, no `npm install`.
+
 ## 6. Accesibilidad
 
 - Foco visible: anillo de 3 px `#0B1230` separado 3 px (blanco sobre fondos azules).
