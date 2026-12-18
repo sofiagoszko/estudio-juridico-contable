@@ -1,5 +1,7 @@
 # Estudio Integral — Sitio jurídico-contable
 
+[![CI](https://github.com/sofiagoszko/estudio-juridico-contable/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/sofiagoszko/estudio-juridico-contable/actions/workflows/ci.yml)
+
 SPA para un estudio con un área jurídica y un área contable e impositiva, con un panel de administración propio para editar el contenido.
 
 **Stack:** React + Vite + TypeScript + Tailwind CSS, sobre un único Cloudflare Worker (KV, R2 y Access).

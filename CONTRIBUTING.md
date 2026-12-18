@@ -49,7 +49,7 @@ El scope entre paréntesis es opcional. El mensaje va en español, en minúscula
 
 1. Abrir el PR hacia `dev`. La plantilla aparece sola: completar "Qué cambia", "Cómo probarlo" y el checklist.
 2. Incluir `Closes #<n>` para que el issue se cierre al mergear.
-3. El CI tiene que estar en verde (`lint`, `typecheck` y `test`).
+3. El CI tiene que estar en verde (`lint`, `typecheck`, `test` y `build`).
 4. Mergear solo después de revisar el diff completo.
 
 ## Protección de ramas
