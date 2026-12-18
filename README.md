@@ -7,4 +7,6 @@ SPA para un estudio con un área jurídica y un área contable e impositiva, con
 ## Documentación
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): ramas, commits y pull requests.
+- [docs/tecnica.md](docs/tecnica.md): cómo correrlo en local, scripts y estructura.
+- [docs/seguridad.md](docs/seguridad.md): política de dependencias.
 - [docs/AGENTS.md](docs/AGENTS.md): reglas y decisiones del proyecto.

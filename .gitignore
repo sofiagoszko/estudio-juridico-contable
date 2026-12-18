@@ -21,3 +21,6 @@ blob-report/
 *.log
 .DS_Store
 Thumbs.db
+
+# Referencia de diseño
+docs/maqueta-estudio-html-figma/
