@@ -53,6 +53,51 @@ No bajar de la 4.6.6: las anteriores pueden [agotar la memoria](https://github.c
 - **Variables vacías en producción:** `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` y `ALLOWED_ORIGIN` no tienen valor hasta el #34 y el #35. El código que las use (#9 y #10) tiene que rechazar la petición si están vacías, nunca dejarla pasar.
 - **Sin URL de `workers.dev` ni de vista previa en producción:** Cloudflare Access protege solo el dominio del estudio, y esas direcciones quedarían afuera. Hasta tener dominio, el sitio de producción no es accesible.
 
+## Cabeceras de seguridad
+
+Son instrucciones para el navegador. `worker/middlewares/security-headers.ts` las agrega a todas las respuestas: API, HTML, archivos y errores.
+
+### Content-Security-Policy
+
+Dice de dónde puede cargar cosas la página. Si alguien logra inyectar un script, el navegador no lo ejecuta. Parte de todo prohibido y habilita lo mínimo:
+
+| Directiva | Permite | Motivo |
+|---|---|---|
+| `default-src` | Nada | Lo que no está en esta tabla queda bloqueado |
+| `script-src` | El sitio, `challenges.cloudflare.com` y `static.cloudflareinsights.com` | React, [Turnstile](https://developers.cloudflare.com/turnstile/reference/content-security-policy/) y [Web Analytics](https://developers.cloudflare.com/fundamentals/reference/policies-compliances/content-security-policies/) |
+| `style-src`, `img-src`, `font-src` | El sitio | Estilos, imágenes y tipografías propias, sin Google Fonts |
+| `connect-src` | El sitio y `cloudflareinsights.com` | La API y el envío de datos de Web Analytics |
+| `frame-src` | `challenges.cloudflare.com` | El recuadro de Turnstile |
+| `form-action` | El sitio | Que un formulario no envíe datos a otro lado |
+| `base-uri` | Nada | Que nadie cambie a dónde apuntan los enlaces relativos |
+| `frame-ancestors` | Nadie | Que otro sitio no pueda mostrar este adentro y engañar a quien hace clic |
+
+- **Excepción en local:** se suma `'unsafe-inline'` a scripts y estilos, porque Vite y React los insertan en línea al desarrollar. Solo pasa si `ENVIRONMENT` es exactamente `local`; cualquier otro valor, incluso vacío, usa la estricta. Antes de cerrar un cambio visual, conviene mirarlo con `npm run preview`, que usa la de producción.
+- **Para sumar un origen:** agregarlo en la directiva exacta, con el dominio completo, y anotarlo en esta tabla. Nunca usar `*` ni `'unsafe-inline'` en producción.
+
+### Las demás
+
+| Cabecera | Qué hace |
+|---|---|
+| `Strict-Transport-Security` | Obliga a usar HTTPS durante un año |
+| `X-Content-Type-Options: nosniff` | Impide que el navegador trate un archivo como si fuera de otro tipo |
+| `Referrer-Policy` | Al salir hacia otro sitio, informa solo el dominio y no la página |
+| `Permissions-Policy` | Cierra cámara, micrófono, ubicación, pagos, USB y otros que el sitio no usa |
+| `X-Frame-Options: DENY` | Lo mismo que `frame-ancestors`, para navegadores viejos |
+
+El middleware de Hono agrega además otras de aislamiento, como `Cross-Origin-Opener-Policy` y `Cross-Origin-Resource-Policy`. Se dejan sus valores por defecto.
+
+**HSTS sin `includeSubDomains` ni `preload`:** afectarían a todos los subdominios y son difíciles de revertir. Se decide en el #35, cuando exista el dominio.
+
+## Errores y logs
+
+- **Al cliente** le llegan solo un código y un mensaje escrito para mostrarse. Un error no previsto da siempre el mismo 500 genérico.
+- **El log** lleva solo id de petición, método, ruta, estado, duración y código de error. Nunca sumar cuerpo, cabeceras, mails ni la query, que puede traer datos personales (Ley 25.326).
+- **Ningún dato personal en la ruta:** como la ruta sí se registra, no puede haber direcciones del estilo `/api/consultas/<mail>`.
+- **El detalle de un error no previsto** se ve en la consola solo si `ENVIRONMENT` es `local`, porque su mensaje podría traer datos personales. En producción queda solo `internal_error`.
+- **Id de petición:** lo genera siempre el Worker. Se ignora el que mande el cliente, para que nadie pueda escribir en los logs. Por eso no se usa el middleware de Hono, que lo acepta.
+- **Al activar los logs de Cloudflare (#34):** revisar los que genera solo por cada petición, porque pueden guardar la dirección completa, con la query.
+
 ## WhatsApp y spam
 
 El enlace no envía mensajes: abre el chat con el texto escrito y la persona tiene que tocar "Enviar".

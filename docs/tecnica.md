@@ -51,6 +51,7 @@ Copiar `.dev.vars.example` como `.dev.vars` y completar los valores ahí. Git ig
 │   └── test/          Configuración común de los tests
 └── worker/            API
     ├── index.ts       Arma la aplicación y monta las rutas
+    ├── app-env.ts     Tipos del contexto de Hono: bindings y variables de la petición
     ├── routes/        Rutas y los middlewares que lleva cada una
     ├── controllers/   Pasan de la petición al service y del resultado a la respuesta
     ├── services/      Reglas de negocio
@@ -68,13 +69,73 @@ Las carpetas sin código tienen un `.gitkeep` porque git no guarda carpetas vac�
 
 ## Worker
 
-Un único Worker sirve el sitio y la API. Se configura en `wrangler.jsonc`.
+Un único Worker sirve el sitio y la API: es el backend del proyecto. Se configura en `wrangler.jsonc`, el archivo de Wrangler, la herramienta de Cloudflare para correrlo y publicarlo.
 
-| Petición | Quién responde |
+Todas las peticiones pasan primero por el Worker (`run_worker_first`), para que todas las respuestas lleven las [cabeceras de seguridad](seguridad.md#cabeceras-de-seguridad).
+
+| Petición | Qué se responde |
 |---|---|
-| `/api/*` | Siempre el Worker. Una ruta inexistente da 404, nunca el `index.html` |
-| Un archivo del build | Ese archivo |
+| `/api/*` | La ruta de la API. Si no existe, 404 en JSON, nunca el `index.html` |
+| Un archivo del build | Ese archivo, que el Worker pide al binding `ASSETS` |
 | Cualquier otra, como `/admin` o `/privacidad` | `index.html`, y React decide qué mostrar |
+
+### Orden en `worker/index.ts`
+
+1. Middlewares de toda petición: id, log y cabeceras.
+2. Rutas de la API. **Las nuevas van acá**: después del 404 nunca se ejecutarían.
+3. 404 de `/api/*`.
+4. Archivos del sitio.
+
+### Errores
+
+Para cortar una petición se lanza un `AppError` desde cualquier capa, con las funciones de `worker/models/app-error.ts`:
+
+```ts
+throw conflict('Otra persona guardó cambios. Recargá la página.');
+```
+
+El manejador de errores lo convierte en la respuesta, siempre con el mismo formato:
+
+```json
+{ "error": { "code": "conflict", "message": "Otra persona guardó cambios. Recargá la página." } }
+```
+
+| Función | Estado | Código |
+|---|---|---|
+| `badRequest` | 400 | `bad_request` |
+| `unauthorized` | 401 | `unauthorized` |
+| `forbidden` | 403 | `forbidden` |
+| `notFound` | 404 | `not_found` |
+| `conflict` | 409 | `conflict` |
+| `tooManyRequests` | 429 | `too_many_requests` |
+| `badGateway` | 502 | `bad_gateway` |
+| Cualquier otro error | 500 | `internal_error` |
+
+El mensaje lo ve la persona que usa el sitio: sin detalles internos ni datos personales.
+
+### Logs
+
+Una línea JSON por petición:
+
+```json
+{ "requestId": "d8bc644c-…", "method": "GET", "path": "/api/inexistente", "status": 404, "durationMs": 2, "errorCode": "not_found" }
+```
+
+- `requestId` es el mismo que llega en la cabecera `X-Request-Id`. Sirve para encontrar en el log una petición que falló.
+- `errorCode` aparece solo si hubo un error.
+- `durationMs` puede dar 0 en Cloudflare: ahí el reloj avanza solo cuando el Worker espera algo externo, como KV.
+- En `npm run dev` también aparecen los archivos internos de Vite, porque todo pasa por el Worker.
+
+Qué no se registra y por qué: [seguridad.md](seguridad.md#errores-y-logs).
+
+### Cuota
+
+Cada archivo que pide el navegador cuenta como una petición. El [plan gratuito](https://developers.cloudflare.com/workers/platform/pricing/) incluye 100.000 por día: unas 8.000 visitas, estimando 12 archivos por visita. Si se supera, el sitio da error hasta el día siguiente (00:00 UTC).
+
+Si el sitio crece, en este orden:
+
+1. **Gratis:** cambiar `run_worker_first` por `["/*", "!/assets/*"]`. JavaScript, CSS y tipografías dejan de gastar cuota, pero también de llevar las cabeceras del Worker: hay que darles `X-Content-Type-Options: nosniff` con un archivo `public/_headers`.
+2. **Plan pago:** desde USD 5 por mes, con 10 millones de peticiones mensuales incluidas y sin tope diario.
 
 ### Entornos
 
@@ -93,6 +154,7 @@ Wrangler no hereda variables, secretos, KV ni R2 entre entornos: lo que se agreg
 |---|---|---|
 | `CONTENT` | KV | Contenido del sitio |
 | `MEDIA` | R2 | Imágenes |
+| `ASSETS` | Archivos estáticos | Archivos del build. No existe en los tests: se pasa uno falso |
 | `ENVIRONMENT` | Variable | `local` o `production` |
 | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` | Variable | Verificar el JWT de Cloudflare Access |
 | `ALLOWED_ORIGIN` | Variable | Origen aceptado por la API del panel |
