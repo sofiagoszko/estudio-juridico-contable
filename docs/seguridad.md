@@ -44,6 +44,15 @@ Verifica el JWT de Cloudflare Access. Antes de sumar la 6.3.1 (19/12/2026) se re
 - tenga más de 7 días de publicada (salió el 8/12/2026);
 - no figure en GitHub Advisories como malware, y que los avisos que hay sean de la 4.15.4 o anteriores.
 
+### @fontsource
+
+Son las tipografías del sitio: archivos de fuentes y CSS, sin dependencias ni scripts de instalación. Antes de sumar `@fontsource-variable/source-sans-3` 5.3.2 y `@fontsource/libre-caslon-text` 5.3.1 (19/12/2026) se revisó que:
+
+- su firma de origen sea la del repositorio oficial, `fontsource/font-files`;
+- tengan más de 7 días de publicadas (salieron el 6/12/2026);
+- no figuren en GitHub Advisories;
+- solo se diferencien de la versión anterior en `package.json`: el número de versión y un hash de publicación. Se comparó porque ese mismo día se informó otra ola de ataques a npm.
+
 ### Scripts de instalación bloqueados
 
 `esbuild`, `workerd` y `fsevents` traen un script de instalación. `ignore-scripts` no lo ejecuta y todo funciona igual. Si aparece otro paquete con script, hay que revisarlo antes de instalar.
