@@ -1,3 +1,6 @@
+export const CONTENT_API_PATH = '/api/content';
+export const FALLBACK_CONTACT_EMAIL = 'contacto@example.com';
+
 export const HEADER_SOLID_AFTER_PX = 24;
 
 export const DROPDOWN_CLOSE_DELAY_MS = 180;

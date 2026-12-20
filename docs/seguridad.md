@@ -188,6 +188,35 @@ Qué admite el formato y por qué se eligió Tiptap: [tecnica.md](tecnica.md#tex
 - **Id de petición:** lo genera siempre el Worker. Se ignora el que mande el cliente, para que nadie pueda escribir en los logs. Por eso no se usa el middleware de Hono, que lo acepta.
 - **Al activar los logs de Cloudflare (#34):** revisar los que genera solo por cada petición, porque pueden guardar la dirección completa, con la query.
 
+## Imágenes
+
+`GET /media/<clave>` lee de R2 una clave que escribe el visitante en la dirección, así que se controla antes de usarla:
+
+| Control | Qué evita |
+|---|---|
+| La clave cumple `CLAVE_IMAGEN`, la regla del esquema: minúsculas, números, `-` y `/` entre partes, sin `..`, sin `/` inicial ni `%` | Leer otros objetos del bucket o salir de él |
+| Extensión `webp`, `jpg` o `png` | Servir cualquier otra cosa que hubiera en R2 |
+| El `Content-Type` sale de la extensión, no del que se guardó en R2 | Que un archivo guardado como `text/html` se ejecute como página en el dominio del sitio |
+
+- **Clave inválida:** 400, sin consultar R2. **Inexistente:** 404.
+- **Dirección con `%2e%2e`:** el navegador y Cloudflare la convierten en `..` y resuelven la ruta antes de que llegue al Worker, así que nunca entra en `/media`.
+- `nosniff`, que ya va en todas las respuestas, impide que el navegador adivine otro tipo.
+
+## SEO e indexación
+
+**Escape:** los valores del contenido que van al HTML (título, descripción e imagen) pasan por un `escapeHtml` propio antes de insertarse, y el `<title>` se reemplaza como texto, no como HTML. Un título con `<script>` llega como texto. Hay tests que lo demuestran.
+
+Decisiones ante ambigüedades del #19:
+
+- **`noindex` en todo HTML que no sea `/` ni `/privacidad`:** el issue lo pide para `/admin`. Se extiende a las direcciones que no existen, porque el sitio responde con el inicio y un buscador las guardaría como copias.
+- **Fuera de producción no se indexa nada,** y "producción" es `ENVIRONMENT` exactamente igual a `production`. Un entorno mal configurado queda bloqueado, nunca expuesto.
+- **El canonical usa `ALLOWED_ORIGIN`** y no la dirección por la que se entró: si el sitio respondiera en otro dominio, los buscadores siguen apuntando al real.
+- **Si KV falla**, la página se sirve con el SEO del ejemplo, nunca con un 500.
+
+## Pendientes antes de producción
+
+- **Mail de la pantalla de error:** `FALLBACK_CONTACT_EMAIL`, en `src/config.ts`, es `contacto@example.com`. Cambiarlo por el mail real del estudio. Se muestra cuando la API no responde, y no puede salir de la API.
+
 ## WhatsApp y spam
 
 El enlace no envía mensajes: abre el chat con el texto escrito y la persona tiene que tocar "Enviar".

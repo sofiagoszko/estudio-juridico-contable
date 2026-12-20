@@ -60,6 +60,28 @@
   --focus-ring: var(--color-night-900);
 }
 
+@keyframes skeleton-pulse {
+  50% {
+    background-color: var(--skeleton-to, var(--color-line));
+  }
+}
+
+@utility skeleton {
+  display: block;
+  border-radius: var(--radius);
+  background-color: var(--skeleton-from, var(--color-line-soft));
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility skeleton-on-night {
+  --skeleton-from: color-mix(in srgb, var(--color-white) 9%, var(--color-night-900));
+  --skeleton-to: color-mix(in srgb, var(--color-white) 18%, var(--color-night-900));
+}
+
 @layer base {
   :root {
     --focus-ring: var(--color-night-900);
@@ -83,10 +105,11 @@
 
   html {
     scroll-behavior: smooth;
+    background-color: var(--color-night-900);
   }
 
   body {
-    @apply bg-cream-50 font-sans text-body text-ink-900 antialiased;
+    @apply min-h-dvh bg-cream-50 font-sans text-body text-ink-900 antialiased;
   }
 
   :focus-visible {

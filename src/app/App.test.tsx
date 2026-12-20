@@ -1,15 +1,21 @@
-import { render, screen, within } from '@testing-library/react';
-import { afterEach, expect, test } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, expect, test, vi } from 'vitest';
 import { App } from '@/app/App';
 import { HomePage } from '@/features/home/HomePage';
 import { SiteLayout } from '@/features/layout/SiteLayout';
 import ejemplo from '@shared/content/ejemplo.json';
-import { contentSchema } from '@shared/content/schema';
+import { type Content, contentSchema } from '@shared/content/schema';
 
-const visit = (url: string) => {
+const example = contentSchema.parse(ejemplo);
+const loadExample = () => Promise.resolve(example);
+
+async function visit(url: string, loadContent: () => Promise<Content> = loadExample) {
   window.history.replaceState(null, '', url);
-  return render(<App />);
-};
+  const view = render(<App loadContent={loadContent} />);
+  await screen.findByRole('banner');
+  await screen.findAllByRole('heading', { level: 1 });
+  return view;
+}
 
 afterEach(() => window.history.replaceState(null, '', '/'));
 
@@ -18,16 +24,59 @@ test.each([
   ['/privacidad', 'Política de privacidad'],
   ['/privacidad/', 'Política de privacidad'],
   ['/no-existe', ejemplo.portada.titulo],
-])('en %s, el único título principal es "%s"', (url, title) => {
-  visit(url);
+])('en %s, el único título principal es "%s"', async (url, title) => {
+  await visit(url);
 
   expect(screen.getAllByRole('heading', { level: 1 })).toEqual([
     screen.getByRole('heading', { level: 1, name: title }),
   ]);
 });
 
-test('la política de privacidad muestra el texto del contenido y cómo volver', () => {
-  visit('/privacidad');
+test('mientras carga, anuncia "Cargando…" y muestra un esqueleto sin contenido', () => {
+  render(<App loadContent={() => new Promise(() => undefined)} />);
+
+  expect(screen.getByRole('status')).toHaveTextContent('Cargando…');
+  expect(screen.getByRole('main')).toHaveAttribute('aria-busy', 'true');
+  expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+});
+
+test('pide el contenido una sola vez al cargar', async () => {
+  const load = vi.fn(loadExample);
+
+  await visit('/', load);
+
+  expect(load).toHaveBeenCalledOnce();
+});
+
+test('si la carga falla, muestra un mensaje amable, un mail de contacto y el foco va al título', async () => {
+  await visit('/', () => Promise.reject(new TypeError('Failed to fetch')));
+
+  const title = screen.getByRole('heading', { level: 1, name: 'No pudimos cargar el sitio' });
+  expect(title).toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'contacto@example.com' })).toHaveAttribute(
+    'href',
+    'mailto:contacto@example.com',
+  );
+});
+
+test('"Reintentar" vuelve a pedir el contenido y muestra el sitio', async () => {
+  const load = vi
+    .fn<() => Promise<Content>>()
+    .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    .mockResolvedValueOnce(example);
+  await visit('/', load);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+
+  expect(
+    await screen.findByRole('heading', { level: 1, name: ejemplo.portada.titulo }),
+  ).toBeInTheDocument();
+  expect(load).toHaveBeenCalledTimes(2);
+});
+
+test('la política de privacidad muestra el texto del contenido y cómo volver', async () => {
+  await visit('/privacidad');
   const main = within(screen.getByRole('main'));
 
   expect(main.getByText('Texto provisorio.')).toBeInTheDocument();
@@ -35,14 +84,14 @@ test('la política de privacidad muestra el texto del contenido y cómo volver',
   expect(main.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute('href', '/');
 });
 
-test('el encabezado de la política de privacidad es azul desde el principio', () => {
-  visit('/privacidad');
+test('el encabezado de la política de privacidad es azul desde el principio', async () => {
+  await visit('/privacidad');
 
   expect(screen.getByRole('banner')).toHaveClass('bg-night-900');
 });
 
-test('desde la política de privacidad, la navegación vuelve a las secciones del inicio', () => {
-  const { container } = visit('/privacidad');
+test('desde la política de privacidad, la navegación vuelve a las secciones del inicio', async () => {
+  const { container } = await visit('/privacidad');
   const hrefs = [...container.querySelectorAll('header a, footer a')].map((link) =>
     link.getAttribute('href'),
   );
@@ -51,8 +100,8 @@ test('desde la política de privacidad, la navegación vuelve a las secciones de
   expect(hrefs.filter((href) => href?.startsWith('#'))).toEqual([]);
 });
 
-test('Contacto abre la política en una pestaña nueva, para no perder lo escrito', () => {
-  visit('/');
+test('Contacto abre la política en una pestaña nueva, para no perder lo escrito', async () => {
+  await visit('/');
   const contact = within(screen.getByRole('region', { name: 'Contacto' }));
   const link = contact.getByRole('link', { name: /política de privacidad.*pestaña nueva/ });
 
@@ -60,19 +109,19 @@ test('Contacto abre la política en una pestaña nueva, para no perder lo escrit
   expect(link).toHaveAttribute('target', '_blank');
 });
 
-test('al entrar con un ancla en la dirección, baja hasta ese servicio', () => {
+test('al entrar con un ancla en la dirección, baja hasta ese servicio', async () => {
   const scrolledTo: string[] = [];
   Element.prototype.scrollIntoView = function (this: Element) {
     scrolledTo.push(this.id);
   };
 
-  visit('/#s-laboral');
+  await visit('/#s-laboral');
 
   expect(scrolledTo).toEqual(['s-laboral']);
 });
 
-test('cada enlace interno de la navegación tiene su destino en la página', () => {
-  const { container } = render(<App />);
+test('cada enlace interno de la navegación tiene su destino en la página', async () => {
+  const { container } = await visit('/');
   const anchors = [...container.querySelectorAll('a[href^="#"]')].map((link) =>
     link.getAttribute('href')?.slice(1),
   );

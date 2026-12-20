@@ -4,17 +4,20 @@ import { requireAllowedOrigin } from './middlewares/csrf';
 import { errorHandler } from './middlewares/error-handler';
 import { requestId } from './middlewares/request-id';
 import { requestLogger } from './middlewares/request-logger';
+import { robotsTag } from './middlewares/robots-tag';
 import { securityHeaders } from './middlewares/security-headers';
 import { notFound } from './models/app-error';
 import { admin } from './routes/admin';
 import { assets } from './routes/assets';
 import { content } from './routes/content';
 import { health } from './routes/health';
+import { media } from './routes/media';
+import { robots } from './routes/robots';
 
 const app = new Hono<AppEnv>();
 
 app.onError(errorHandler);
-app.use(requestId, requestLogger(), securityHeaders);
+app.use(requestId, requestLogger(), securityHeaders, robotsTag);
 app.use('/api/*', requireAllowedOrigin);
 
 app.route('/api/health', health);
@@ -24,6 +27,8 @@ app.route('/api/admin', admin);
 app.all('/api/*', () => {
   throw notFound();
 });
+app.route('/media', media);
+app.route('/robots.txt', robots);
 app.route('/', assets);
 
 export default app;
