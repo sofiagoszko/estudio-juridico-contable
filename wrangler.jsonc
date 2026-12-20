@@ -21,7 +21,7 @@
     "required": ["TURNSTILE_SECRET_KEY", "EMAIL_API_KEY", "DEV_AUTH_BYPASS"],
   },
   "kv_namespaces": [{ "binding": "CONTENT" }],
-  "r2_buckets": [{ "binding": "MEDIA" }],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "estudio-integral-media" }],
 
   "env": {
     "production": {

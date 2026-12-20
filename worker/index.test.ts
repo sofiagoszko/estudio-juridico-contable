@@ -53,11 +53,18 @@ test.each(['GET', 'POST'])('%s a una ruta inexistente de la API da 404 en JSON',
 });
 
 test('fuera de la API responde con los archivos del sitio y conserva sus cabeceras', async () => {
-  const { response } = await request('/privacidad');
+  const { response } = await request(
+    '/assets/index.js',
+    undefined,
+    () =>
+      new Response('export {};', {
+        headers: { 'Content-Type': 'text/javascript', ETag: '"v1"' },
+      }),
+  );
 
   expect(response.status).toBe(200);
-  expect(await response.text()).toBe('<!doctype html>');
-  expect(response.headers.get('Content-Type')).toBe('text/html');
+  expect(await response.text()).toBe('export {};');
+  expect(response.headers.get('Content-Type')).toBe('text/javascript');
   expect(response.headers.get('ETag')).toBe('"v1"');
 });
 

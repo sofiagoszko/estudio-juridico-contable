@@ -18,6 +18,7 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -b",
     "types:worker": "wrangler types --include-runtime=false --strict-vars=false",
+    "media:local": "wrangler r2 object put estudio-integral-media/hero-luz.webp --local --file shared/content/media/hero-luz.webp && wrangler r2 object put estudio-integral-media/hero-luz-movil.webp --local --file shared/content/media/hero-luz-movil.webp && wrangler r2 object put estudio-integral-media/hero-luz.jpg --local --file shared/content/media/hero-luz.jpg && wrangler r2 object put estudio-integral-media/profile.webp --local --file shared/content/media/profile.webp",
     "format": "prettier --write ."
   },
   "dependencies": {

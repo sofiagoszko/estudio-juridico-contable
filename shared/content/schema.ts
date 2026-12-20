@@ -6,7 +6,7 @@ const AREAS = ['juridica', 'contable'] as const;
 const SECCION = { error: 'Falta completar esta sección.' };
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const CLAVE_IMAGEN = /^[a-z0-9]+(?:[-/][a-z0-9]+)*\.(?:webp|jpg|png)$/;
+export const CLAVE_IMAGEN = /^[a-z0-9]+(?:[-/][a-z0-9]+)*\.(?:webp|jpg|png)$/;
 const TELEFONO = /^\+?[\d\s()-]{6,30}$/;
 const WHATSAPP = /^549\d{10}$/;
 
