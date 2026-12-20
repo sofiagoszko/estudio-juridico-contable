@@ -11,14 +11,15 @@ export function Logo({ onClick }: LogoProps) {
       href={`#${ANCHORS.home}`}
       onClick={onClick}
       aria-label={`${NOMBRE_ESTUDIO}, ir al inicio`}
-      className="flex min-h-11 flex-none items-center no-underline"
+      className="flex-none"
     >
-      <span
-        aria-hidden="true"
-        className="flex h-10 w-32 items-center justify-center border border-white/70 text-[0.8125rem] font-semibold tracking-[0.2em] text-white md:h-12 md:w-40 md:text-sm"
-      >
-        LOGO
-      </span>
+      <img
+        src="/logo.webp"
+        alt=""
+        width={180}
+        height={180}
+        className="size-12 rounded md:size-16"
+      />
     </a>
   );
 }

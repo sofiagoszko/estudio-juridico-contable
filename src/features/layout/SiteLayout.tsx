@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import type { Content } from '@shared/content/schema';
+import { Footer } from '@/features/layout/Footer';
 import { Header } from '@/features/layout/Header';
 import { ANCHORS } from '@/features/layout/navigation';
 
 interface SiteLayoutProps {
-  content: Pick<Content, 'areas' | 'profesionales'>;
+  content: Pick<Content, 'areas' | 'profesionales' | 'pie'>;
   children: ReactNode;
 }
 
@@ -24,6 +25,7 @@ export function SiteLayout({ content, children }: SiteLayoutProps) {
       <main id={ANCHORS.content} tabIndex={-1} inert={menuOpen} className="outline-none">
         {children}
       </main>
+      <Footer content={content} inert={menuOpen} />
     </>
   );
 }

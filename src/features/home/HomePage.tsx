@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import type { Area, Content, Servicio } from '@shared/content/schema';
-import { Section } from '@/components/Section';
 import { draftForService, EMPTY_DRAFT } from '@/features/contact/contact-draft';
 import { ContactSection } from '@/features/contact/ContactSection';
+import { AboutSection } from '@/features/home/AboutSection';
 import { Hero } from '@/features/home/Hero';
 import { ServicesSection } from '@/features/home/ServicesSection';
-import { ANCHORS } from '@/features/layout/navigation';
 import { useScrollToInitialAnchor } from '@/hooks/useScrollToInitialAnchor';
 
 export function HomePage({ content }: { content: Content }) {
@@ -34,13 +33,13 @@ export function HomePage({ content }: { content: Content }) {
         tone="mist"
         onLeaveMessage={handleLeaveMessage}
       />
-      <Section
-        id={ANCHORS.about}
-        label={nosotras.rotulo}
-        title={nosotras.titulo}
-        description={nosotras.texto}
+      <AboutSection about={nosotras} professionals={profesionales} />
+      <ContactSection
+        contact={contacto}
+        professionals={profesionales}
+        draft={draft}
+        onDraftChange={setDraft}
       />
-      <ContactSection contact={contacto} draft={draft} onDraftChange={setDraft} />
     </>
   );
 }

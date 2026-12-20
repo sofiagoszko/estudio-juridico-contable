@@ -9,7 +9,7 @@ export function Hero({ hero }: { hero: Content['portada'] }) {
   return (
     <section
       id={ANCHORS.home}
-      className="on-night relative flex min-h-160 scroll-mt-header items-end overflow-hidden bg-night-900 pt-35 pb-14 text-white md:min-h-195 md:pt-45 md:pb-section"
+      className="on-night relative flex min-h-[min(40rem,100svh)] scroll-mt-header items-end overflow-hidden bg-night-900 pt-28 pb-14 text-white md:min-h-[min(48.75rem,95svh)] md:pt-32"
     >
       <picture>
         <source media="(max-width: 45rem)" srcSet={mediaUrl(hero.imagenMovil)} />

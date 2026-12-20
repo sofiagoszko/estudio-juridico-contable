@@ -9,3 +9,8 @@ export const AREA_OPTIONS = [
   { area: 'juridica', label: 'Jurídica' },
   { area: 'contable', label: 'Contable' },
 ] as const;
+
+export const CONTACT_AREAS = [
+  { area: 'juridica', title: 'Área jurídica', shortLabel: 'Jurídico' },
+  { area: 'contable', title: 'Área contable', shortLabel: 'Contable' },
+] as const;
