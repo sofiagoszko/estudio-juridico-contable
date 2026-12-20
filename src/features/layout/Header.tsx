@@ -9,15 +9,18 @@ import { useScrolled } from '@/hooks/useScrolled';
 
 interface HeaderProps {
   content: Pick<Content, 'areas' | 'profesionales'>;
+  solid: boolean;
   menuOpen: boolean;
   onMenuOpenChange: (open: boolean) => void;
 }
 
-export function Header({ content, menuOpen, onMenuOpenChange }: HeaderProps) {
+export function Header({ content, solid, menuOpen, onMenuOpenChange }: HeaderProps) {
   const scrolled = useScrolled(HEADER_SOLID_AFTER_PX);
   const groups = serviceGroups(content.areas);
   const background =
-    scrolled || menuOpen ? 'border-night-900 bg-night-900' : 'border-white/18 bg-transparent';
+    solid || scrolled || menuOpen
+      ? 'border-night-900 bg-night-900'
+      : 'border-white/18 bg-transparent';
 
   return (
     <header

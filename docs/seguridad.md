@@ -164,6 +164,21 @@ El middleware de Hono agrega además otras de aislamiento, como `Cross-Origin-Op
 
 **HSTS sin `includeSubDomains` ni `preload`:** afectarían a todos los subdominios y son difíciles de revertir. Se decide en el #35, cuando exista el dominio.
 
+## Texto con formato
+
+La política de privacidad se edita con formato, y un editor de ese tipo es una vía clásica para inyectar scripts (XSS). Acá nunca hay HTML de por medio:
+
+- **Se guarda JSON**, con una lista cerrada de elementos. Lo que no está en la lista no valida, ni en el panel ni en el Worker.
+- **Se muestra con elementos de React**, sin `dangerouslySetInnerHTML`. Un `<script>` escrito en el texto se ve como texto. Hay un test que lo demuestra.
+- **Los enlaces** solo pueden ser `https:` o `mailto:`. Uno con `javascript:` se rechaza al validar.
+
+Al instalar Tiptap (#23):
+
+- **`injectCSS: false`:** por defecto inserta estilos en la página y la [Content-Security-Policy](#content-security-policy) los bloquea. Sus estilos van en el CSS del sitio.
+- **Versión 3.30.5 o posterior:** las anteriores tienen dos fallas publicadas, [GHSA-j95f-988m-3j2f](https://github.com/advisories/GHSA-j95f-988m-3j2f) y [GHSA-cp6q-959q-f8rh](https://github.com/advisories/GHSA-cp6q-959q-f8rh).
+
+Qué admite el formato y por qué se eligió Tiptap: [tecnica.md](tecnica.md#texto-con-formato).
+
 ## Errores y logs
 
 - **Al cliente** le llegan solo un código y un mensaje escrito para mostrarse. Un error no previsto da siempre el mismo 500 genérico.

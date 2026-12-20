@@ -1,5 +1,5 @@
 import { NOMBRE_ESTUDIO } from '@shared/sitio';
-import { ANCHORS } from '@/features/layout/navigation';
+import { ANCHORS, sectionHref } from '@/features/layout/navigation';
 
 interface LogoProps {
   onClick?: () => void;
@@ -8,17 +8,12 @@ interface LogoProps {
 export function Logo({ onClick }: LogoProps) {
   return (
     <a
-      href={`#${ANCHORS.home}`}
+      href={sectionHref(ANCHORS.home)}
       onClick={onClick}
       aria-label={`${NOMBRE_ESTUDIO}, ir al inicio`}
-      className="flex min-h-11 flex-none items-center no-underline"
+      className="flex-none"
     >
-      <span
-        aria-hidden="true"
-        className="flex h-10 w-32 items-center justify-center border border-white/70 text-[0.8125rem] font-semibold tracking-[0.2em] text-white md:h-12 md:w-40 md:text-sm"
-      >
-        LOGO
-      </span>
+      <img src="/logo.webp" alt="" width={137} height={121} className="h-11 w-auto md:h-14" />
     </a>
   );
 }

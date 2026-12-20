@@ -3,7 +3,8 @@
     "rotulo": "Abogacía · Contabilidad e impuestos",
     "titulo": "Estudio Integral Jurídico-Contable",
     "bajada": "Resolvemos tus temas legales, contables e impositivos en un solo lugar: una abogada y una asesora impositiva que trabajan tu consulta en conjunto.",
-    "imagen": "hero-luz.jpg"
+    "imagen": "hero-luz.webp",
+    "imagenMovil": "hero-luz-movil.webp"
   },
   "areas": {
     "juridica": {
@@ -92,7 +93,7 @@
       "titulo": "Abogada (UBA)",
       "matriculaOTrayectoria": "Colegio de Abogados, T.º 58 F.º 214",
       "descripcion": "Amplia experiencia en derecho de familia, sucesiones y laboral. Prioriza los acuerdos cuando son posibles y el litigio cuando hace falta.",
-      "foto": "profile.png",
+      "foto": "profile.webp",
       "telefono": "+54 9 221 555-0101",
       "whatsapp": "5492215550101",
       "email": "juridico@example.com",
@@ -104,7 +105,7 @@
       "titulo": "Asesora impositiva",
       "matriculaOTrayectoria": "Años de trabajo en estudios contables",
       "descripcion": "Se formó trabajando en estudios contables y conoce de cerca los trámites ante ARCA y ARBA: monotributo, Ingresos Brutos y facturación electrónica. Te explica cada paso sin vueltas.",
-      "foto": "profile.png",
+      "foto": "profile.webp",
       "telefono": "+54 9 221 555-0102",
       "whatsapp": "5492215550102",
       "email": "contable@example.com",
@@ -124,6 +125,94 @@
     "imagen": "hero-luz.jpg"
   },
   "privacidad": {
-    "texto": "Tus datos se tratan según la Ley 25.326. La Agencia de Acceso a la Información Pública es el órgano de control de esa ley."
+    "texto": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            { "type": "text", "text": "Texto provisorio.", "marks": [{ "type": "bold" }] },
+            { "type": "text", "text": " La versión definitiva la redacta la abogada del estudio." }
+          ]
+        },
+        {
+          "type": "heading",
+          "attrs": { "level": 2 },
+          "content": [{ "type": "text", "text": "Marco legal" }]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Tus datos se tratan según la Ley 25.326. El órgano de control de esa ley es la "
+            },
+            {
+              "type": "text",
+              "text": "Agencia de Acceso a la Información Pública",
+              "marks": [
+                { "type": "link", "attrs": { "href": "https://www.argentina.gob.ar/aaip" } }
+              ]
+            },
+            { "type": "text", "text": "." }
+          ]
+        },
+        {
+          "type": "heading",
+          "attrs": { "level": 2 },
+          "content": [{ "type": "text", "text": "Qué va a explicar esta página" }]
+        },
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Quién es responsable de los datos y cómo contactarla."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    { "type": "text", "text": "Qué datos se piden, para qué y por cuánto tiempo." }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [{ "type": "text", "text": "Qué proveedores intervienen." }]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    { "type": "text", "text": "Cómo acceder a los datos, corregirlos o borrarlos." }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
   }
 }

@@ -1,14 +1,16 @@
 import { useState, type ReactNode } from 'react';
 import type { Content } from '@shared/content/schema';
+import { Footer } from '@/features/layout/Footer';
 import { Header } from '@/features/layout/Header';
 import { ANCHORS } from '@/features/layout/navigation';
 
 interface SiteLayoutProps {
-  content: Pick<Content, 'areas' | 'profesionales'>;
+  content: Pick<Content, 'areas' | 'profesionales' | 'pie'>;
+  solidHeader?: boolean;
   children: ReactNode;
 }
 
-export function SiteLayout({ content, children }: SiteLayoutProps) {
+export function SiteLayout({ content, solidHeader = false, children }: SiteLayoutProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -20,10 +22,16 @@ export function SiteLayout({ content, children }: SiteLayoutProps) {
       >
         Saltar al contenido
       </a>
-      <Header content={content} menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} />
+      <Header
+        content={content}
+        solid={solidHeader}
+        menuOpen={menuOpen}
+        onMenuOpenChange={setMenuOpen}
+      />
       <main id={ANCHORS.content} tabIndex={-1} inert={menuOpen} className="outline-none">
         {children}
       </main>
+      <Footer content={content} inert={menuOpen} />
     </>
   );
 }

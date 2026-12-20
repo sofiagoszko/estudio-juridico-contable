@@ -1,64 +1,45 @@
-import type { Content, Servicio } from '@shared/content/schema';
-import { Card } from '@/components/Card';
-import { Container } from '@/components/Container';
-import { Section } from '@/components/Section';
-import { SectionLabel } from '@/components/SectionLabel';
-import { ANCHORS, serviceAnchor } from '@/features/layout/navigation';
+import { useState } from 'react';
+import type { Area, Content, Servicio } from '@shared/content/schema';
+import { draftForService, EMPTY_DRAFT } from '@/features/contact/contact-draft';
+import { ContactSection } from '@/features/contact/ContactSection';
+import { AboutSection } from '@/features/home/AboutSection';
+import { Hero } from '@/features/home/Hero';
+import { ServicesSection } from '@/features/home/ServicesSection';
 import { useScrollToInitialAnchor } from '@/hooks/useScrollToInitialAnchor';
 
 export function HomePage({ content }: { content: Content }) {
-  const { portada, areas, nosotras, contacto } = content;
+  const { portada, areas, nosotras, profesionales, contacto } = content;
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
 
   useScrollToInitialAnchor();
 
+  const handleLeaveMessage = (area: Area, service: Servicio) =>
+    setDraft((current) => draftForService(current, area, service));
+
   return (
     <>
-      <section
-        id={ANCHORS.home}
-        className="on-night flex min-h-160 scroll-mt-header items-end bg-ink-600 pt-36 pb-section text-white"
-      >
-        <Container>
-          <div className="flex max-w-190 flex-col gap-5">
-            <SectionLabel onNight>{portada.rotulo}</SectionLabel>
-            <h1 className="text-display font-normal">{portada.titulo}</h1>
-            <p className="text-lead">{portada.bajada}</p>
-          </div>
-        </Container>
-      </section>
-      <Section
-        id={ANCHORS.juridica}
-        title={areas.juridica.titulo}
-        description={areas.juridica.descripcion}
-      >
-        <ServiceList services={areas.juridica.servicios} />
-      </Section>
-      <Section
-        id={ANCHORS.contable}
-        title={areas.contable.titulo}
-        description={areas.contable.descripcion}
-        tone="mist"
-      >
-        <ServiceList services={areas.contable.servicios} />
-      </Section>
-      <Section
-        id={ANCHORS.about}
-        label={nosotras.rotulo}
-        title={nosotras.titulo}
-        description={nosotras.texto}
+      <Hero hero={portada} />
+      <ServicesSection
+        area="juridica"
+        content={areas.juridica}
+        professionals={profesionales}
+        onLeaveMessage={handleLeaveMessage}
       />
-      <Section id={ANCHORS.contact} title="Contacto" description={contacto.texto} tone="mist" />
+      <ServicesSection
+        area="contable"
+        content={areas.contable}
+        professionals={profesionales}
+        note={areas.contable.notaAbono}
+        tone="mist"
+        onLeaveMessage={handleLeaveMessage}
+      />
+      <AboutSection about={nosotras} professionals={profesionales} />
+      <ContactSection
+        contact={contacto}
+        professionals={profesionales}
+        draft={draft}
+        onDraftChange={setDraft}
+      />
     </>
-  );
-}
-
-function ServiceList({ services }: { services: Servicio[] }) {
-  return (
-    <div className="flex flex-col gap-6">
-      {services.map((service) => (
-        <Card key={service.id} id={serviceAnchor(service)} title={service.titulo}>
-          {service.descripcion}
-        </Card>
-      ))}
-    </div>
   );
 }

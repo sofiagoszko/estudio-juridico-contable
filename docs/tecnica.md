@@ -45,7 +45,7 @@ Para usar la API del panel en local, poner `DEV_AUTH_BYPASS=true` y reiniciar `n
 │   └── content/       Esquema del contenido del sitio y JSON de ejemplo
 ├── src/               Frontend
 │   ├── index.css      Tokens de diseño y estilos globales
-│   ├── config.ts      Valores fijos: tiempos y distancias
+│   ├── config.ts      Valores fijos: tiempos, distancias y opciones de los formularios
 │   ├── app/           Arranque de la aplicación y composición de las pantallas
 │   ├── features/      Una carpeta por funcionalidad del sitio o del panel
 │   ├── components/    Componentes de interfaz reutilizables, sin lógica de negocio
@@ -90,27 +90,63 @@ Están en `src/components/` y no aceptan `className`: lo que cambia se elige con
 |---|---|
 | `Button` | Acciones. `sending` lo deshabilita y muestra "Enviando…" |
 | `ButtonLink` | Un enlace con aspecto de botón |
-| `Link` | Enlaces: en texto (`text`), de navegación (`nav`) y acciones de tarjeta (`action`) |
+| `Link` | Enlaces: en texto (`text`), de navegación (`nav`), acciones de tarjeta (`action`), datos de contacto (`contact`) y pie (`footer`). Todos miden 44 px de alto, salvo `text` |
 | `Card` | Tarjeta de servicio. `actions` queda siempre abajo si la tarjeta se estira |
 | `SectionLabel` | Rótulo corto arriba de un título. En la maqueta se llama *eyebrow* |
 | `CopyButton` | Copia `value`. `description` completa el nombre para lectores de pantalla: "Copiar teléfono del área jurídica" |
 | `Section` | Sección con ancla, título y descripción. Ya descuenta el alto del encabezado |
+| `RichText` | Muestra un [texto con formato](#texto-con-formato) del contenido |
 | `Container` | Ancho máximo de 1200 px y margen lateral |
 | `icons.tsx` | Íconos de la maqueta en SVG |
 
 `Button` y `ButtonLink` tienen cuatro variantes: `primary` y `secondary`, y para usar sobre una foto, `light` y `ghost`. El tamaño `small` mide 44 px de alto.
 
+## Páginas
+
+`src/app/App.tsx` elige qué mostrar según la dirección:
+
+| Dirección | Página |
+|---|---|
+| `/privacidad`, con o sin barra final | `src/features/privacy/PrivacyPage.tsx` |
+| Cualquier otra | Inicio |
+
+Pasar de una a otra es una carga normal del navegador. No hace falta una librería de ruteo: son dos páginas, y así funcionan solos el botón Atrás, las anclas y abrir en otra pestaña.
+
+**Para sumar una página**, como `/admin`: agregar su dirección en `navigation.ts` y su caso en `App.tsx`. El Worker no cambia, porque ya responde con `index.html`.
+
 ## Encabezado y navegación
 
-Está en `src/features/layout/`. `navigation.ts` define las anclas y los grupos de servicios que comparten el menú de escritorio y el móvil.
+Está en `src/features/layout/`. `navigation.ts` define las direcciones, las anclas y los grupos de servicios que comparten el menú de escritorio y el móvil.
 
-- **Encabezado:** transparente arriba de todo. Pasa a azul al bajar 24 px o al abrir el menú móvil.
+- **Enlaces a una sección:** los del encabezado, el menú y el pie se arman con `sectionHref()`. Las secciones están solo en el inicio, así que desde otra página el enlace es `/#contacto` y no `#contacto`.
+- **Encabezado:** transparente arriba de todo. Pasa a azul al bajar 24 px o al abrir el menú móvil. En una página sin portada va siempre azul, con `solidHeader` en `SiteLayout`, porque sus letras blancas no se leerían sobre un fondo claro.
 - **Desplegables:** se abren con clic, teclado o mouse, y nunca hay dos abiertos. Se cierran con Escape, al hacer clic afuera, al elegir un servicio y cuando el foco o el mouse salen. Si el foco está en uno de los enlaces, el mouse no los cierra.
 - **Clic después de abrir con el mouse:** se ignora durante 700 ms. Si no, quien pasa el mouse y hace clic enseguida lo abriría y lo cerraría.
 - **Menú móvil:** mientras está abierto, el resto de la página queda con `inert` y sin scroll, y Tab circula entre el botón y el panel. Escape devuelve el foco al botón; al elegir un enlace, el foco sigue al destino.
 - **Entrar directo a un ancla** (`/#s-laboral`): el navegador la busca antes de que React dibuje la página y no la encuentra. Lo resuelve `useScrollToInitialAnchor`, que tiene que ejecutarse cuando el contenido ya está en pantalla.
 
-`src/features/home/HomePage.tsx` es provisoria: tiene lo mínimo para que las anclas funcionen, con el contenido de `ejemplo.json`. La completan el #15 y el #16, y el #18 la conecta con la API.
+## Página de inicio
+
+`src/features/home/HomePage.tsx` arma las secciones en orden. Por ahora usa el contenido de `ejemplo.json`; el #18 la conecta con la API.
+
+### Datos de contacto
+
+Teléfonos, mails y WhatsApp salen siempre de la ficha de cada profesional, en `profesionales`. Se muestran en Sobre nosotras, en la columna lateral de Contacto, en el pie y en el menú móvil. Un test comprueba que, al cambiar un teléfono o un mail, no quede el anterior en ningún lado.
+
+- **Enlaces para llamar:** se arman con `telHref()`, de `src/utils/phone.ts`, que quita espacios, guiones y paréntesis. No agrega el código de país: el teléfono se carga completo, como "+54 9 221 555-0101".
+- **Nombres de las áreas en Contacto y en el pie:** están en `CONTACT_AREAS`, en `src/config.ts`.
+
+### "Dejar un mensaje"
+
+El enlace de cada tarjeta baja a Contacto, elige el área y empieza el mensaje con "Consulta sobre \<servicio\>: ". `HomePage` guarda ese borrador, porque lo comparten las tarjetas y Contacto, y `src/features/contact/contact-draft.ts` decide cómo cambia:
+
+- **Mensaje vacío o precargado sin tocar:** se reemplaza por el del servicio nuevo.
+- **Mensaje ya escrito:** se conserva, y la consulta nueva se suma debajo.
+- **Mismo servicio otra vez:** no se repite.
+
+El formulario tiene solo el área y el mensaje, sin botón de envío. Lo completa el #30. La columna lateral ya está, porque el #16 pide que los datos de contacto cambien también ahí.
+
+La política de privacidad se abre en una pestaña nueva, para no perder lo escrito. El #30 pasa ese enlace a la casilla de consentimiento.
 
 ## Worker
 
@@ -297,15 +333,45 @@ Si todavía no se guardó nada, se sirve `ejemplo.json`.
 
 **El control de versiones no es estricto:** por esa misma demora, dos guardados casi simultáneos pueden ver los dos la versión anterior, y queda publicado el último. Se acepta porque son dos editoras que guardan pocas veces, y porque las dos versiones quedan en el historial. Un control estricto necesitaría otro servicio, que la especificación no incluye.
 
-**Al agregar un campo obligatorio al esquema:** lo que ya está guardado no lo tiene, y no se valida al leer. Hay que agregarlo como opcional o actualizar antes lo guardado.
+**Al agregar un campo obligatorio al esquema o cambiar su formato:** lo que ya está guardado queda con la forma anterior, y no se valida al leer. Hay que agregarlo como opcional o actualizar antes lo guardado.
+
+**Si guardaste contenido en local antes del #17**, quedó sin `portada.imagenMovil` y con la privacidad como texto plano. Para volver al contenido de ejemplo, detener `npm run dev` y borrar la carpeta `.wrangler/state/`. Se pierde todo lo guardado en el KV y el R2 locales. En producción todavía no hay nada guardado.
+
+### Texto con formato
+
+`privacidad.texto` no es un texto plano: es el JSON que produce Tiptap, el editor que va a usar el panel (#23). Lo define `shared/content/rich-text.ts` y lo muestra `RichText`.
+
+| Admite | No admite |
+|---|---|
+| Títulos de nivel 2 y 3 | Título principal: lo pone la página |
+| Párrafos y saltos de línea | Imágenes, tablas, citas y código |
+| Listas con viñetas o numeradas | Listas dentro de listas |
+| Negrita, cursiva y enlaces `https:` o `mailto:` | Subrayado, colores y cualquier otro enlace |
+
+- **Algo fuera de la lista:** no valida. No se descarta en silencio, porque se perdería parte del texto sin aviso.
+- **Atributos de más**, como el `target` que Tiptap agrega a los enlaces: se descartan.
+- **Largo:** hasta 30.000 caracteres, contando solo el texto.
+- **Para admitir algo nuevo:** sumarlo en el esquema y en `RichText`. Si falta en `RichText`, TypeScript avisa.
+
+El texto de `ejemplo.json` es provisorio. El definitivo lo escribe la abogada del estudio.
+
+**Por qué Tiptap.** Los tres editores evaluados son de código libre (diciembre de 2026):
+
+| | Licencia | A favor | En contra |
+|---|---|---|---|
+| **Tiptap** (elegido) | MIT. Solo es paga su nube, que no se usa | Guarda JSON con una lista cerrada de elementos, trae integración con React y se actualiza seguido | Tuvo dos fallas de seguridad, ya corregidas |
+| Lexical | MIT | Lo mantiene Meta, sin fallas publicadas | Sigue en versión 0.x y hay que armar más a mano |
+| Quill | BSD-3 | El más simple de poner en marcha | Última versión de noviembre de 2024, con una falla de XSS sin corregir |
 
 ### Imágenes
 
 El contenido guarda la clave del archivo, no la dirección. El sitio la pide en `/media/<clave>`.
 
-Las usuarias solo pueden elegir archivos **JPG o PNG**; el panel bloquea el resto (#27). El navegador los convierte a WebP antes de subirlos, por eso el esquema acepta claves `.webp` además de `.jpg` y `.png`, que son las de las imágenes de ejemplo.
+Las usuarias solo pueden elegir archivos **JPG o PNG**; el panel bloquea el resto (#27). El navegador los convierte a WebP antes de subirlos, por eso el esquema acepta claves `.webp` además de `.jpg` y `.png`.
 
-Las imágenes de ejemplo están en `public/media/`, para que se vean en esa misma dirección sin subir nada a R2.
+**La portada tiene dos fotos:** `imagen`, de 1920 px de ancho, e `imagenMovil`, de 960 px, que se usa hasta 720 px de pantalla. Son dos campos, y no un nombre deducido del otro, para que el esquema controle que estén las dos. El panel las genera a partir de un solo archivo (#27).
+
+Las imágenes de ejemplo están en `public/media/`, para que se vean en esa misma dirección sin subir nada a R2. `seo.imagen` sigue en JPG, porque algunas aplicaciones no muestran WebP en la vista previa de un enlace.
 
 ### Enlaces de WhatsApp
 
@@ -354,6 +420,12 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 - **Tokens de diseño en `src/index.css`**, dentro de `@theme`. Es la forma nativa de Tailwind 4 y reemplaza a `tailwind.config`.
 - **Tipografías:** vienen de `@fontsource` y se publican con el sitio, nunca desde Google Fonts. Source Sans 3 usa la versión variable: un archivo de 29 KB cubre todos los pesos, en lugar de cuatro que suman 62 KB. Es la única que se precarga, porque la portada no usa otra.
 - **El título principal (H1) va en Source Sans 3**, sin serifas y con caracteres fáciles de distinguir. WCAG no exige ninguna tipografía. Coincide con las pantallas de la maqueta, que lo muestran así a 68 px, y no con su hoja de estilos.
+- **La bajada de la portada mide 19 px también en escritorio**, por el mismo motivo: así está en las pantallas de la maqueta. Su hoja de estilos dice 22 px.
+- **Las fotos de las profesionales van en 4:5**, como pide la especificación. La maqueta las muestra cuadradas. Una foto con otra proporción se recorta al centro.
+- **En escritorio, la foto de cada profesional mide hasta 360 px de ancho.** En la maqueta ocupa todo el ancho de la tarjeta, pero en 4:5 no entraba en la pantalla. En el celular sí va a todo el ancho, como pide la especificación.
+- **En escritorio, la portada ocupa el 95 % del alto de la pantalla**, con un máximo de 780 px, y crece solo si el texto no entra. La maqueta la fija en 780 px, que en una notebook deja los botones afuera. En el celular mide 640 px, o el alto de la pantalla si es menor.
+- **El logo es `public/logo.webp`**, hecho a partir de `apple-touch-icon.png`, que sigue en PNG porque iOS lo necesita así. Es la versión para fondos oscuros: sin fondo y con los trazos azules pasados a blanco, porque no se verían sobre el encabezado ni el pie. Mide 137 × 121 px; para mostrarlo más grande hace falta el original del logo, idealmente en SVG.
+- **Los enlaces del pie y de Contacto están más separados que en la maqueta**, porque cada uno ocupa 44 px de alto para poder tocarlo bien.
 - **Nombre accesible de los botones de WhatsApp del menú:** "Comunicate con el área legal por WhatsApp", en lugar del ejemplo del #14 ("Escribir por WhatsApp al área legal"). WCAG 2.5.3 pide que contenga el texto visible, para que funcione el control por voz.
 - **Sin página interna de componentes:** el #12 la pedía y la desarrolladora la descartó. La referencia visual es la maqueta.
 - **Íconos propios en SVG y no una librería:** son siete, ya están dibujados en la maqueta y evitan una dependencia. Conviene revisarlo si el panel necesita muchos más.

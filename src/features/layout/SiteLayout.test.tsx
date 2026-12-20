@@ -65,14 +65,17 @@ test('el botón abre y cierra el menú móvil', () => {
 
 test('con el menú abierto, el fondo no se desplaza ni recibe foco', () => {
   const main = screen.getByRole('main');
+  const footer = screen.getByRole('contentinfo');
 
   openMenu();
   expect(document.documentElement).toHaveStyle({ overflow: 'hidden' });
   expect(main).toHaveAttribute('inert');
+  expect(footer).toHaveAttribute('inert');
 
   fireEvent.click(menuButton());
   expect(document.documentElement).not.toHaveStyle({ overflow: 'hidden' });
   expect(main).not.toHaveAttribute('inert');
+  expect(footer).not.toHaveAttribute('inert');
 });
 
 test('Escape cierra el menú y devuelve el foco al botón', () => {

@@ -2,7 +2,7 @@ import { useEffect, useRef, type FocusEvent, type MouseEvent, type PointerEvent 
 import { ChevronIcon } from '@/components/icons';
 import { LINK_STYLES } from '@/components/link-styles';
 import { DROPDOWN_CLOSE_DELAY_MS, DROPDOWN_IGNORE_CLICK_AFTER_HOVER_MS } from '@/config';
-import { serviceAnchor, type ServiceGroup } from '@/features/layout/navigation';
+import { sectionHref, serviceAnchor, type ServiceGroup } from '@/features/layout/navigation';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 
@@ -85,7 +85,7 @@ export function ServicesDropdown({ group, open, onOpenChange }: ServicesDropdown
           {group.services.map((service) => (
             <li key={service.id}>
               <a
-                href={`#${serviceAnchor(service)}`}
+                href={sectionHref(serviceAnchor(service))}
                 onClick={() => onOpenChange(false)}
                 className="flex min-h-16 flex-col justify-center rounded px-4 py-2 text-base no-underline transition-colors hover:bg-mist-100"
               >

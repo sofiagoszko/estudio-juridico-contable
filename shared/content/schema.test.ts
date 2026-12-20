@@ -205,6 +205,14 @@ describe('profesionales', () => {
 describe('imágenes', () => {
   const path = ['portada', 'imagen'];
 
+  test('exige también la foto de la portada para el celular', () => {
+    const movil = ['portada', 'imagenMovil'];
+
+    expect(errores(ejemploCon(movil, undefined))).toEqual([
+      { path: movil, message: 'Subí una imagen JPG o PNG.' },
+    ]);
+  });
+
   test('acepta una clave con el uso y un uuid', () => {
     const clave = 'portada/3f2b8c1e-9d4a-4c57-8a36-0e5d7f9b1c22.webp';
 
@@ -225,6 +233,19 @@ describe('imágenes', () => {
       { path, message: 'La imagen no es válida. Volvé a subirla.' },
     ]);
   });
+});
+
+test.each([
+  ['ausente', undefined, 'Completá la política de privacidad.'],
+  [
+    'guardada como texto plano',
+    'Tus datos se tratan según la ley.',
+    'El texto tiene un formato que el sitio no admite. Usá solo títulos, párrafos, listas, negrita, cursiva y enlaces.',
+  ],
+])('rechaza una política de privacidad %s', (_caso, valor, message) => {
+  const path = ['privacidad', 'texto'];
+
+  expect(errores(ejemploCon(path, valor))).toEqual([{ path, message }]);
 });
 
 describe('estructura', () => {
