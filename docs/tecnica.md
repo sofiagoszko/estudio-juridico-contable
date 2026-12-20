@@ -13,6 +13,12 @@ Usar `npm ci` y no `npm install`: instala exactamente lo que dice el lockfile. P
 
 El sitio y la API corren juntos en `http://localhost:5173`. KV y R2 se simulan en la computadora, sin cuenta de Cloudflare, y guardan sus datos en `.wrangler/`.
 
+La primera vez, y cada vez que se borre `.wrangler/state/`, cargar las imágenes de ejemplo en el R2 local:
+
+```bash
+npm run media:local
+```
+
 ### Secretos locales
 
 Copiar `.dev.vars.example` como `.dev.vars` y completar los valores ahí. Git ignora `.dev.vars`. Mientras falten, Wrangler muestra una advertencia, pero el proyecto arranca igual.
@@ -33,16 +39,17 @@ Para usar la API del panel en local, poner `DEV_AUTH_BYPASS=true` y reiniciar `n
 | `npm run lint` | ESLint, sin tolerar advertencias |
 | `npm run typecheck` | Verifica los tipos |
 | `npm run types:worker` | Regenera `worker-configuration.d.ts`. Correrlo después de cambiar `wrangler.jsonc` |
+| `npm run media:local` | Sube las imágenes de `shared/content/media/` al R2 local |
 | `npm run format` | Formatea con Prettier (no toca los `.md`) |
 
 ## Estructura
 
 ```text
 ├── docs/              Documentación y reglas de trabajo
-├── public/            Archivos que se publican sin procesar (íconos)
-│   └── media/         Imágenes del contenido de ejemplo
+├── public/            Archivos que se publican sin procesar (íconos y logo)
 ├── shared/            Código común al frontend y al Worker
 │   └── content/       Esquema del contenido del sitio y JSON de ejemplo
+│       └── media/     Imágenes del contenido de ejemplo, para el R2 local
 ├── src/               Frontend
 │   ├── index.css      Tokens de diseño y estilos globales
 │   ├── config.ts      Valores fijos: tiempos, distancias y opciones de los formularios
@@ -80,7 +87,7 @@ Los tokens están en `src/index.css`, dentro de `@theme`, y salen de la hoja de 
 - **Móvil y escritorio:** los tamaños de texto y los espaciados `gutter`, `section`, `section-gap` y `header` cambian solos a partir de 721 px. Se usa `text-h2` o `py-section`, sin repetir la clase con `md:`.
 - **Cortes:** `md` es 721 px y `lg`, 981 px, como en la maqueta. No son los de Tailwind.
 - **Foco:** el anillo es global, no hay que agregarlo en cada componente. Sobre un fondo azul o una foto, el contenedor lleva la clase `on-night` y el anillo pasa a blanco; `on-light` lo vuelve a azul, como en el panel blanco del menú móvil. En las filas de ese menú va por dentro, porque ocupan todo el ancho y por fuera se cortaría.
-- **Movimiento:** solo se animan los colores, en 150 ms. Con `prefers-reduced-motion` no se anima nada y el scroll es inmediato.
+- **Movimiento:** solo se animan los colores, en 150 ms. La excepción es el [esqueleto de carga](#carga-del-contenido), que late en 1,6 s, también solo con color. Con `prefers-reduced-motion` no se anima nada y el scroll es inmediato.
 
 ### Componentes
 
@@ -112,6 +119,23 @@ Están en `src/components/` y no aceptan `className`: lo que cambia se elige con
 
 Pasar de una a otra es una carga normal del navegador. No hace falta una librería de ruteo: son dos páginas, y así funcionan solos el botón Atrás, las anclas y abrir en otra pestaña.
 
+### Carga del contenido
+
+Las páginas se dibujan con el contenido de `GET /api/content`. Lo pide `fetchContent`, de `src/lib/content-api.ts`, y lo valida con el esquema compartido: una respuesta que no valida cuenta como error, igual que un error de red o de la API.
+
+`useContent`, de `src/hooks/`, tiene tres estados:
+
+| Estado | Qué se ve |
+|---|---|
+| Cargando | Un esqueleto (`src/features/content-status/LoadingScreen.tsx`) |
+| Error | `ContentErrorScreen`: un mensaje, el botón "Reintentar" y un mail de contacto |
+| Listo | La página |
+
+- **Siempre esqueleto, nunca un spinner.** Ocupa lo mismo que la página para que nada salte al aparecer el contenido: la portada y su esqueleto comparten las medidas en `HERO_FRAME`, de `Hero.tsx`. Las barras laten con un cambio de color (`skeleton` y `skeleton-on-night`, en `src/index.css`) y quedan quietas con `prefers-reduced-motion`. Los lectores de pantalla escuchan "Cargando…".
+- **"Reintentar"** vuelve a pedir el contenido. No hay reintentos automáticos ni un límite.
+- **El mail de la pantalla de error** está en `FALLBACK_CONTACT_EMAIL`, en `src/config.ts`, y no sale de la API: si la API falla, es lo único que tiene quien quería consultar. **Es provisorio**: hay que cambiarlo por el real antes de publicar.
+- **`App` recibe la función de carga** (`loadContent`). En la página usa `fetchContent`; los tests le pasan una propia.
+
 **Para sumar una página**, como `/admin`: agregar su dirección en `navigation.ts` y su caso en `App.tsx`. El Worker no cambia, porque ya responde con `index.html`.
 
 ## Encabezado y navegación
@@ -127,7 +151,7 @@ Está en `src/features/layout/`. `navigation.ts` define las direcciones, las anc
 
 ## Página de inicio
 
-`src/features/home/HomePage.tsx` arma las secciones en orden. Por ahora usa el contenido de `ejemplo.json`; el #18 la conecta con la API.
+`src/features/home/HomePage.tsx` arma las secciones en orden, con el contenido que trae la API.
 
 ### Datos de contacto
 
@@ -157,16 +181,46 @@ Todas las peticiones pasan primero por el Worker (`run_worker_first`), para que 
 | Petición | Qué se responde |
 |---|---|
 | `/api/*` | La ruta de la API. Si no existe, 404 en JSON, nunca el `index.html` |
+| `/media/<clave>` | Una imagen de R2. Ver [Imágenes](#imágenes) |
+| `/robots.txt` | Según el entorno. Ver [SEO e indexación](#seo-e-indexación) |
 | Un archivo del build | Ese archivo, que el Worker pide al binding `ASSETS` |
-| Cualquier otra, como `/admin` o `/privacidad` | `index.html`, y React decide qué mostrar |
+| `/` y `/privacidad` | `index.html` con los datos para buscadores y vistas previas |
+| Cualquier otra, como `/admin` | `index.html` con `noindex`, y React decide qué mostrar |
 
 ### Orden en `worker/index.ts`
 
-1. Middlewares de toda petición: id, log y cabeceras.
+1. Middlewares de toda petición: id, log, cabeceras de seguridad y `X-Robots-Tag`.
 2. Control de origen en `/api/*`.
 3. Rutas de la API. **Las nuevas van acá**: después del 404 nunca se ejecutarían.
 4. 404 de `/api/*`.
-5. Archivos del sitio.
+5. `/media` y `/robots.txt`.
+6. Archivos del sitio.
+
+### SEO e indexación
+
+Google y la vista previa de WhatsApp leen el HTML sin ejecutar JavaScript, así que los datos tienen que estar en el `index.html` que llega. `worker/controllers/page-controller.ts` los agrega con HTMLRewriter, a partir de `seo` del contenido:
+
+| Etiqueta | Valor |
+|---|---|
+| `<title>`, `og:title`, `twitter:title` | `seo.titulo`. En `/privacidad`: "Política de privacidad – \<título\>" |
+| `description`, `og:description`, `twitter:description` | `seo.descripcion` |
+| `og:image`, `twitter:image` | `<origen>/media/<seo.imagen>` |
+| `og:url`, `canonical` | `<origen>/` o `<origen>/privacidad` |
+| `og:type`, `og:locale`, `twitter:card` | `website`, `es_AR` y `summary_large_image` |
+
+- **Origen:** `ALLOWED_ORIGIN`, el mismo de la API del panel. Hasta el #35 está vacío en producción, así que en `npm run preview` las direcciones salen sin dominio.
+- **Si KV falla o el SEO guardado no valida**, se usa el de `ejemplo.json`. El visitante nunca ve un error por esto.
+- **Sin `ETag` en esas dos páginas:** el de `index.html` no cambia cuando se edita el SEO, y con un 304 el navegador o un buscador se quedarían con los datos viejos. Por eso el Worker pide el archivo sin condiciones y responde siempre completo.
+- **El resto del HTML** (`/admin` y direcciones que no existen, que muestran el inicio) lleva `<meta name="robots" content="noindex, nofollow">` y ningún dato de SEO.
+
+**Indexación por entorno:**
+
+| | Producción | Cualquier otro entorno |
+|---|---|---|
+| `X-Robots-Tag: noindex, nofollow` | Solo `/admin` | Todas las respuestas |
+| `robots.txt` | Todo, salvo `/admin` y `/api` | Nada |
+
+Se compara `ENVIRONMENT` con `production` exacto: vacío o mal escrito también bloquea. No hay `robots.txt` ni `_headers` en `public/`: los de la maqueta bloqueaban todo, siempre.
 
 Las rutas del panel van en `worker/routes/admin.ts`, que ya exige la sesión de Access y JSON en todas.
 
@@ -277,7 +331,7 @@ Wrangler no hereda variables, secretos, KV ni R2 entre entornos: lo que se agreg
 | Nombre | Tipo | Para qué |
 |---|---|---|
 | `CONTENT` | KV | Contenido del sitio |
-| `MEDIA` | R2 | Imágenes |
+| `MEDIA` | R2 | Imágenes. En local, el bucket se llama `estudio-integral-media` |
 | `ASSETS` | Archivos estáticos | Archivos del build. No existe en los tests: se pasa uno falso |
 | `ENVIRONMENT` | Variable | `local` o `production` |
 | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` | Variable | Verificar el JWT de Cloudflare Access |
@@ -335,7 +389,7 @@ Si todavía no se guardó nada, se sirve `ejemplo.json`.
 
 **Al agregar un campo obligatorio al esquema o cambiar su formato:** lo que ya está guardado queda con la forma anterior, y no se valida al leer. Hay que agregarlo como opcional o actualizar antes lo guardado.
 
-**Si guardaste contenido en local antes del #17**, quedó sin `portada.imagenMovil` y con la privacidad como texto plano. Para volver al contenido de ejemplo, detener `npm run dev` y borrar la carpeta `.wrangler/state/`. Se pierde todo lo guardado en el KV y el R2 locales. En producción todavía no hay nada guardado.
+**Si guardaste contenido en local antes del #17**, quedó sin `portada.imagenMovil` y con la privacidad como texto plano. Para volver al contenido de ejemplo, detener `npm run dev` y borrar la carpeta `.wrangler/state/`. Se pierde todo lo guardado en el KV y el R2 locales: después, correr `npm run media:local`. En producción todavía no hay nada guardado.
 
 ### Texto con formato
 
@@ -365,13 +419,22 @@ El texto de `ejemplo.json` es provisorio. El definitivo lo escribe la abogada de
 
 ### Imágenes
 
-El contenido guarda la clave del archivo, no la dirección. El sitio la pide en `/media/<clave>`.
+El contenido guarda la clave del archivo, no la dirección. El sitio la pide en `/media/<clave>`, y el Worker la lee de R2, la única fuente de imágenes.
+
+| Caso | Respuesta |
+|---|---|
+| Existe | 200, con el tipo según la extensión y `Cache-Control: public, max-age=31536000, immutable` |
+| No existe | 404 |
+| Clave inválida | 400, sin consultar R2 |
+
+- **Clave válida:** la misma regla que usa el esquema (`CLAVE_IMAGEN`), así que toda clave que se puede guardar se puede servir. Ver [seguridad.md](seguridad.md#imágenes).
+- **Caché de un año:** se puede porque cada imagen subida recibe una clave nueva (#27). Una clave nunca cambia de contenido.
 
 Las usuarias solo pueden elegir archivos **JPG o PNG**; el panel bloquea el resto (#27). El navegador los convierte a WebP antes de subirlos, por eso el esquema acepta claves `.webp` además de `.jpg` y `.png`.
 
 **La portada tiene dos fotos:** `imagen`, de 1920 px de ancho, e `imagenMovil`, de 960 px, que se usa hasta 720 px de pantalla. Son dos campos, y no un nombre deducido del otro, para que el esquema controle que estén las dos. El panel las genera a partir de un solo archivo (#27).
 
-Las imágenes de ejemplo están en `public/media/`, para que se vean en esa misma dirección sin subir nada a R2. `seo.imagen` sigue en JPG, porque algunas aplicaciones no muestran WebP en la vista previa de un enlace.
+Las imágenes de ejemplo están en `shared/content/media/` y se cargan en el R2 local con `npm run media:local`. No van en `public/`, para que no se publiquen con el sitio. `seo.imagen` sigue en JPG, porque algunas aplicaciones no muestran WebP en la vista previa de un enlace.
 
 ### Enlaces de WhatsApp
 
@@ -425,6 +488,7 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 - **En escritorio, la foto de cada profesional mide hasta 360 px de ancho.** En la maqueta ocupa todo el ancho de la tarjeta, pero en 4:5 no entraba en la pantalla. En el celular sí va a todo el ancho, como pide la especificación.
 - **En escritorio, la portada ocupa el 95 % del alto de la pantalla**, con un máximo de 780 px, y crece solo si el texto no entra. La maqueta la fija en 780 px, que en una notebook deja los botones afuera. En el celular mide 640 px, o el alto de la pantalla si es menor.
 - **El logo es `public/logo.webp`**, hecho a partir de `apple-touch-icon.png`, que sigue en PNG porque iOS lo necesita así. Es la versión para fondos oscuros: sin fondo y con los trazos azules pasados a blanco, porque no se verían sobre el encabezado ni el pie. Mide 137 × 121 px; para mostrarlo más grande hace falta el original del logo, idealmente en SVG.
+- **Fondo azul detrás del rebote en el celular:** `html` es `night-900` y `body`, crema, con al menos el alto de la pantalla. Al tirar más allá del principio o del final, iPhone muestra el fondo de `html`: así asoma azul, como la portada y el pie, y no una franja crema. El rebote es el del sistema, no hay código que lo produzca. Si el panel (#22) necesita otro color, se cambia ahí.
 - **Los enlaces del pie y de Contacto están más separados que en la maqueta**, porque cada uno ocupa 44 px de alto para poder tocarlo bien.
 - **Nombre accesible de los botones de WhatsApp del menú:** "Comunicate con el área legal por WhatsApp", en lugar del ejemplo del #14 ("Escribir por WhatsApp al área legal"). WCAG 2.5.3 pide que contenga el texto visible, para que funcione el control por voz.
 - **Sin página interna de componentes:** el #12 la pedía y la desarrolladora la descartó. La referencia visual es la maqueta.
