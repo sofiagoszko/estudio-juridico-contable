@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { Hono } from 'hono';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { AppEnv } from '../app-env';
-import { conflict } from '../models/app-error';
+import { badRequest, conflict } from '../models/app-error';
 import { errorHandler } from './error-handler';
 
 const unexpected = new Error('laura@example.com no existe');
@@ -10,6 +10,9 @@ const unexpected = new Error('laura@example.com no existe');
 const app = new Hono<AppEnv>()
   .get('/conocido', () => {
     throw conflict('Otra persona guardó cambios.');
+  })
+  .get('/campos', () => {
+    throw badRequest('Revisá los campos.', [{ path: 'titulo', message: 'Completá el título.' }]);
   })
   .get('/inesperado', () => {
     throw unexpected;
@@ -37,6 +40,18 @@ test('un AppError devuelve su código, su estado y su mensaje', async () => {
     error: { code: 'conflict', message: 'Otra persona guardó cambios.' },
   });
   expect(consoleError).not.toHaveBeenCalled();
+});
+
+test('un AppError con errores por campo los incluye en la respuesta', async () => {
+  const response = await request('/campos', 'production');
+
+  expect(await response.json()).toEqual({
+    error: {
+      code: 'bad_request',
+      message: 'Revisá los campos.',
+      fields: [{ path: 'titulo', message: 'Completá el título.' }],
+    },
+  });
 });
 
 test.each(['local', 'production'])(

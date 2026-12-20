@@ -95,7 +95,7 @@
       "foto": "profile.png",
       "telefono": "+54 9 221 555-0101",
       "whatsapp": "5492215550101",
-      "email": "juridico@estudiointegral.com.ar",
+      "email": "juridico@example.com",
       "area": "juridica"
     },
     {
@@ -107,7 +107,7 @@
       "foto": "profile.png",
       "telefono": "+54 9 221 555-0102",
       "whatsapp": "5492215550102",
-      "email": "contable@estudiointegral.com.ar",
+      "email": "contable@example.com",
       "area": "contable"
     }
   ],

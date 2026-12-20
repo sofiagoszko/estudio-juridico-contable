@@ -39,7 +39,10 @@ async function request(path: string, init?: RequestInit, getAsset: () => Respons
 }
 
 test.each(['GET', 'POST'])('%s a una ruta inexistente de la API da 404 en JSON', async (method) => {
-  const { response, fetchAsset } = await request('/api/inexistente', { method });
+  const { response, fetchAsset } = await request('/api/inexistente', {
+    method,
+    headers: { Origin: env.ALLOWED_ORIGIN },
+  });
 
   expect(response.status).toBe(404);
   expect(response.headers.get('Content-Type')).toContain('application/json');
