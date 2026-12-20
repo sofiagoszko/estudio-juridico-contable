@@ -105,10 +105,11 @@
 
   html {
     scroll-behavior: smooth;
+    background-color: var(--color-night-900);
   }
 
   body {
-    @apply bg-cream-50 font-sans text-body text-ink-900 antialiased;
+    @apply min-h-dvh bg-cream-50 font-sans text-body text-ink-900 antialiased;
   }
 
   :focus-visible {
