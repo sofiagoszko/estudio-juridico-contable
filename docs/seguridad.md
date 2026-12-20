@@ -35,6 +35,15 @@ El 21/9/2026 alguien subió commits maliciosos al repositorio de Zod en GitHub. 
 
 No bajar de la 4.6.6: las anteriores pueden [agotar la memoria](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) al validar listas enormes.
 
+### jose
+
+Verifica el JWT de Cloudflare Access. Antes de sumar la 6.3.1 (19/12/2026) se revisó que:
+
+- no tenga dependencias ni scripts de instalación;
+- su firma de origen sea la del repositorio oficial, `panva/jose`;
+- tenga más de 7 días de publicada (salió el 8/12/2026);
+- no figure en GitHub Advisories como malware, y que los avisos que hay sean de la 4.15.4 o anteriores.
+
 ### Scripts de instalación bloqueados
 
 `esbuild`, `workerd` y `fsevents` traen un script de instalación. `ignore-scripts` no lo ejecuta y todo funciona igual. Si aparece otro paquete con script, hay que revisarlo antes de instalar.
@@ -50,8 +59,65 @@ No bajar de la 4.6.6: las anteriores pueden [agotar la memoria](https://github.c
 
 - **Secretos:** `wrangler.jsonc` lista solo los nombres. Los valores van en `.dev.vars` en local y en `wrangler secret put` en producción. Si falta alguno, Wrangler rechaza el despliegue.
 - **`DEV_AUTH_BYPASS` no se declara en producción** y nunca se carga ahí.
-- **Variables vacías en producción:** `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` y `ALLOWED_ORIGIN` no tienen valor hasta el #34 y el #35. El código que las use (#9 y #10) tiene que rechazar la petición si están vacías, nunca dejarla pasar.
+- **Variables vacías en producción:** `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` y `ALLOWED_ORIGIN` no tienen valor hasta el #34 y el #35. Mientras estén vacías, la API del panel rechaza todo: 401 sin las dos primeras y 403 sin la última.
 - **Sin URL de `workers.dev` ni de vista previa en producción:** Cloudflare Access protege solo el dominio del estudio, y esas direcciones quedarían afuera. Hasta tener dominio, el sitio de producción no es accesible.
+
+## Acceso al panel
+
+El login es solo Cloudflare Access: pide el mail, envía un código y agrega un JWT firmado a cada petición, en la cabecera `Cf-Access-Jwt-Assertion`. No hay usuarios, contraseñas ni tokens propios.
+
+### Por qué el Worker verifica el JWT igual
+
+Access se configura en Cloudflare, fuera del código. Si esa regla se borra, no cubre una ruta o aparece otra dirección que llega al Worker, las peticiones pasarían sin control. Verificando la firma, la API del panel sigue cerrada.
+
+`worker/middlewares/access-auth.ts` protege todo `/api/admin/*` y controla:
+
+| Control | Qué evita |
+|---|---|
+| Firma, con las claves públicas del equipo en Cloudflare | Un token inventado o modificado |
+| Algoritmo `RS256` fijo, el que usa Access | Que el token elija uno más débil |
+| `iss` | Un token de otro equipo de Access |
+| `aud` | Un token de otra aplicación del mismo equipo |
+| `exp`, obligatorio, y `nbf` | Un token vencido, sin vencimiento o que todavía no vale |
+| `email`, obligatorio | Un guardado sin autora, por ejemplo con un token de servicio |
+
+- **`exp` se exige aparte** porque `jose` solo lo controla si el token lo trae.
+- **Toda falla del token da el mismo 401**, sin decir cuál fue.
+- **Si Cloudflare no entrega las claves, responde 502** y no 401, porque la sesión puede estar bien. Tampoco deja pasar.
+- **Las claves se guardan en memoria** hasta 10 minutos. Si aparece una clave nueva, `jose` las vuelve a pedir.
+- **El mail se guarda con cada versión** y lo ven solo las usuarias del panel. No va a los logs ni a la API pública.
+
+### Usuario simulado en local
+
+Access no existe en local. Con `DEV_AUTH_BYPASS=true` **y** `ENVIRONMENT=local`, el Worker simula la sesión de `desarrollo@example.com`. Hacen falta las dos: en producción `ENVIRONMENT` es `production`, así que la variable no tiene efecto aunque alguien la cargue. Hay un test que lo demuestra.
+
+## CSRF
+
+**El ataque:** Access guarda la sesión en una cookie, y el navegador la manda sola. Si una profesional con la sesión abierta visita un sitio malicioso, ese sitio podría enviar un guardado en su nombre.
+
+`worker/middlewares/csrf.ts` lo frena en todo método que no sea GET, HEAD u OPTIONS:
+
+| Control | Dónde | Qué frena |
+|---|---|---|
+| `Origin` idéntico a `ALLOWED_ORIGIN`; si no, 403 | `/api/*` | Peticiones desde otro sitio, incluso un subdominio. El navegador escribe esa cabecera y la página no la puede falsificar |
+| `Content-Type: application/json`; si no, 415 | `/api/admin/*` | Formularios HTML de otro sitio, que no pueden enviar JSON. Con `fetch`, el navegador pide permiso antes y la API nunca lo da |
+
+Se suma la cookie de Access: con `SameSite`, el navegador ni siquiera la manda desde otro sitio. Se configura en el #34.
+
+- **Por qué no hace falta un token CSRF:** serviría para comprobar que la petición sale del panel, y eso ya lo dice `Origin`. Habría que generarlo, guardarlo y renovarlo sin ganar protección.
+- **Qué no cubre:** un script malicioso dentro del propio sitio, que tendría el origen correcto. Contra eso está la [Content-Security-Policy](#content-security-policy).
+- **Los GET no pueden modificar datos**, porque no pasan por este control.
+- **No se usa el `csrf` de Hono:** solo mira los tipos de contenido de los formularios y deja pasar el resto sin controlar el origen.
+
+## API de contenido
+
+Decisiones ante ambigüedades de los issues y de las reglas:
+
+- **Detalle por campo en el 400:** el #11 lo pide y el formato único de error no lo prevé. Se agrega `fields`, opcional, sin cambiar `code` ni `message`. Lleva la ruta del campo y un mensaje propio, nunca el valor enviado.
+- **Borrado de versiones viejas:** AGENTS.md dice que guardar nunca borra y el #8 pide conservar 20. Se sigue el issue, que es más específico. Se borra después de publicar y solo lo que pasa de 20.
+- **Contenido idéntico al publicado:** no crea otra versión, aunque el `versionId` sea viejo. Así se puede reintentar sin un conflicto falso.
+- **Cuerpo de hasta 256 KB:** el contenido de ejemplo pesa unos 6 KB. Se controla después de la sesión y antes de leer el JSON.
+- **Valores fijos en `worker/config.ts`** y no en variables de entorno: no son secretos ni cambian entre local y producción.
 
 ## Cabeceras de seguridad
 

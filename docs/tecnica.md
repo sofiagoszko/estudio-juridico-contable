@@ -17,6 +17,8 @@ El sitio y la API corren juntos en `http://localhost:5173`. KV y R2 se simulan e
 
 Copiar `.dev.vars.example` como `.dev.vars` y completar los valores ahí. Git ignora `.dev.vars`. Mientras falten, Wrangler muestra una advertencia, pero el proyecto arranca igual.
 
+Para usar la API del panel en local, poner `DEV_AUTH_BYPASS=true` y reiniciar `npm run dev`. Simula la sesión de `desarrollo@example.com`, porque Cloudflare Access no existe en local. Sin eso, `/api/admin/*` responde 401.
+
 ## Scripts
 
 | Script | Qué hace |
@@ -52,12 +54,14 @@ Copiar `.dev.vars.example` como `.dev.vars` y completar los valores ahí. Git ig
 └── worker/            API
     ├── index.ts       Arma la aplicación y monta las rutas
     ├── app-env.ts     Tipos del contexto de Hono: bindings y variables de la petición
+    ├── config.ts      Valores fijos: límites y usuario simulado de local
     ├── routes/        Rutas y los middlewares que lleva cada una
     ├── controllers/   Pasan de la petición al service y del resultado a la respuesta
     ├── services/      Reglas de negocio
     ├── repositories/  Lectura y escritura en KV y R2
     ├── models/        Tipos y errores del dominio
-    └── middlewares/   Lo que se repite entre rutas: autenticación, validación, errores
+    ├── middlewares/   Lo que se repite entre rutas: autenticación, validación, errores
+    └── test/          Datos y claves de prueba que comparten los tests
 ```
 
 Las capas van en este orden:
@@ -82,9 +86,36 @@ Todas las peticiones pasan primero por el Worker (`run_worker_first`), para que 
 ### Orden en `worker/index.ts`
 
 1. Middlewares de toda petición: id, log y cabeceras.
-2. Rutas de la API. **Las nuevas van acá**: después del 404 nunca se ejecutarían.
-3. 404 de `/api/*`.
-4. Archivos del sitio.
+2. Control de origen en `/api/*`.
+3. Rutas de la API. **Las nuevas van acá**: después del 404 nunca se ejecutarían.
+4. 404 de `/api/*`.
+5. Archivos del sitio.
+
+Las rutas del panel van en `worker/routes/admin.ts`, que ya exige la sesión de Access y JSON en todas.
+
+### API de contenido
+
+| Ruta | Quién | Respuesta | Caché |
+|---|---|---|---|
+| `GET /api/content` | Cualquiera | El contenido publicado | 30 segundos |
+| `GET /api/admin/content` | Panel | `{ versionId, content }` | Nunca |
+| `PUT /api/admin/content` | Panel | `{ versionId }` de la versión nueva | Nunca |
+| `GET /api/admin/versions` | Panel | `{ versions: [{ versionId, updatedAt, updatedBy }] }`, hasta 20, de más nueva a más vieja | Nunca |
+
+El PUT recibe `{ versionId, content }`: el documento completo y la versión sobre la que se editó, tal como la devolvió el GET. `versionId` es `null` mientras nadie haya guardado.
+
+Controles del PUT, en orden:
+
+| Control | Si falla |
+|---|---|
+| `Origin` igual a `ALLOWED_ORIGIN` | 403 |
+| Sesión de Access | 401 |
+| `Content-Type: application/json` | 415 |
+| Cuerpo de hasta 256 KB | 413 |
+| Contenido válido según el esquema | 400, con el detalle por campo |
+| `versionId` igual al publicado | 409 |
+
+**En el 413, guiarse por el estado y no por el cuerpo:** el Worker rechaza sin leer todo el envío y, en local, la conexión a veces se corta antes de que llegue el mensaje.
 
 ### Errores
 
@@ -107,11 +138,27 @@ El manejador de errores lo convierte en la respuesta, siempre con el mismo forma
 | `forbidden` | 403 | `forbidden` |
 | `notFound` | 404 | `not_found` |
 | `conflict` | 409 | `conflict` |
+| `payloadTooLarge` | 413 | `payload_too_large` |
+| `unsupportedMediaType` | 415 | `unsupported_media_type` |
 | `tooManyRequests` | 429 | `too_many_requests` |
 | `badGateway` | 502 | `bad_gateway` |
 | Cualquier otro error | 500 | `internal_error` |
 
 El mensaje lo ve la persona que usa el sitio: sin detalles internos ni datos personales.
+
+Cuando los datos no pasan la validación, el error suma `fields`, para que el formulario marque cada campo. Es opcional: el resto de los errores no lo lleva.
+
+```json
+{
+  "error": {
+    "code": "bad_request",
+    "message": "Hay datos que corregir. Revisá los campos marcados.",
+    "fields": [{ "path": "content.portada.titulo", "message": "Completá el título de la portada." }]
+  }
+}
+```
+
+`path` parte del cuerpo enviado, por eso empieza con `content`.
 
 ### Logs
 
@@ -179,6 +226,37 @@ Todo el contenido del sitio es un único JSON. `shared/content/schema.ts` define
 - **Servicios:** entre 1 y 20 por área.
 - **Campos desconocidos:** se descartan sin dar error. Así, una versión vieja sigue siendo legible si después se quita un campo.
 - **Largos:** Zod cuenta un emoji como un carácter y `.length` como dos. Los contadores del panel tienen que usar `[...texto].length` para coincidir.
+
+### Cómo se guarda
+
+KV es el almacenamiento de Cloudflare: guarda pares clave → valor. No es una base de datos, así que no tiene tablas ni transacciones.
+
+| Clave | Qué guarda |
+|---|---|
+| `content:current` | Lo publicado: contenido, `versionId`, fecha y mail de quien guardó |
+| `content:v:<fecha ISO>:<versionId>` | Una copia igual por cada guardado. La fecha en la clave las ordena, y sus metadatos permiten listarlas sin leer el contenido |
+
+Al guardar, en este orden:
+
+1. Se valida otra vez con Zod.
+2. Se compara el `versionId` recibido con el publicado. Si no coinciden, 409.
+3. Se escribe la versión nueva en el historial.
+4. Se reemplaza `content:current`. **Recién acá se publica.**
+5. Se borran las versiones que pasan de 20.
+
+Qué pasa si algo falla:
+
+- **Antes del paso 4:** el sitio sigue mostrando lo anterior. La versión del paso 3 puede quedar en el historial sin haberse publicado, y así no se pierde lo editado.
+- **En el paso 5:** el guardado vale. El siguiente completa la limpieza.
+- **Se pierde la respuesta y se reintenta:** si el contenido es idéntico al publicado, se devuelve esa versión, sin duplicarla ni dar conflicto.
+
+Si todavía no se guardó nada, se sirve `ejemplo.json`.
+
+**Demora:** KV tiene consistencia eventual. Un cambio puede tardar alrededor de un minuto en verse en todas las ubicaciones de Cloudflare, más los 30 segundos de caché del navegador.
+
+**El control de versiones no es estricto:** por esa misma demora, dos guardados casi simultáneos pueden ver los dos la versión anterior, y queda publicado el último. Se acepta porque son dos editoras que guardan pocas veces, y porque las dos versiones quedan en el historial. Un control estricto necesitaría otro servicio, que la especificación no incluye.
+
+**Al agregar un campo obligatorio al esquema:** lo que ya está guardado no lo tiene, y no se valida al leer. Hay que agregarlo como opcional o actualizar antes lo guardado.
 
 ### Imágenes
 
