@@ -6,9 +6,11 @@ import {
   conflict,
   forbidden,
   notFound,
+  payloadTooLarge,
   toAppError,
   tooManyRequests,
   unauthorized,
+  unsupportedMediaType,
 } from './app-error';
 
 describe('fábricas de AppError', () => {
@@ -18,6 +20,8 @@ describe('fábricas de AppError', () => {
     { create: forbidden, code: 'forbidden', status: 403 },
     { create: notFound, code: 'not_found', status: 404 },
     { create: conflict, code: 'conflict', status: 409 },
+    { create: payloadTooLarge, code: 'payload_too_large', status: 413 },
+    { create: unsupportedMediaType, code: 'unsupported_media_type', status: 415 },
     { create: tooManyRequests, code: 'too_many_requests', status: 429 },
     { create: badGateway, code: 'bad_gateway', status: 502 },
   ])('$code usa el estado $status', ({ create, code, status }) => {

@@ -7,6 +7,6 @@ export const errorHandler: ErrorHandler<AppEnv> = (error, c) => {
     console.error(error);
   }
 
-  const { code, status, message } = toAppError(error);
-  return c.json({ error: { code, message } }, status);
+  const { code, status, message, fields } = toAppError(error);
+  return c.json({ error: { code, message, fields } }, status);
 };
