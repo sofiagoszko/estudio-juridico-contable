@@ -13,13 +13,7 @@ export function Logo({ onClick }: LogoProps) {
       aria-label={`${NOMBRE_ESTUDIO}, ir al inicio`}
       className="flex-none"
     >
-      <img
-        src="/logo.webp"
-        alt=""
-        width={180}
-        height={180}
-        className="size-12 rounded md:size-16"
-      />
+      <img src="/logo.webp" alt="" width={137} height={121} className="h-11 w-auto md:h-14" />
     </a>
   );
 }
