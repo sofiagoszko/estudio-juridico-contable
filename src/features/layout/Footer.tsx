@@ -24,15 +24,12 @@ export function Footer({ content, inert }: FooterProps) {
     <footer inert={inert} className="on-night bg-night-900 pt-18 pb-8 text-white">
       <Container>
         <div className="flex flex-col gap-12">
-          <div className="flex flex-wrap gap-12">
-            <div className="flex min-w-0 flex-[1.4_1_16.25rem] flex-col items-start gap-5">
+          <div className="grid gap-x-8 gap-y-10 min-[32.5rem]:grid-cols-2 min-[66rem]:grid-cols-[13fr_9fr_13fr_12fr] min-[66rem]:gap-12">
+            <div className="col-span-full flex min-w-0 flex-col items-start gap-5 min-[66rem]:col-span-1">
               <Logo />
               <p className="max-w-75 text-base text-onnight-muted">{content.pie.descripcion}</p>
             </div>
-            <nav
-              aria-label="Secciones"
-              className="flex min-w-0 flex-[1_1_11.25rem] flex-col items-start"
-            >
+            <nav aria-label="Secciones" className="flex min-w-0 flex-col items-start">
               <FooterTitle>Secciones</FooterTitle>
               {serviceGroups(content.areas).map(({ area, label }) => (
                 <Link key={area} variant="footer" href={`#${ANCHORS[area]}`}>
@@ -46,7 +43,7 @@ export function Footer({ content, inert }: FooterProps) {
                 Contacto
               </Link>
             </nav>
-            <div className="flex min-w-0 flex-[1.4_1_16.25rem] flex-col items-start">
+            <div className="flex min-w-0 flex-col items-start">
               <FooterTitle>Contacto</FooterTitle>
               {contacts.map(({ id, shortLabel, telefono }) => (
                 <p key={id} className="text-base">
@@ -62,7 +59,7 @@ export function Footer({ content, inert }: FooterProps) {
                 </Link>
               ))}
             </div>
-            <div className="flex min-w-0 flex-[1.2_1_15rem] flex-col items-start">
+            <div className="col-span-full flex min-w-0 flex-col items-start min-[66rem]:col-span-1">
               <FooterTitle>Legal</FooterTitle>
               <Link variant="footer" href="/privacidad">
                 <span className="underline underline-offset-3">Política de privacidad</span>
