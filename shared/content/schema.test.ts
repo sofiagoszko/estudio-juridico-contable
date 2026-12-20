@@ -205,6 +205,14 @@ describe('profesionales', () => {
 describe('imágenes', () => {
   const path = ['portada', 'imagen'];
 
+  test('exige también la foto de la portada para el celular', () => {
+    const movil = ['portada', 'imagenMovil'];
+
+    expect(errores(ejemploCon(movil, undefined))).toEqual([
+      { path: movil, message: 'Subí una imagen JPG o PNG.' },
+    ]);
+  });
+
   test('acepta una clave con el uso y un uuid', () => {
     const clave = 'portada/3f2b8c1e-9d4a-4c57-8a36-0e5d7f9b1c22.webp';
 

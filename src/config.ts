@@ -4,3 +4,8 @@ export const DROPDOWN_CLOSE_DELAY_MS = 180;
 export const DROPDOWN_IGNORE_CLICK_AFTER_HOVER_MS = 700;
 
 export const COPY_FEEDBACK_MS = 4000;
+
+export const AREA_OPTIONS = [
+  { area: 'juridica', label: 'Jurídica' },
+  { area: 'contable', label: 'Contable' },
+] as const;

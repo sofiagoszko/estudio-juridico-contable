@@ -94,6 +94,7 @@ export const contentSchema = z
           titulo: texto('el título de la portada', 80),
           bajada: texto('la bajada de la portada', 300),
           imagen,
+          imagenMovil: imagen,
         },
         SECCION,
       ),

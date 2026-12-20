@@ -45,7 +45,7 @@ Para usar la API del panel en local, poner `DEV_AUTH_BYPASS=true` y reiniciar `n
 │   └── content/       Esquema del contenido del sitio y JSON de ejemplo
 ├── src/               Frontend
 │   ├── index.css      Tokens de diseño y estilos globales
-│   ├── config.ts      Valores fijos: tiempos y distancias
+│   ├── config.ts      Valores fijos: tiempos, distancias y opciones de los formularios
 │   ├── app/           Arranque de la aplicación y composición de las pantallas
 │   ├── features/      Una carpeta por funcionalidad del sitio o del panel
 │   ├── components/    Componentes de interfaz reutilizables, sin lógica de negocio
@@ -110,7 +110,19 @@ Está en `src/features/layout/`. `navigation.ts` define las anclas y los grupos 
 - **Menú móvil:** mientras está abierto, el resto de la página queda con `inert` y sin scroll, y Tab circula entre el botón y el panel. Escape devuelve el foco al botón; al elegir un enlace, el foco sigue al destino.
 - **Entrar directo a un ancla** (`/#s-laboral`): el navegador la busca antes de que React dibuje la página y no la encuentra. Lo resuelve `useScrollToInitialAnchor`, que tiene que ejecutarse cuando el contenido ya está en pantalla.
 
-`src/features/home/HomePage.tsx` es provisoria: tiene lo mínimo para que las anclas funcionen, con el contenido de `ejemplo.json`. La completan el #15 y el #16, y el #18 la conecta con la API.
+## Página de inicio
+
+`src/features/home/HomePage.tsx` arma las secciones en orden. Por ahora usa el contenido de `ejemplo.json`; el #18 la conecta con la API. Sobre nosotras se completa en el #16.
+
+### "Dejar un mensaje"
+
+El enlace de cada tarjeta baja a Contacto, elige el área y empieza el mensaje con "Consulta sobre \<servicio\>: ". `HomePage` guarda ese borrador, porque lo comparten las tarjetas y Contacto, y `src/features/contact/contact-draft.ts` decide cómo cambia:
+
+- **Mensaje vacío o precargado sin tocar:** se reemplaza por el del servicio nuevo.
+- **Mensaje ya escrito:** se conserva, y la consulta nueva se suma debajo.
+- **Mismo servicio otra vez:** no se repite.
+
+Contacto tiene solo el área y el mensaje, sin botón de envío. El #30 completa el formulario.
 
 ## Worker
 
@@ -303,9 +315,11 @@ Si todavía no se guardó nada, se sirve `ejemplo.json`.
 
 El contenido guarda la clave del archivo, no la dirección. El sitio la pide en `/media/<clave>`.
 
-Las usuarias solo pueden elegir archivos **JPG o PNG**; el panel bloquea el resto (#27). El navegador los convierte a WebP antes de subirlos, por eso el esquema acepta claves `.webp` además de `.jpg` y `.png`, que son las de las imágenes de ejemplo.
+Las usuarias solo pueden elegir archivos **JPG o PNG**; el panel bloquea el resto (#27). El navegador los convierte a WebP antes de subirlos, por eso el esquema acepta claves `.webp` además de `.jpg` y `.png`, que usan algunas imágenes de ejemplo.
 
-Las imágenes de ejemplo están en `public/media/`, para que se vean en esa misma dirección sin subir nada a R2.
+**La portada tiene dos fotos:** `imagen`, de 1920 px de ancho, e `imagenMovil`, de 960 px, que se usa hasta 720 px de pantalla. Son dos campos, y no un nombre deducido del otro, para que el esquema controle que estén las dos. El panel las genera a partir de un solo archivo (#27).
+
+Las imágenes de ejemplo están en `public/media/`, para que se vean en esa misma dirección sin subir nada a R2. `seo.imagen` sigue en JPG, porque algunas aplicaciones no muestran WebP en la vista previa de un enlace.
 
 ### Enlaces de WhatsApp
 
@@ -354,6 +368,7 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 - **Tokens de diseño en `src/index.css`**, dentro de `@theme`. Es la forma nativa de Tailwind 4 y reemplaza a `tailwind.config`.
 - **Tipografías:** vienen de `@fontsource` y se publican con el sitio, nunca desde Google Fonts. Source Sans 3 usa la versión variable: un archivo de 29 KB cubre todos los pesos, en lugar de cuatro que suman 62 KB. Es la única que se precarga, porque la portada no usa otra.
 - **El título principal (H1) va en Source Sans 3**, sin serifas y con caracteres fáciles de distinguir. WCAG no exige ninguna tipografía. Coincide con las pantallas de la maqueta, que lo muestran así a 68 px, y no con su hoja de estilos.
+- **La bajada de la portada mide 19 px también en escritorio**, por el mismo motivo: así está en las pantallas de la maqueta. Su hoja de estilos dice 22 px.
 - **Nombre accesible de los botones de WhatsApp del menú:** "Comunicate con el área legal por WhatsApp", en lugar del ejemplo del #14 ("Escribir por WhatsApp al área legal"). WCAG 2.5.3 pide que contenga el texto visible, para que funcione el control por voz.
 - **Sin página interna de componentes:** el #12 la pedía y la desarrolladora la descartó. La referencia visual es la maqueta.
 - **Íconos propios en SVG y no una librería:** son siete, ya están dibujados en la maqueta y evitan una dependencia. Conviene revisarlo si el panel necesita muchos más.
