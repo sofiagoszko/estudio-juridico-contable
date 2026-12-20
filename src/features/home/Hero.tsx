@@ -5,12 +5,12 @@ import { SectionLabel } from '@/components/SectionLabel';
 import { ANCHORS } from '@/features/layout/navigation';
 import { mediaUrl } from '@/utils/media';
 
+export const HERO_FRAME =
+  'on-night relative flex min-h-[min(40rem,100svh)] items-end overflow-hidden bg-night-900 pt-28 pb-14 text-white md:min-h-[min(48.75rem,95svh)] md:pt-32';
+
 export function Hero({ hero }: { hero: Content['portada'] }) {
   return (
-    <section
-      id={ANCHORS.home}
-      className="on-night relative flex min-h-[min(40rem,100svh)] scroll-mt-header items-end overflow-hidden bg-night-900 pt-28 pb-14 text-white md:min-h-[min(48.75rem,95svh)] md:pt-32"
-    >
+    <section id={ANCHORS.home} className={`${HERO_FRAME} scroll-mt-header`}>
       <picture>
         <source media="(max-width: 45rem)" srcSet={mediaUrl(hero.imagenMovil)} />
         <img

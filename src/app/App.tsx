@@ -1,16 +1,31 @@
-import ejemplo from '@shared/content/ejemplo.json';
-import { contentSchema } from '@shared/content/schema';
+import type { Content } from '@shared/content/schema';
+import { ContentErrorScreen } from '@/features/content-status/ContentErrorScreen';
+import { LoadingScreen } from '@/features/content-status/LoadingScreen';
 import { HomePage } from '@/features/home/HomePage';
 import { PRIVACY_PATH } from '@/features/layout/navigation';
 import { SiteLayout } from '@/features/layout/SiteLayout';
 import { PrivacyPage } from '@/features/privacy/PrivacyPage';
+import { useContent } from '@/hooks/useContent';
+import { fetchContent } from '@/lib/content-api';
 
-const content = contentSchema.parse(ejemplo);
+interface AppProps {
+  loadContent?: (signal: AbortSignal) => Promise<Content>;
+}
 
-export function App() {
-  const path = window.location.pathname.replace(/\/$/, '');
+export function App({ loadContent = fetchContent }: AppProps) {
+  const isPrivacy = window.location.pathname.replace(/\/$/, '') === PRIVACY_PATH;
+  const result = useContent(loadContent);
 
-  if (path === PRIVACY_PATH) {
+  if (result.status === 'loading') {
+    return <LoadingScreen privacy={isPrivacy} />;
+  }
+  if (result.status === 'error') {
+    return <ContentErrorScreen onRetry={result.retry} />;
+  }
+
+  const { content } = result;
+
+  if (isPrivacy) {
     return (
       <SiteLayout content={content} solidHeader>
         <PrivacyPage privacy={content.privacidad} />
