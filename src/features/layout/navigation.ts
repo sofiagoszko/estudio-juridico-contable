@@ -9,6 +9,13 @@ export const ANCHORS = {
   contact: 'contacto',
 } as const;
 
+export const HOME_PATH = '/';
+export const PRIVACY_PATH = '/privacidad';
+
+export function sectionHref(anchor: string): string {
+  return window.location.pathname === HOME_PATH ? `#${anchor}` : `${HOME_PATH}#${anchor}`;
+}
+
 export interface ServiceGroup {
   area: Area;
   label: string;

@@ -4,7 +4,12 @@ import { profesionalDeArea, whatsappDeProfesional } from '@shared/whatsapp';
 import { ButtonLink } from '@/components/ButtonLink';
 import { ChevronIcon, CloseIcon, MenuIcon, WhatsappIcon } from '@/components/icons';
 import { LINK_STYLES } from '@/components/link-styles';
-import { ANCHORS, serviceAnchor, type ServiceGroup } from '@/features/layout/navigation';
+import {
+  ANCHORS,
+  sectionHref,
+  serviceAnchor,
+  type ServiceGroup,
+} from '@/features/layout/navigation';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useScrollLock } from '@/hooks/useScrollLock';
@@ -58,20 +63,20 @@ export function MobileMenu({ groups, professionals, open, onOpenChange }: Mobile
         hidden={!open}
         className="on-light fixed inset-x-0 top-header bottom-0 flex flex-col overflow-auto overscroll-contain bg-white"
       >
-        <a href={`#${ANCHORS.home}`} onClick={close} className={ROW}>
+        <a href={sectionHref(ANCHORS.home)} onClick={close} className={ROW}>
           Inicio
         </a>
         {groups.map((group) => (
           <ServicesAccordion key={group.area} group={group} onSelect={close} />
         ))}
-        <a href={`#${ANCHORS.about}`} onClick={close} className={ROW}>
+        <a href={sectionHref(ANCHORS.about)} onClick={close} className={ROW}>
           Sobre nosotras
         </a>
-        <a href={`#${ANCHORS.contact}`} onClick={close} className={ROW}>
+        <a href={sectionHref(ANCHORS.contact)} onClick={close} className={ROW}>
           Contacto
         </a>
         <div className="mt-auto flex flex-col gap-3 bg-mist-100 px-gutter py-6">
-          <ButtonLink href={`#${ANCHORS.contact}`} onClick={close}>
+          <ButtonLink href={sectionHref(ANCHORS.contact)} onClick={close}>
             Consultanos
           </ButtonLink>
           {WHATSAPP_BUTTONS.map(({ area, label }) => (
@@ -116,7 +121,7 @@ function ServicesAccordion({ group, onSelect }: ServicesAccordionProps) {
         {group.services.map((service) => (
           <li key={service.id}>
             <a
-              href={`#${serviceAnchor(service)}`}
+              href={sectionHref(serviceAnchor(service))}
               onClick={onSelect}
               className="flex min-h-12 items-center pr-gutter pl-9 text-[1.0625rem] text-ink-900 no-underline transition-colors hover:bg-mist-100 focus-visible:-outline-offset-3"
             >

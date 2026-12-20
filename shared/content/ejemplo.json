@@ -125,6 +125,94 @@
     "imagen": "hero-luz.jpg"
   },
   "privacidad": {
-    "texto": "Tus datos se tratan según la Ley 25.326. La Agencia de Acceso a la Información Pública es el órgano de control de esa ley."
+    "texto": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            { "type": "text", "text": "Texto provisorio.", "marks": [{ "type": "bold" }] },
+            { "type": "text", "text": " La versión definitiva la redacta la abogada del estudio." }
+          ]
+        },
+        {
+          "type": "heading",
+          "attrs": { "level": 2 },
+          "content": [{ "type": "text", "text": "Marco legal" }]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Tus datos se tratan según la Ley 25.326. El órgano de control de esa ley es la "
+            },
+            {
+              "type": "text",
+              "text": "Agencia de Acceso a la Información Pública",
+              "marks": [
+                { "type": "link", "attrs": { "href": "https://www.argentina.gob.ar/aaip" } }
+              ]
+            },
+            { "type": "text", "text": "." }
+          ]
+        },
+        {
+          "type": "heading",
+          "attrs": { "level": 2 },
+          "content": [{ "type": "text", "text": "Qué va a explicar esta página" }]
+        },
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Quién es responsable de los datos y cómo contactarla."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    { "type": "text", "text": "Qué datos se piden, para qué y por cuánto tiempo." }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [{ "type": "text", "text": "Qué proveedores intervienen." }]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    { "type": "text", "text": "Cómo acceder a los datos, corregirlos o borrarlos." }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
   }
 }

@@ -95,16 +95,31 @@ Están en `src/components/` y no aceptan `className`: lo que cambia se elige con
 | `SectionLabel` | Rótulo corto arriba de un título. En la maqueta se llama *eyebrow* |
 | `CopyButton` | Copia `value`. `description` completa el nombre para lectores de pantalla: "Copiar teléfono del área jurídica" |
 | `Section` | Sección con ancla, título y descripción. Ya descuenta el alto del encabezado |
+| `RichText` | Muestra un [texto con formato](#texto-con-formato) del contenido |
 | `Container` | Ancho máximo de 1200 px y margen lateral |
 | `icons.tsx` | Íconos de la maqueta en SVG |
 
 `Button` y `ButtonLink` tienen cuatro variantes: `primary` y `secondary`, y para usar sobre una foto, `light` y `ghost`. El tamaño `small` mide 44 px de alto.
 
+## Páginas
+
+`src/app/App.tsx` elige qué mostrar según la dirección:
+
+| Dirección | Página |
+|---|---|
+| `/privacidad`, con o sin barra final | `src/features/privacy/PrivacyPage.tsx` |
+| Cualquier otra | Inicio |
+
+Pasar de una a otra es una carga normal del navegador. No hace falta una librería de ruteo: son dos páginas, y así funcionan solos el botón Atrás, las anclas y abrir en otra pestaña.
+
+**Para sumar una página**, como `/admin`: agregar su dirección en `navigation.ts` y su caso en `App.tsx`. El Worker no cambia, porque ya responde con `index.html`.
+
 ## Encabezado y navegación
 
-Está en `src/features/layout/`. `navigation.ts` define las anclas y los grupos de servicios que comparten el menú de escritorio y el móvil.
+Está en `src/features/layout/`. `navigation.ts` define las direcciones, las anclas y los grupos de servicios que comparten el menú de escritorio y el móvil.
 
-- **Encabezado:** transparente arriba de todo. Pasa a azul al bajar 24 px o al abrir el menú móvil.
+- **Enlaces a una sección:** los del encabezado, el menú y el pie se arman con `sectionHref()`. Las secciones están solo en el inicio, así que desde otra página el enlace es `/#contacto` y no `#contacto`.
+- **Encabezado:** transparente arriba de todo. Pasa a azul al bajar 24 px o al abrir el menú móvil. En una página sin portada va siempre azul, con `solidHeader` en `SiteLayout`, porque sus letras blancas no se leerían sobre un fondo claro.
 - **Desplegables:** se abren con clic, teclado o mouse, y nunca hay dos abiertos. Se cierran con Escape, al hacer clic afuera, al elegir un servicio y cuando el foco o el mouse salen. Si el foco está en uno de los enlaces, el mouse no los cierra.
 - **Clic después de abrir con el mouse:** se ignora durante 700 ms. Si no, quien pasa el mouse y hace clic enseguida lo abriría y lo cerraría.
 - **Menú móvil:** mientras está abierto, el resto de la página queda con `inert` y sin scroll, y Tab circula entre el botón y el panel. Escape devuelve el foco al botón; al elegir un enlace, el foco sigue al destino.
@@ -130,6 +145,8 @@ El enlace de cada tarjeta baja a Contacto, elige el área y empieza el mensaje c
 - **Mismo servicio otra vez:** no se repite.
 
 El formulario tiene solo el área y el mensaje, sin botón de envío. Lo completa el #30. La columna lateral ya está, porque el #16 pide que los datos de contacto cambien también ahí.
+
+La política de privacidad se abre en una pestaña nueva, para no perder lo escrito. El #30 pasa ese enlace a la casilla de consentimiento.
 
 ## Worker
 
@@ -316,7 +333,35 @@ Si todavía no se guardó nada, se sirve `ejemplo.json`.
 
 **El control de versiones no es estricto:** por esa misma demora, dos guardados casi simultáneos pueden ver los dos la versión anterior, y queda publicado el último. Se acepta porque son dos editoras que guardan pocas veces, y porque las dos versiones quedan en el historial. Un control estricto necesitaría otro servicio, que la especificación no incluye.
 
-**Al agregar un campo obligatorio al esquema:** lo que ya está guardado no lo tiene, y no se valida al leer. Hay que agregarlo como opcional o actualizar antes lo guardado.
+**Al agregar un campo obligatorio al esquema o cambiar su formato:** lo que ya está guardado queda con la forma anterior, y no se valida al leer. Hay que agregarlo como opcional o actualizar antes lo guardado.
+
+**Si guardaste contenido en local antes del #17**, quedó sin `portada.imagenMovil` y con la privacidad como texto plano. Para volver al contenido de ejemplo, detener `npm run dev` y borrar la carpeta `.wrangler/state/`. Se pierde todo lo guardado en el KV y el R2 locales. En producción todavía no hay nada guardado.
+
+### Texto con formato
+
+`privacidad.texto` no es un texto plano: es el JSON que produce Tiptap, el editor que va a usar el panel (#23). Lo define `shared/content/rich-text.ts` y lo muestra `RichText`.
+
+| Admite | No admite |
+|---|---|
+| Títulos de nivel 2 y 3 | Título principal: lo pone la página |
+| Párrafos y saltos de línea | Imágenes, tablas, citas y código |
+| Listas con viñetas o numeradas | Listas dentro de listas |
+| Negrita, cursiva y enlaces `https:` o `mailto:` | Subrayado, colores y cualquier otro enlace |
+
+- **Algo fuera de la lista:** no valida. No se descarta en silencio, porque se perdería parte del texto sin aviso.
+- **Atributos de más**, como el `target` que Tiptap agrega a los enlaces: se descartan.
+- **Largo:** hasta 30.000 caracteres, contando solo el texto.
+- **Para admitir algo nuevo:** sumarlo en el esquema y en `RichText`. Si falta en `RichText`, TypeScript avisa.
+
+El texto de `ejemplo.json` es provisorio. El definitivo lo escribe la abogada del estudio.
+
+**Por qué Tiptap.** Los tres editores evaluados son de código libre (diciembre de 2026):
+
+| | Licencia | A favor | En contra |
+|---|---|---|---|
+| **Tiptap** (elegido) | MIT. Solo es paga su nube, que no se usa | Guarda JSON con una lista cerrada de elementos, trae integración con React y se actualiza seguido | Tuvo dos fallas de seguridad, ya corregidas |
+| Lexical | MIT | Lo mantiene Meta, sin fallas publicadas | Sigue en versión 0.x y hay que armar más a mano |
+| Quill | BSD-3 | El más simple de poner en marcha | Última versión de noviembre de 2024, con una falla de XSS sin corregir |
 
 ### Imágenes
 

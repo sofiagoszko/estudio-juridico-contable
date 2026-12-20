@@ -235,6 +235,19 @@ describe('imágenes', () => {
   });
 });
 
+test.each([
+  ['ausente', undefined, 'Completá la política de privacidad.'],
+  [
+    'guardada como texto plano',
+    'Tus datos se tratan según la ley.',
+    'El texto tiene un formato que el sitio no admite. Usá solo títulos, párrafos, listas, negrita, cursiva y enlaces.',
+  ],
+])('rechaza una política de privacidad %s', (_caso, valor, message) => {
+  const path = ['privacidad', 'texto'];
+
+  expect(errores(ejemploCon(path, valor))).toEqual([{ path, message }]);
+});
+
 describe('estructura', () => {
   test.each(Object.keys(ejemplo))('avisa en español si falta la sección "%s"', (seccion) => {
     expect(errores(ejemploCon([seccion], undefined))).toEqual([

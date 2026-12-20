@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Area } from '@shared/content/schema';
 import { Link } from '@/components/Link';
-import { ANCHORS, type ServiceGroup } from '@/features/layout/navigation';
+import { ANCHORS, sectionHref, type ServiceGroup } from '@/features/layout/navigation';
 import { ServicesDropdown } from '@/features/layout/ServicesDropdown';
 
 interface DesktopNavProps {
@@ -21,7 +21,7 @@ export function DesktopNav({ groups }: DesktopNavProps) {
     <nav aria-label="Principal" className="hidden lg:block">
       <ul className="flex items-center gap-8">
         <li>
-          <Link variant="nav" href={`#${ANCHORS.home}`}>
+          <Link variant="nav" href={sectionHref(ANCHORS.home)}>
             Inicio
           </Link>
         </li>
@@ -35,12 +35,12 @@ export function DesktopNav({ groups }: DesktopNavProps) {
           </li>
         ))}
         <li>
-          <Link variant="nav" href={`#${ANCHORS.about}`}>
+          <Link variant="nav" href={sectionHref(ANCHORS.about)}>
             Sobre nosotras
           </Link>
         </li>
         <li>
-          <Link variant="nav" href={`#${ANCHORS.contact}`}>
+          <Link variant="nav" href={sectionHref(ANCHORS.contact)}>
             Contacto
           </Link>
         </li>

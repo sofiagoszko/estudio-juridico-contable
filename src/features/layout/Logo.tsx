@@ -1,5 +1,5 @@
 import { NOMBRE_ESTUDIO } from '@shared/sitio';
-import { ANCHORS } from '@/features/layout/navigation';
+import { ANCHORS, sectionHref } from '@/features/layout/navigation';
 
 interface LogoProps {
   onClick?: () => void;
@@ -8,7 +8,7 @@ interface LogoProps {
 export function Logo({ onClick }: LogoProps) {
   return (
     <a
-      href={`#${ANCHORS.home}`}
+      href={sectionHref(ANCHORS.home)}
       onClick={onClick}
       aria-label={`${NOMBRE_ESTUDIO}, ir al inicio`}
       className="flex-none"

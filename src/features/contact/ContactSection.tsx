@@ -1,10 +1,11 @@
 import { useId } from 'react';
 import type { Content, Profesional } from '@shared/content/schema';
+import { Link } from '@/components/Link';
 import { Section } from '@/components/Section';
 import { AREA_OPTIONS } from '@/config';
 import type { ContactDraft } from '@/features/contact/contact-draft';
 import { ContactDetails } from '@/features/contact/ContactDetails';
-import { ANCHORS } from '@/features/layout/navigation';
+import { ANCHORS, PRIVACY_PATH } from '@/features/layout/navigation';
 
 const LABEL = 'mb-1.5 block text-base font-semibold text-ink-900';
 
@@ -61,6 +62,13 @@ export function ContactSection({
               className="block w-full resize-y rounded border border-ink-500 bg-white px-3.5 py-2.5 text-base text-ink-900"
             />
           </div>
+          <p className="text-base text-ink-600">
+            Antes de escribirnos, podés leer la{' '}
+            <Link href={PRIVACY_PATH} target="_blank" rel="noopener">
+              política de privacidad (se abre en una pestaña nueva)
+            </Link>
+            .
+          </p>
         </div>
         <ContactDetails professionals={professionals} schedule={contact.horario} />
       </div>

@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { textoConFormato } from './rich-text';
 
 const AREAS = ['juridica', 'contable'] as const;
 
@@ -142,7 +143,10 @@ export const contentSchema = z
         },
         SECCION,
       ),
-      privacidad: z.object({ texto: texto('la política de privacidad', 30_000) }, SECCION),
+      privacidad: z.object(
+        { texto: textoConFormato('la política de privacidad', 30_000) },
+        SECCION,
+      ),
     },
     { error: 'El contenido del sitio no es válido.' },
   )
