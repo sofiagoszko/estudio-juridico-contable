@@ -65,7 +65,7 @@ export function ContactSection({
           <p className="text-base text-ink-600">
             Antes de escribirnos, podés leer la{' '}
             <Link href={PRIVACY_PATH} target="_blank" rel="noopener">
-              política de privacidad (se abre en una pestaña nueva)
+              política de privacidad<span className="sr-only"> (se abre en una pestaña nueva)</span>
             </Link>
             .
           </p>
