@@ -1,0 +1,6 @@
+export const HEADER_SOLID_AFTER_PX = 24;
+
+export const DROPDOWN_CLOSE_DELAY_MS = 180;
+export const DROPDOWN_IGNORE_CLICK_AFTER_HOVER_MS = 700;
+
+export const COPY_FEEDBACK_MS = 4000;

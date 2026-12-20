@@ -1,9 +1,14 @@
-import { NOMBRE_ESTUDIO } from '@shared/sitio';
+import ejemplo from '@shared/content/ejemplo.json';
+import { contentSchema } from '@shared/content/schema';
+import { HomePage } from '@/features/home/HomePage';
+import { SiteLayout } from '@/features/layout/SiteLayout';
+
+const content = contentSchema.parse(ejemplo);
 
 export function App() {
   return (
-    <main className="p-6">
-      <h1 className="font-serif text-3xl text-night-900">{NOMBRE_ESTUDIO}</h1>
-    </main>
+    <SiteLayout content={content}>
+      <HomePage content={content} />
+    </SiteLayout>
   );
 }
