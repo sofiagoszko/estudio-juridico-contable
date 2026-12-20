@@ -44,6 +44,8 @@ Para usar la API del panel en local, poner `DEV_AUTH_BYPASS=true` y reiniciar `n
 ├── shared/            Código común al frontend y al Worker
 │   └── content/       Esquema del contenido del sitio y JSON de ejemplo
 ├── src/               Frontend
+│   ├── index.css      Tokens de diseño y estilos globales
+│   ├── config.ts      Valores fijos: tiempos y distancias
 │   ├── app/           Arranque de la aplicación y composición de las pantallas
 │   ├── features/      Una carpeta por funcionalidad del sitio o del panel
 │   ├── components/    Componentes de interfaz reutilizables, sin lógica de negocio
@@ -70,6 +72,45 @@ Las capas van en este orden:
 - Worker: `routes → controllers → services → repositories → models`.
 
 Las carpetas sin código tienen un `.gitkeep` porque git no guarda carpetas vacías. Se borra al sumar el primer archivo.
+
+## Sistema de diseño
+
+Los tokens están en `src/index.css`, dentro de `@theme`, y salen de la hoja de estilos de la maqueta. Tailwind genera una clase por cada uno: `--color-night-900` da `bg-night-900` y `--text-h2` da `text-h2`.
+
+- **Móvil y escritorio:** los tamaños de texto y los espaciados `gutter`, `section`, `section-gap` y `header` cambian solos a partir de 721 px. Se usa `text-h2` o `py-section`, sin repetir la clase con `md:`.
+- **Cortes:** `md` es 721 px y `lg`, 981 px, como en la maqueta. No son los de Tailwind.
+- **Foco:** el anillo es global, no hay que agregarlo en cada componente. Sobre un fondo azul o una foto, el contenedor lleva la clase `on-night` y el anillo pasa a blanco; `on-light` lo vuelve a azul, como en el panel blanco del menú móvil. En las filas de ese menú va por dentro, porque ocupan todo el ancho y por fuera se cortaría.
+- **Movimiento:** solo se animan los colores, en 150 ms. Con `prefers-reduced-motion` no se anima nada y el scroll es inmediato.
+
+### Componentes
+
+Están en `src/components/` y no aceptan `className`: lo que cambia se elige con propiedades, para que todo se vea igual.
+
+| Componente | Uso |
+|---|---|
+| `Button` | Acciones. `sending` lo deshabilita y muestra "Enviando…" |
+| `ButtonLink` | Un enlace con aspecto de botón |
+| `Link` | Enlaces: en texto (`text`), de navegación (`nav`) y acciones de tarjeta (`action`) |
+| `Card` | Tarjeta de servicio. `actions` queda siempre abajo si la tarjeta se estira |
+| `SectionLabel` | Rótulo corto arriba de un título. En la maqueta se llama *eyebrow* |
+| `CopyButton` | Copia `value`. `description` completa el nombre para lectores de pantalla: "Copiar teléfono del área jurídica" |
+| `Section` | Sección con ancla, título y descripción. Ya descuenta el alto del encabezado |
+| `Container` | Ancho máximo de 1200 px y margen lateral |
+| `icons.tsx` | Íconos de la maqueta en SVG |
+
+`Button` y `ButtonLink` tienen cuatro variantes: `primary` y `secondary`, y para usar sobre una foto, `light` y `ghost`. El tamaño `small` mide 44 px de alto.
+
+## Encabezado y navegación
+
+Está en `src/features/layout/`. `navigation.ts` define las anclas y los grupos de servicios que comparten el menú de escritorio y el móvil.
+
+- **Encabezado:** transparente arriba de todo. Pasa a azul al bajar 24 px o al abrir el menú móvil.
+- **Desplegables:** se abren con clic, teclado o mouse, y nunca hay dos abiertos. Se cierran con Escape, al hacer clic afuera, al elegir un servicio y cuando el foco o el mouse salen. Si el foco está en uno de los enlaces, el mouse no los cierra.
+- **Clic después de abrir con el mouse:** se ignora durante 700 ms. Si no, quien pasa el mouse y hace clic enseguida lo abriría y lo cerraría.
+- **Menú móvil:** mientras está abierto, el resto de la página queda con `inert` y sin scroll, y Tab circula entre el botón y el panel. Escape devuelve el foco al botón; al elegir un enlace, el foco sigue al destino.
+- **Entrar directo a un ancla** (`/#s-laboral`): el navegador la busca antes de que React dibuje la página y no la encuentra. Lo resuelve `useScrollToInitialAnchor`, que tiene que ejecutarse cuando el contenido ya está en pantalla.
+
+`src/features/home/HomePage.tsx` es provisoria: tiene lo mínimo para que las anclas funcionen, con el contenido de `ejemplo.json`. La completan el #15 y el #16, y el #18 la conecta con la API.
 
 ## Worker
 
@@ -310,8 +351,13 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 
 ## Decisiones
 
-- **Tokens de diseño en `src/index.css`**, dentro de `@theme`. Es la forma nativa de Tailwind 4 y reemplaza a `tailwind.config`. Por ahora están los colores y las familias tipográficas; el resto llega con el sistema de diseño (#12).
-- **Tipografías:** hasta el #12 se ven las alternativas (Georgia y la del sistema). Nunca se cargan desde Google Fonts.
+- **Tokens de diseño en `src/index.css`**, dentro de `@theme`. Es la forma nativa de Tailwind 4 y reemplaza a `tailwind.config`.
+- **Tipografías:** vienen de `@fontsource` y se publican con el sitio, nunca desde Google Fonts. Source Sans 3 usa la versión variable: un archivo de 29 KB cubre todos los pesos, en lugar de cuatro que suman 62 KB. Es la única que se precarga, porque la portada no usa otra.
+- **El título principal (H1) va en Source Sans 3**, sin serifas y con caracteres fáciles de distinguir. WCAG no exige ninguna tipografía. Coincide con las pantallas de la maqueta, que lo muestran así a 68 px, y no con su hoja de estilos.
+- **Nombre accesible de los botones de WhatsApp del menú:** "Comunicate con el área legal por WhatsApp", en lugar del ejemplo del #14 ("Escribir por WhatsApp al área legal"). WCAG 2.5.3 pide que contenga el texto visible, para que funcione el control por voz.
+- **Sin página interna de componentes:** el #12 la pedía y la desarrolladora la descartó. La referencia visual es la maqueta.
+- **Íconos propios en SVG y no una librería:** son siete, ya están dibujados en la maqueta y evitan una dependencia. Conviene revisarlo si el panel necesita muchos más.
+- **Comparar con la maqueta:** usar los archivos 01 a 07. En escritorio, `spa/index.html` aplica `zoom: 0.85` y se ve más chico.
 - **`@cloudflare/vite-plugin`** corre el Worker dentro del servidor de Vite: un solo proceso, un solo origen y recarga en caliente.
 - **`@cloudflare/vitest-plugin`** es el nombre nuevo de `@cloudflare/vitest-pool-workers`, que quedó obsoleto.
 - **`worker-configuration.d.ts` se versiona** aunque sea generado: sin él, `typecheck` falla en una copia recién clonada.
