@@ -106,6 +106,7 @@ Están en `src/components/` y no aceptan `className`: lo que cambia se elige con
 | `Section` | Sección con ancla, título y descripción. Ya descuenta el alto del encabezado |
 | `RichText` | Muestra un [texto con formato](#texto-con-formato) del contenido |
 | `Container` | Ancho máximo de 1200 px y margen lateral |
+| `Markdown` | Muestra un texto en Markdown simple: títulos, párrafos, listas y negrita. Lo usa la Ayuda del panel. Nunca interpreta HTML |
 | `icons.tsx` | Íconos de la maqueta en SVG |
 
 `Button` y `ButtonLink` tienen cuatro variantes: `primary` y `secondary`, y para usar sobre una foto, `light` y `ghost`. El tamaño `small` mide 44 px de alto.
@@ -116,10 +117,11 @@ Están en `src/components/` y no aceptan `className`: lo que cambia se elige con
 
 | Dirección | Página |
 |---|---|
+| `/admin` y todo lo que empieza con `/admin/` | El [panel](#panel-de-administración) |
 | `/privacidad`, con o sin barra final | `src/features/privacy/PrivacyPage.tsx` |
 | Cualquier otra | Inicio |
 
-Pasar de una a otra es una carga normal del navegador. No hace falta una librería de ruteo: son dos páginas, y así funcionan solos el botón Atrás, las anclas y abrir en otra pestaña.
+En el sitio público, pasar de una página a otra es una carga normal del navegador. No hace falta una librería de ruteo: son dos páginas, y así funcionan solos el botón Atrás, las anclas y abrir en otra pestaña. El panel sí usa React Router (ver [Panel de administración](#panel-de-administración)).
 
 ### Carga del contenido
 
@@ -138,7 +140,7 @@ Las páginas se dibujan con el contenido de `GET /api/content`. Lo pide `fetchCo
 - **El mail de la pantalla de error** está en `FALLBACK_CONTACT_EMAIL`, en `src/config.ts`, y no sale de la API: si la API falla, es lo único que tiene quien quería consultar. **Es provisorio**: hay que cambiarlo por el real antes de publicar.
 - **`App` recibe la función de carga** (`loadContent`). En la página usa `fetchContent`; los tests le pasan una propia.
 
-**Para sumar una página**, como `/admin`: agregar su dirección en `navigation.ts` y su caso en `App.tsx`. El Worker no cambia, porque ya responde con `index.html`.
+**Para sumar una página al sitio público:** agregar su dirección en `navigation.ts` y su caso en `src/app/PublicSite.tsx`. El Worker no cambia, porque ya responde con `index.html`.
 
 ## Encabezado y navegación
 
@@ -173,6 +175,47 @@ El enlace de cada tarjeta baja a Contacto, elige el área y empieza el mensaje c
 El formulario tiene solo el área y el mensaje, sin botón de envío. Lo completa el #30. La columna lateral ya está, porque el #16 pide que los datos de contacto cambien también ahí.
 
 La política de privacidad se abre en una pestaña nueva, para no perder lo escrito. El #30 pasa ese enlace a la casilla de consentimiento.
+
+## Panel de administración
+
+Está en `src/features/admin/` y se abre en `/admin`. Cloudflare Access pide el login antes de que llegue el HTML; en local, ver [Secretos locales](#secretos-locales).
+
+### Pantallas
+
+| Dirección | Pantalla |
+|---|---|
+| `/admin` | Inicio: "Hola, \<nombre\>" y la lista de secciones con su última modificación |
+| `/admin/<sección>` | Una por sección, con el nombre de `SECCIONES`: `/admin/portada`, `/admin/servicios-juridicos`… |
+| `/admin/versiones` | Últimas versiones |
+| `/admin/ayuda` | La guía de `docs/producto.md` y el contacto de soporte |
+| Cualquier otra dentro de `/admin` | "Página no encontrada" |
+
+Las secciones que todavía no tienen su pantalla (#22 a #26) muestran que no se pueden editar. Las direcciones y los nombres están en `ADMIN_SECTIONS`, en `src/config.ts`.
+
+### Estructura
+
+- **`AdminLayout`:** barra lateral, encabezado y el contenido de cada pantalla. Pide `/api/admin/me` y `/api/admin/resumen` una sola vez y los pasa a las pantallas con el contexto de React Router (`useAdminContext`).
+- **Barra lateral:** solo texto, sin íconos. El #21 pedía "ícono + texto"; la desarrolladora prefirió menos íconos. La sección actual se marca con fondo blanco y letra más gruesa, no solo con color.
+- **Plegar la barra:** el botón del encabezado la oculta del todo y la vuelve a mostrar. La preferencia se guarda en `localStorage` (`panel:barra-plegada`). Si el navegador no deja guardar, funciona igual hasta recargar.
+- **Celular** (menos de 981 px): la barra se reemplaza por el botón **Menú**. Mientras está abierto, el contenido queda con `inert`, Tab no sale del menú y Escape lo cierra y devuelve el foco al botón. Elegir una sección lo cierra.
+- **Al cambiar de pantalla**, el foco pasa al título (`h1`) y la pestaña del navegador toma su nombre, para que los lectores de pantalla anuncien el cambio.
+- **Ayuda:** importa `docs/producto.md` al compilar (`?raw`), así que la guía y la documentación son el mismo archivo. Al final muestra el contacto de `SUPPORT_CONTACT`, que pide a `GET /api/admin/soporte`.
+
+### Por qué React Router solo en el panel
+
+El panel necesita frenar la navegación cuando hay cambios sin guardar, incluido el botón Atrás del navegador (#22). `useBlocker` de React Router lo resuelve, y solo funciona con su "router de datos" (`createBrowserRouter`). Lo decidió la desarrolladora.
+
+El sitio público sigue sin router: tiene dos páginas y funciona con cargas normales. `App.tsx` elige entre las dos aplicaciones por la dirección, y el panel se carga aparte (`React.lazy`): quien visita el sitio no descarga React Router. Pasar el sitio público a React Router sería un issue aparte.
+
+En los tests se usa `createMemoryRouter` con las mismas rutas (`admin-routes.tsx`).
+
+### Pedidos a la API
+
+- **`src/lib/api.ts`** manda y recibe JSON, y convierte cada error en un `ApiError` con su tipo: `validation` (400, con `fields`), `session` (401), `forbidden` (403), `not-found` (404), `conflict` (409), `too-large` (413), `network` o `server`. **El mensaje es siempre el del Worker.** El panel tiene textos propios solo para cuando el Worker no llega a responder: sin conexión, sesión vencida y una respuesta sin cuerpo legible.
+- **`src/lib/admin-api.ts`** tiene una función por endpoint del panel y valida con Zod la forma de cada respuesta.
+- **`useResource`**, de `src/features/admin/`, guarda el estado de un pedido: cargando (esqueleto), error (mensaje y "Reintentar") o listo. `reload()` vuelve a pedir mostrando el esqueleto; `refresh()` lo hace sin esqueleto, para que el resumen del inicio no parpadee.
+
+**Sesión vencida.** Cuando vence la sesión, Access no deja pasar el pedido al Worker: responde con una redirección a su login. Con `redirect: 'manual'`, el navegador no la sigue y el cliente la reconoce como sesión vencida; si la siguiera, el pedido fallaría como un error de red. El aviso ofrece **Volver a entrar en otra pestaña**: así, lo que se estaba editando no se pierde, y al volver se puede guardar con la sesión nueva.
 
 ## Worker
 
@@ -232,7 +275,9 @@ Las rutas del panel van en `worker/routes/admin.ts`, que ya exige la sesión de 
 |---|---|---|---|
 | `GET /api/content` | Cualquiera | El documento completo, armado con las 8 secciones | 30 segundos |
 | `GET /api/admin/me` | Panel | `{ email, nombre }`. `nombre` sale de `ADMIN_NAMES`, o es `null` | Nunca |
+| `GET /api/admin/soporte` | Panel | `{ soporte: { whatsapp, email } }`, de `SUPPORT_CONTACT`, o `{ soporte: null }` si no valida | Nunca |
 | `GET /api/admin/content` | Panel | `{ secciones: [{ seccion, data, hash }] }`, las 8 en orden | Nunca |
+| `GET /api/admin/content/:seccion` | Panel | `{ seccion, data, hash }` de esa sección. Una sección que no existe da 404 | Nunca |
 | `GET /api/admin/resumen` | Panel | `{ secciones: [{ seccion, updatedAt, updatedBy }] }`. Los dos datos son `null` si la sección nunca se guardó | Nunca |
 | `PUT /api/admin/content/:seccion` | Panel | `{ hash }` de lo guardado | Nunca |
 | `GET /api/admin/versions` | Panel | `{ versions: [{ versionId, seccion, updatedAt, updatedBy }] }`, de más nueva a más vieja | Nunca |
@@ -351,7 +396,7 @@ Wrangler no hereda variables, secretos, KV ni R2 entre entornos: lo que se agreg
 | `ENVIRONMENT` | Variable | `local` o `production` |
 | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` | Variable | Verificar el JWT de Cloudflare Access |
 | `ALLOWED_ORIGIN` | Variable | Origen aceptado por la API del panel |
-| `SUPPORT_CONTACT` | Variable | WhatsApp y mail de la desarrolladora para la Ayuda del panel, en JSON: `{"whatsapp":"549…","email":"…"}`. Por ahora tiene valores de ejemplo |
+| `SUPPORT_CONTACT` | Variable | WhatsApp y mail de la desarrolladora para la Ayuda del panel, en JSON: `{"whatsapp":"549…","email":"…"}`. Lo entrega `GET /api/admin/soporte`. Por ahora tiene valores de ejemplo |
 | `TURNSTILE_SECRET_KEY` | Secreto | Antispam del formulario |
 | `EMAIL_API_KEY` | Secreto | Envío de las consultas |
 | `ADMIN_NAMES` | Secreto | Nombre de cada usuaria del panel por mail, en JSON: `{"mail":"Nombre"}`. Es secreto para que los Gmail personales no queden en el repositorio |
@@ -544,7 +589,8 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 - **Los enlaces del pie y de Contacto están más separados que en la maqueta**, porque cada uno ocupa 44 px de alto para poder tocarlo bien.
 - **Nombre accesible de los botones de WhatsApp del menú:** "Comunicate con el área legal por WhatsApp", en lugar del ejemplo del #14 ("Escribir por WhatsApp al área legal"). WCAG 2.5.3 pide que contenga el texto visible, para que funcione el control por voz.
 - **Sin página interna de componentes:** el #12 la pedía y la desarrolladora la descartó. La referencia visual es la maqueta.
-- **Íconos propios en SVG y no una librería:** son siete, ya están dibujados en la maqueta y evitan una dependencia. Conviene revisarlo si el panel necesita muchos más.
+- **Íconos propios en SVG y no una librería:** ya están dibujados en la maqueta y evitan una dependencia. El panel suma solo dos (plegar la barra y error), porque usa íconos únicamente donde cumplen una función.
+- **`useFocusTrap` saltea lo oculto:** antes contaba como último elemento un enlace dentro de un bloque `hidden` (por ejemplo, un desplegable cerrado del menú móvil), y Tab se escapaba del menú. Se encontró con los tests del panel (#21) y se corrigió para el sitio y el panel.
 - **Comparar con la maqueta:** usar los archivos 01 a 07. En escritorio, `spa/index.html` aplica `zoom: 0.85` y se ve más chico.
 - **`@cloudflare/vite-plugin`** corre el Worker dentro del servidor de Vite: un solo proceso, un solo origen y recarga en caliente.
 - **`@cloudflare/vitest-plugin`** es el nombre nuevo de `@cloudflare/vitest-pool-workers`, que quedó obsoleto.
@@ -552,6 +598,7 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 - **Secciones: lo compartido en `shared/` y el armado en `worker/`.** El #60 pedía todo en `shared/`. Se siguió la convención del proyecto, que en `shared/` pone solo lo que usan el sitio o el panel y también el Worker: la lista y los esquemas de cada sección. `toSections` y `toContent` las usa solo el Worker, así que quedaron en `worker/models/content-sections.ts`.
 - **Ids de servicio con el prefijo del área**, en lugar de controlar al guardar que no se repitan entre áreas. Ese control obligaba a leer la otra sección, y la especificación pide que cada sección se valide sola. Con el prefijo, un id repetido entre áreas es imposible.
 - **5 versiones por sección,** y no 20 como decía el #60. Lo decidió la desarrolladora: 20 era excesivo.
+- **Dependencias del panel:** `react-router`, para las pantallas y para frenar la salida con cambios sin guardar; `react-hook-form` y `@hookform/resolvers`, para los formularios de cada sección, validados con los mismos esquemas Zod del Worker. Las tres van solo en el bundle del panel. La revisión de seguridad está en `docs/seguridad.md`.
 - **Versiones que no son la última:**
 
 | Paquete | Versión | Motivo |
