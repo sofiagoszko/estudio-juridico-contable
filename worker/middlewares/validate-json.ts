@@ -1,3 +1,4 @@
+import type { HonoRequest } from 'hono';
 import { defineMiddleware } from 'hono/handler';
 import type * as z from 'zod';
 import type { AppEnv } from '../app-env';
@@ -9,12 +10,13 @@ type JsonInput<Schema extends z.ZodType> = {
   out: { json: z.output<Schema> };
 };
 
+export const readJson = (request: HonoRequest) =>
+  request.json<unknown>().catch(() => {
+    throw badRequest('No pudimos leer los datos enviados.');
+  });
+
 export const validateJson = <Schema extends z.ZodType<object>>(schema: Schema) =>
   defineMiddleware<AppEnv, string, JsonInput<Schema>>(async (c, next) => {
-    const body = await c.req.json<unknown>().catch(() => {
-      throw badRequest('No pudimos leer los datos enviados.');
-    });
-
-    c.req.addValidatedData('json', parseOrThrow(schema, body));
+    c.req.addValidatedData('json', parseOrThrow(schema, await readJson(c.req)));
     await next();
   });

@@ -1,12 +1,17 @@
 import { env } from 'cloudflare:workers';
-import ejemplo from '@shared/content/ejemplo.json';
-import { type Content, contentSchema } from '@shared/content/schema';
+import type { Content } from '@shared/content/schema';
+import { exampleContent } from '../models/example-content';
 
-export const example = contentSchema.parse(ejemplo);
+export const example = exampleContent;
+
+export const portadaTitled = (titulo: string): Content['portada'] => ({
+  ...example.portada,
+  titulo,
+});
 
 export const contentTitled = (titulo: string): Content => ({
   ...example,
-  portada: { ...example.portada, titulo },
+  portada: portadaTitled(titulo),
 });
 
 export function kvWith(overrides: Partial<KVNamespace>): KVNamespace {
@@ -17,3 +22,25 @@ export function kvWith(overrides: Partial<KVNamespace>): KVNamespace {
     },
   });
 }
+
+export function kvRecordingReads() {
+  const reads: string[] = [];
+  const kv = new Proxy(env.CONTENT, {
+    get(target, key): unknown {
+      const value: unknown = Reflect.get(target, key);
+      if (typeof value !== 'function') {
+        return value;
+      }
+      if (key !== 'get') {
+        return value.bind(target);
+      }
+      return (name: string, ...rest: unknown[]): unknown => {
+        reads.push(name);
+        return Reflect.apply(value, target, [name, ...rest]);
+      };
+    },
+  });
+  return { kv, reads };
+}
+
+export const storedKeys =async () => (await env.CONTENT.list()).keys.map(({ name }) => name);

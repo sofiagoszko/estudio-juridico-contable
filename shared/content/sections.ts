@@ -1,0 +1,36 @@
+import * as z from 'zod';
+import { contentSchema } from './schema';
+
+export const SECCIONES = [
+  'portada',
+  'servicios-juridicos',
+  'servicios-contables',
+  'nosotras',
+  'profesionales',
+  'contacto-pie',
+  'seo',
+  'privacidad',
+] as const;
+
+export type Seccion = (typeof SECCIONES)[number];
+
+const { shape } = contentSchema;
+
+export const seccionSchemas = {
+  portada: shape.portada,
+  'servicios-juridicos': shape.areas.shape.juridica,
+  'servicios-contables': shape.areas.shape.contable,
+  nosotras: shape.nosotras,
+  profesionales: shape.profesionales,
+  'contacto-pie': z.object(
+    { contacto: shape.contacto, pie: shape.pie },
+    { error: 'Falta completar esta sección.' },
+  ),
+  seo: shape.seo,
+  privacidad: shape.privacidad,
+} satisfies Record<Seccion, z.ZodType>;
+
+export type DatosSecciones = { [S in Seccion]: z.output<(typeof seccionSchemas)[S]> };
+
+export const esSeccion = (valor: string): valor is Seccion =>
+  SECCIONES.some((seccion) => seccion === valor);
