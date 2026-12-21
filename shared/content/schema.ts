@@ -20,39 +20,67 @@ const texto = (campoConArticulo: string, max: number) =>
 const id = z
   .string({ error: 'Falta el identificador.' })
   .max(60, 'Acortá el identificador: admite hasta 60 caracteres.')
-  .regex(SLUG, 'El identificador solo puede tener minúsculas sin tilde, números y guiones.');
+  .regex(SLUG, {
+    message: 'El identificador solo puede tener minúsculas sin tilde, números y guiones.',
+    abort: true,
+  });
 
 const imagen = z
   .string({ error: 'Subí una imagen JPG o PNG.' })
   .max(200, 'La imagen no es válida. Volvé a subirla.')
   .regex(CLAVE_IMAGEN, 'La imagen no es válida. Volvé a subirla.');
 
-const servicioSchema = z.object(
-  {
-    id,
-    titulo: texto('el título del servicio', 80),
-    resumenMenu: texto('el resumen para el menú', 45),
-    descripcion: texto('la descripción del servicio', 160),
-    mensajeWhatsapp: z
-      .string({ error: 'El mensaje de WhatsApp tiene que ser un texto.' })
-      .trim()
-      .max(300, 'Acortá el mensaje de WhatsApp: admite hasta 300 caracteres.')
-      .optional(),
-  },
-  SECCION,
-);
+const servicioDe = (area: Area) =>
+  z.object(
+    {
+      id: id.refine(
+        (valor) => valor.startsWith(`${area}-`),
+        `El identificador tiene que empezar con "${area}-".`,
+      ),
+      titulo: texto('el título del servicio', 80),
+      resumenMenu: texto('el resumen para el menú', 45),
+      descripcion: texto('la descripción del servicio', 160),
+      mensajeWhatsapp: z
+        .string({ error: 'El mensaje de WhatsApp tiene que ser un texto.' })
+        .trim()
+        .max(300, 'Acortá el mensaje de WhatsApp: admite hasta 300 caracteres.')
+        .optional(),
+    },
+    SECCION,
+  );
 
-const areaSchema = z.object(
-  {
-    titulo: texto('el título del área', 80),
-    descripcion: texto('la descripción del área', 300),
-    servicios: z
-      .array(servicioSchema, SECCION)
-      .min(1, 'Cargá al menos un servicio en esta área.')
-      .max(20, 'Quitá algún servicio: cada área admite hasta 20.'),
-  },
-  SECCION,
-);
+const areaDe = (area: Area) =>
+  z.object(
+    {
+      titulo: texto('el título del área', 80),
+      descripcion: texto('la descripción del área', 300),
+      servicios: z
+        .array(servicioDe(area), SECCION)
+        .min(1, 'Cargá al menos un servicio en esta área.')
+        .max(20, 'Quitá algún servicio: cada área admite hasta 20.')
+        .superRefine((servicios, ctx) => {
+          servicios.forEach(({ id, titulo }, indice) => {
+            const anteriores = servicios.slice(0, indice);
+
+            if (anteriores.some((otro) => otro.id === id)) {
+              ctx.addIssue({
+                code: 'custom',
+                path: [indice, 'id'],
+                message: `Ya hay otro servicio con el identificador "${id}".`,
+              });
+            }
+            if (anteriores.some((otro) => mismoNombre(otro.titulo, titulo))) {
+              ctx.addIssue({
+                code: 'custom',
+                path: [indice, 'titulo'],
+                message: `Ya hay otro servicio llamado "${titulo}" en esta área. Cambiá el título.`,
+              });
+            }
+          });
+        }),
+    },
+    SECCION,
+  );
 
 const profesionalSchema = z.object(
   {
@@ -101,8 +129,8 @@ export const contentSchema = z
       ),
       areas: z.object(
         {
-          juridica: areaSchema,
-          contable: areaSchema.extend({
+          juridica: areaDe('juridica'),
+          contable: areaDe('contable').extend({
             notaAbono: texto('la nota sobre el abono', 300),
           }),
         },
@@ -149,30 +177,17 @@ export const contentSchema = z
       ),
     },
     { error: 'El contenido del sitio no es válido.' },
-  )
-  .superRefine(({ areas }, ctx) => {
-    // El id es el ancla `#s-<id>` de la página, así que no se puede repetir ni entre áreas.
-    const vistos = new Set<string>();
-
-    for (const area of AREAS) {
-      areas[area].servicios.forEach((servicio, indice) => {
-        if (vistos.has(servicio.id)) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['areas', area, 'servicios', indice, 'id'],
-            message: `Ya hay otro servicio con el identificador "${servicio.id}".`,
-          });
-        }
-        vistos.add(servicio.id);
-      });
-    }
-  });
+  );
 
 function sinRepetidos(valores: string[]): boolean {
   return new Set(valores).size === valores.length;
 }
 
+function mismoNombre(a: string, b: string): boolean {
+  return a.localeCompare(b, 'es', { sensitivity: 'base' }) === 0;
+}
+
 export type Content = z.infer<typeof contentSchema>;
 export type Area = (typeof AREAS)[number];
-export type Servicio = z.infer<typeof servicioSchema>;
+export type Servicio = z.infer<ReturnType<typeof servicioDe>>;
 export type Profesional = z.infer<typeof profesionalSchema>;

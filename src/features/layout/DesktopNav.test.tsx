@@ -35,7 +35,7 @@ test('al abrir muestra el título y el resumen de cada servicio, con el enlace a
   fireEvent.click(legalButton());
 
   expect(legalButton()).toHaveAttribute('aria-expanded', 'true');
-  expect(laborLink()).toHaveAttribute('href', '#s-laboral');
+  expect(laborLink()).toHaveAttribute('href', '#s-juridica-laboral');
   expect(laborLink()).toHaveTextContent('Despidos, liquidaciones, accidentes');
 });
 

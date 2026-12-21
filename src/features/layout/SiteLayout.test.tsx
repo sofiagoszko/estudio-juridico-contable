@@ -92,7 +92,7 @@ test('tocar un servicio cierra el menú y no devuelve el foco al botón', () => 
   openMenu();
   fireEvent.click(within(panel()).getByRole('button', { name: 'Servicios jurídicos' }));
   const service = within(panel()).getByRole('link', { name: 'Laboral' });
-  expect(service).toHaveAttribute('href', '#s-laboral');
+  expect(service).toHaveAttribute('href', '#s-juridica-laboral');
   service.focus();
 
   fireEvent.click(service);

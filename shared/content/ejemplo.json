@@ -12,25 +12,25 @@
       "descripcion": "Te asesoramos y representamos en conflictos familiares, laborales y por siniestros, desde la primera consulta hasta la resolución.",
       "servicios": [
         {
-          "id": "familia-y-sucesiones",
+          "id": "juridica-familia-y-sucesiones",
           "titulo": "Familia y sucesiones",
           "resumenMenu": "Divorcios, alimentos, sucesiones",
           "descripcion": "Divorcios, alimentos, cuidado personal y régimen de comunicación. Iniciamos y seguimos sucesiones y declaratorias de herederos."
         },
         {
-          "id": "laboral",
+          "id": "juridica-laboral",
           "titulo": "Laboral",
           "resumenMenu": "Despidos, liquidaciones, accidentes",
           "descripcion": "Despidos, liquidaciones finales, accidentes de trabajo e intercambio de telegramas, tanto para trabajadores como para empleadores."
         },
         {
-          "id": "siniestros",
+          "id": "juridica-siniestros",
           "titulo": "Siniestros",
           "resumenMenu": "Accidentes de tránsito y daños",
           "descripcion": "Reclamos por accidentes de tránsito y daños ante aseguradoras, en mediación y en sede judicial."
         },
         {
-          "id": "otros-servicios",
+          "id": "juridica-otros-servicios",
           "titulo": "Otros servicios",
           "resumenMenu": "Contratos, cartas documento, mediaciones",
           "descripcion": "Contratos de alquiler, cartas documento, mediaciones y otras consultas civiles. Si no sabés por dónde empezar, contanos tu caso y te orientamos."
@@ -42,37 +42,37 @@
       "descripcion": "Para monotributistas, autónomos y pequeños contribuyentes que quieren tener sus obligaciones ante ARCA y ARBA en orden.",
       "servicios": [
         {
-          "id": "monotributo",
+          "id": "contable-monotributo",
           "titulo": "Monotributo",
           "resumenMenu": "Alta, recategorización y baja",
           "descripcion": "Alta, recategorización semestral, pago mensual y baja. Te ayudamos a elegir la categoría correcta según lo que facturás."
         },
         {
-          "id": "facturacion-electronica",
+          "id": "contable-facturacion-electronica",
           "titulo": "Facturación electrónica",
           "resumenMenu": "Punto de venta y facturas en ARCA",
           "descripcion": "Habilitamos tu punto de venta en ARCA y te mostramos cómo emitir facturas desde la computadora o el celular."
         },
         {
-          "id": "ingresos-brutos",
+          "id": "contable-ingresos-brutos",
           "titulo": "Ingresos Brutos",
           "resumenMenu": "Inscripción y declaraciones en ARBA",
           "descripcion": "Inscripción en ARBA, régimen simplificado o general, y presentación de las declaraciones juradas."
         },
         {
-          "id": "responsables-inscriptos",
+          "id": "contable-responsables-inscriptos",
           "titulo": "Responsables inscriptos",
           "resumenMenu": "IVA y Ganancias",
           "descripcion": "IVA y Ganancias, mensuales y anuales, para quienes superan los topes del monotributo."
         },
         {
-          "id": "ganancias-y-bienes-personales",
+          "id": "contable-ganancias-y-bienes-personales",
           "titulo": "Ganancias y Bienes Personales",
           "resumenMenu": "Declaraciones juradas anuales",
           "descripcion": "Declaraciones juradas anuales de personas humanas. También el formulario F.572 (SIRADIG) si trabajás en relación de dependencia."
         },
         {
-          "id": "consultas-puntuales",
+          "id": "contable-consultas-puntuales",
           "titulo": "Consultas puntuales",
           "resumenMenu": "Una duda o un trámite aislado",
           "descripcion": "Una duda concreta, una intimación de ARCA o ARBA, o un trámite aislado. Lo resolvemos en una consulta."

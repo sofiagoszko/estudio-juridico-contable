@@ -91,13 +91,51 @@ describe('servicios', () => {
     expect(errores(ejemploCon([...SERVICIO, 'mensajeWhatsapp'], valor))).toEqual([]);
   });
 
-  test.each<[string, Ruta, string]>([
-    ['en la misma área', ['areas', 'juridica', 'servicios', 1, 'id'], 'familia-y-sucesiones'],
-    ['entre las dos áreas', ['areas', 'contable', 'servicios', 0, 'id'], 'laboral'],
-  ])('rechaza un id repetido %s', (_caso, path, id) => {
+  test('rechaza un id repetido en la misma área', () => {
+    const path = ['areas', 'juridica', 'servicios', 1, 'id'];
+    const id = 'juridica-familia-y-sucesiones';
+
     expect(errores(ejemploCon(path, id))).toEqual([
       { path, message: `Ya hay otro servicio con el identificador "${id}".` },
     ]);
+  });
+
+  test.each<[string, Ruta, string]>([
+    ['jurídico', [...SERVICIO, 'id'], 'juridica-'],
+    ['contable', ['areas', 'contable', 'servicios', 0, 'id'], 'contable-'],
+  ])('exige que el id de un servicio %s empiece con su área', (_caso, path, prefijo) => {
+    expect(errores(ejemploCon(path, 'laboral'))).toEqual([
+      { path, message: `El identificador tiene que empezar con "${prefijo}".` },
+    ]);
+  });
+
+  test('un id con el prefijo de la otra área no vale, así que nunca se repite entre áreas', () => {
+    const path = ['areas', 'contable', 'servicios', 0, 'id'];
+
+    expect(errores(ejemploCon(path, 'juridica-laboral'))).toEqual([
+      { path, message: 'El identificador tiene que empezar con "contable-".' },
+    ]);
+  });
+
+  test.each(['Laboral', 'laboral', 'LABORÁL'])(
+    'rechaza un servicio llamado "%s" si ya hay otro "Laboral" en la misma área',
+    (titulo) => {
+      const path = ['areas', 'juridica', 'servicios', 0, 'titulo'];
+      const repetido = ['areas', 'juridica', 'servicios', 1, 'titulo'];
+
+      expect(errores(ejemploCon(path, titulo))).toEqual([
+        {
+          path: repetido,
+          message: 'Ya hay otro servicio llamado "Laboral" en esta área. Cambiá el título.',
+        },
+      ]);
+    },
+  );
+
+  test('acepta el mismo nombre en las dos áreas', () => {
+    expect(errores(ejemploCon(['areas', 'contable', 'servicios', 0, 'titulo'], 'Laboral'))).toEqual(
+      [],
+    );
   });
 
   test.each(['Con Mayúsculas', 'con_guion_bajo', '-laboral', 'sucesión', ''])(
