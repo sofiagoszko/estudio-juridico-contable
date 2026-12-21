@@ -123,10 +123,21 @@ Se suma la cookie de Access: con `SameSite`, el navegador ni siquiera la manda d
 Decisiones ante ambigüedades de los issues y de las reglas:
 
 - **Detalle por campo en el 400:** el #11 lo pide y el formato único de error no lo prevé. Se agrega `fields`, opcional, sin cambiar `code` ni `message`. Lleva la ruta del campo y un mensaje propio, nunca el valor enviado.
-- **Borrado de versiones viejas:** AGENTS.md dice que guardar nunca borra y el #8 pide conservar 20. Se sigue el issue, que es más específico. Se borra después de publicar y solo lo que pasa de 20.
-- **Contenido idéntico al publicado:** no crea otra versión, aunque el `versionId` sea viejo. Así se puede reintentar sin un conflicto falso.
+- **Borrado de versiones viejas:** AGENTS.md dice que guardar nunca borra, y el #8 y el #60 piden conservar un número fijo de versiones. Se sigue el issue, que es más específico. Desde el #60 son 5 por sección, por decisión de la desarrolladora. Se borra después de publicar y solo lo que pasa de 5 en esa sección.
+- **Contenido idéntico al publicado:** no crea otra versión, aunque el `hash` sea viejo. Así se puede reintentar sin un conflicto falso.
 - **Cuerpo de hasta 256 KB:** el contenido de ejemplo pesa unos 6 KB. Se controla después de la sesión y antes de leer el JSON.
 - **Valores fijos en `worker/config.ts`** y no en variables de entorno: no son secretos ni cambian entre local y producción.
+- **Sección inexistente en el PUT:** 404, antes de leer el cuerpo. En `GET /api/admin/versions?seccion=` es un 400, porque ahí la sección es un filtro y no la dirección del recurso.
+- **Ninguna regla de validación cruza secciones,** como pide la especificación. La única que lo hacía era el id de servicio repetido entre áreas; se resolvió con el prefijo del área en el id, que lo hace imposible.
+- **Migración del documento único:** es automática y no borra `content:current` ni sus versiones, por la regla de que guardar nunca borra. Solo migra un documento que valida; si no, se usa el ejemplo y no se escribe nada.
+
+### `ADMIN_NAMES`
+
+Asocia el mail de cada usuaria con su nombre, para el saludo del panel y para mostrar quién guardó cada versión.
+
+- **Es secreto** y no una variable, para que los Gmail personales no queden en el repositorio.
+- **Mal formado** (JSON roto, una lista o un nombre vacío): todos los nombres son `null` y el panel muestra el mail. No da 500. Se registra una línea con el id de la petición, la ruta y `invalid_admin_names`, nunca el contenido del secreto.
+- **Los mails se comparan sin distinguir mayúsculas**, porque Access puede informar el mismo mail escrito distinto.
 
 ## Cabeceras de seguridad
 
@@ -212,10 +223,13 @@ Decisiones ante ambigüedades del #19:
 - **Fuera de producción no se indexa nada,** y "producción" es `ENVIRONMENT` exactamente igual a `production`. Un entorno mal configurado queda bloqueado, nunca expuesto.
 - **El canonical usa `ALLOWED_ORIGIN`** y no la dirección por la que se entró: si el sitio respondiera en otro dominio, los buscadores siguen apuntando al real.
 - **Si KV falla**, la página se sirve con el SEO del ejemplo, nunca con un 500.
+- **Solo se lee la sección `seo`:** el #62 pedía leer también `portada`, pero las etiquetas no usan ningún dato de ahí. Es una lectura de KV menos por página. Si más adelante hace falta, por ejemplo para precargar la foto de la portada, se suma.
 
 ## Pendientes antes de producción
 
 - **Mail de la pantalla de error:** `FALLBACK_CONTACT_EMAIL`, en `src/config.ts`, es `contacto@example.com`. Cambiarlo por el mail real del estudio. Se muestra cuando la API no responde, y no puede salir de la API.
+- **Contacto de soporte:** `SUPPORT_CONTACT`, en `wrangler.jsonc`, tiene un WhatsApp y un mail de ejemplo. Cargar los reales de la desarrolladora en los dos entornos cuando se haga la pantalla de Ayuda del panel.
+- **`ADMIN_NAMES` en producción:** cargarlo con `wrangler secret put ADMIN_NAMES`, con el Gmail y el nombre de cada profesional. Sin él, Wrangler rechaza el despliegue.
 
 ## WhatsApp y spam
 

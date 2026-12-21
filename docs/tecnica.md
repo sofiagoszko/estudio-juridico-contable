@@ -25,6 +25,8 @@ Copiar `.dev.vars.example` como `.dev.vars` y completar los valores ahí. Git ig
 
 Para usar la API del panel en local, poner `DEV_AUTH_BYPASS=true` y reiniciar `npm run dev`. Simula la sesión de `desarrollo@example.com`, porque Cloudflare Access no existe en local. Sin eso, `/api/admin/*` responde 401.
 
+Para que el panel salude con un nombre, poner `ADMIN_NAMES={"desarrollo@example.com":"Desarrollo"}`. Vacío, el saludo es solo "Hola". Si ya tenías un `.dev.vars` de antes del #61, agregale la línea `ADMIN_NAMES=`, aunque sea vacía, para que Wrangler no muestre la advertencia.
+
 ## Scripts
 
 | Script | Qué hace |
@@ -147,7 +149,7 @@ Está en `src/features/layout/`. `navigation.ts` define las direcciones, las anc
 - **Desplegables:** se abren con clic, teclado o mouse, y nunca hay dos abiertos. Se cierran con Escape, al hacer clic afuera, al elegir un servicio y cuando el foco o el mouse salen. Si el foco está en uno de los enlaces, el mouse no los cierra.
 - **Clic después de abrir con el mouse:** se ignora durante 700 ms. Si no, quien pasa el mouse y hace clic enseguida lo abriría y lo cerraría.
 - **Menú móvil:** mientras está abierto, el resto de la página queda con `inert` y sin scroll, y Tab circula entre el botón y el panel. Escape devuelve el foco al botón; al elegir un enlace, el foco sigue al destino.
-- **Entrar directo a un ancla** (`/#s-laboral`): el navegador la busca antes de que React dibuje la página y no la encuentra. Lo resuelve `useScrollToInitialAnchor`, que tiene que ejecutarse cuando el contenido ya está en pantalla.
+- **Entrar directo a un ancla** (`/#s-juridica-laboral`): el navegador la busca antes de que React dibuje la página y no la encuentra. Lo resuelve `useScrollToInitialAnchor`, que tiene que ejecutarse cuando el contenido ya está en pantalla.
 
 ## Página de inicio
 
@@ -198,7 +200,7 @@ Todas las peticiones pasan primero por el Worker (`run_worker_first`), para que 
 
 ### SEO e indexación
 
-Google y la vista previa de WhatsApp leen el HTML sin ejecutar JavaScript, así que los datos tienen que estar en el `index.html` que llega. `worker/controllers/page-controller.ts` los agrega con HTMLRewriter, a partir de `seo` del contenido:
+Google y la vista previa de WhatsApp leen el HTML sin ejecutar JavaScript, así que los datos tienen que estar en el `index.html` que llega. `worker/controllers/page-controller.ts` los agrega con HTMLRewriter, a partir de la sección `seo`. Es la única clave de KV que lee: `content:seo:current`.
 
 | Etiqueta | Valor |
 |---|---|
@@ -228,12 +230,18 @@ Las rutas del panel van en `worker/routes/admin.ts`, que ya exige la sesión de 
 
 | Ruta | Quién | Respuesta | Caché |
 |---|---|---|---|
-| `GET /api/content` | Cualquiera | El contenido publicado | 30 segundos |
-| `GET /api/admin/content` | Panel | `{ versionId, content }` | Nunca |
-| `PUT /api/admin/content` | Panel | `{ versionId }` de la versión nueva | Nunca |
-| `GET /api/admin/versions` | Panel | `{ versions: [{ versionId, updatedAt, updatedBy }] }`, hasta 20, de más nueva a más vieja | Nunca |
+| `GET /api/content` | Cualquiera | El documento completo, armado con las 8 secciones | 30 segundos |
+| `GET /api/admin/me` | Panel | `{ email, nombre }`. `nombre` sale de `ADMIN_NAMES`, o es `null` | Nunca |
+| `GET /api/admin/content` | Panel | `{ secciones: [{ seccion, data, hash }] }`, las 8 en orden | Nunca |
+| `GET /api/admin/resumen` | Panel | `{ secciones: [{ seccion, updatedAt, updatedBy }] }`. Los dos datos son `null` si la sección nunca se guardó | Nunca |
+| `PUT /api/admin/content/:seccion` | Panel | `{ hash }` de lo guardado | Nunca |
+| `GET /api/admin/versions` | Panel | `{ versions: [{ versionId, seccion, updatedAt, updatedBy }] }`, de más nueva a más vieja | Nunca |
 
-El PUT recibe `{ versionId, content }`: el documento completo y la versión sobre la que se editó, tal como la devolvió el GET. `versionId` es `null` mientras nadie haya guardado.
+- **Secciones:** `portada`, `servicios-juridicos`, `servicios-contables`, `nosotras`, `profesionales`, `contacto-pie`, `seo` y `privacidad`. Ver [Cómo se guarda](#cómo-se-guarda).
+- **`updatedBy`:** el nombre de `ADMIN_NAMES` si la persona está ahí; si no, su mail.
+- **`versions`:** con `?seccion=portada`, las de esa sección, hasta 5. Sin el parámetro, las de todas las secciones juntas, hasta 40. Una sección que no existe da 400.
+
+El PUT recibe `{ hash, data }`: los datos de la sección y el `hash` que devolvió `GET /api/admin/content`, que indica sobre qué versión se editó. Una sección que nunca se guardó también tiene `hash`: el de su parte del contenido de ejemplo.
 
 Controles del PUT, en orden:
 
@@ -243,8 +251,9 @@ Controles del PUT, en orden:
 | Sesión de Access | 401 |
 | `Content-Type: application/json` | 415 |
 | Cuerpo de hasta 256 KB | 413 |
-| Contenido válido según el esquema | 400, con el detalle por campo |
-| `versionId` igual al publicado | 409 |
+| La sección existe | 404 |
+| `hash` con formato SHA-256 y `data` válida según el esquema de la sección | 400, con el detalle por campo |
+| `hash` igual al de la sección guardada | 409 |
 
 **En el 413, guiarse por el estado y no por el cuerpo:** el Worker rechaza sin leer todo el envío y, en local, la conexión a veces se corta antes de que llegue el mensaje.
 
@@ -284,12 +293,12 @@ Cuando los datos no pasan la validación, el error suma `fields`, para que el fo
   "error": {
     "code": "bad_request",
     "message": "Hay datos que corregir. Revisá los campos marcados.",
-    "fields": [{ "path": "content.portada.titulo", "message": "Completá el título de la portada." }]
+    "fields": [{ "path": "data.titulo", "message": "Completá el título de la portada." }]
   }
 }
 ```
 
-`path` parte del cuerpo enviado, por eso empieza con `content`.
+`path` parte del cuerpo enviado, por eso empieza con `data`.
 
 ### Logs
 
@@ -309,6 +318,12 @@ Qué no se registra y por qué: [seguridad.md](seguridad.md#errores-y-logs).
 ### Cuota
 
 Cada archivo que pide el navegador cuenta como una petición. El [plan gratuito](https://developers.cloudflare.com/workers/platform/pricing/) incluye 100.000 por día: unas 8.000 visitas, estimando 12 archivos por visita. Si se supera, el sitio da error hasta el día siguiente (00:00 UTC).
+
+KV también tiene su cuota en el [plan gratuito](https://developers.cloudflare.com/kv/platform/pricing/): 100.000 lecturas y 1.000 escrituras por día.
+
+- **Las lecturas las gastan los visitantes del sitio**, no el panel: cada visita hace 9, una del HTML (`seo`) y 8 de `GET /api/content`, una por sección. Si falta alguna sección, se suma una más, la de la [clave vieja](#migración-desde-el-documento-único).
+- **El techo es de unas 11.000 visitas por día.** No es lo que se espera recibir, sino el máximo antes de que KV empiece a fallar. Como el límite de peticiones llega antes, en 8.000, no es lo primero que se agota.
+- **El panel casi no gasta:** guardar una sección son dos escrituras, más los borrados de versiones viejas.
 
 Si el sitio crece, en este orden:
 
@@ -336,22 +351,25 @@ Wrangler no hereda variables, secretos, KV ni R2 entre entornos: lo que se agreg
 | `ENVIRONMENT` | Variable | `local` o `production` |
 | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` | Variable | Verificar el JWT de Cloudflare Access |
 | `ALLOWED_ORIGIN` | Variable | Origen aceptado por la API del panel |
+| `SUPPORT_CONTACT` | Variable | WhatsApp y mail de la desarrolladora para la Ayuda del panel, en JSON: `{"whatsapp":"549…","email":"…"}`. Por ahora tiene valores de ejemplo |
 | `TURNSTILE_SECRET_KEY` | Secreto | Antispam del formulario |
 | `EMAIL_API_KEY` | Secreto | Envío de las consultas |
+| `ADMIN_NAMES` | Secreto | Nombre de cada usuaria del panel por mail, en JSON: `{"mail":"Nombre"}`. Es secreto para que los Gmail personales no queden en el repositorio |
 | `DEV_AUTH_BYPASS` | Secreto, solo local | Simular una sesión de Access |
 
 Los ids de KV y R2 y los valores vacíos de producción se completan en el #34 y el #35.
 
 ## Contenido
 
-Todo el contenido del sitio es un único JSON. `shared/content/schema.ts` define su forma con Zod y es la fuente de verdad para el Worker y el panel: los tipos (`Content`, `Area`, `Servicio`, `Profesional`) salen de ahí y los mensajes de error ya están escritos para mostrarse en el panel.
+El sitio recibe todo su contenido como un único JSON, que el Worker arma con las 8 secciones guardadas por separado (ver [Cómo se guarda](#cómo-se-guarda)). `shared/content/schema.ts` define su forma con Zod y es la fuente de verdad para el Worker y el panel: los tipos (`Content`, `Area`, `Servicio`, `Profesional`) salen de ahí y los mensajes de error ya están escritos para mostrarse en el panel.
 
 `shared/content/ejemplo.json` tiene los textos de la maqueta. Los nombres, teléfonos y mails son de ejemplo.
 
 ### Reglas que no se ven en los tipos
 
 - **Textos:** se guardan sin espacios en los extremos. Uno con solo espacios cuenta como vacío.
-- **`id` de servicio:** es el ancla `#s-<id>`, así que no se repite ni siquiera entre áreas. Es un texto legible, como `laboral`, y no un UUID, porque se ve en los enlaces que se comparten. No cambia aunque se edite el título.
+- **`id` de servicio:** es el ancla `#s-<id>`, así que no se puede repetir. Empieza con el área: `juridica-laboral`, `contable-monotributo`. Así dos áreas nunca tienen el mismo id, y cada una se valida sola, sin mirar la otra. Dentro de un área se controla que no haya dos iguales. Es un texto legible y no un UUID, porque se ve en los enlaces que se comparten. Lo va a generar el panel a partir del título, y no cambia aunque después se edite el título.
+- **Título de servicio:** no se repite dentro de un área, sin distinguir mayúsculas ni tildes ("Laboral" y "laboral" son el mismo). En áreas distintas sí se puede repetir.
 - **`mensajeWhatsapp`:** puede faltar o estar vacío. En los dos casos se usa el mensaje por defecto.
 - **Profesionales:** exactamente dos, una por área.
 - **Servicios:** entre 1 y 20 por área.
@@ -362,30 +380,64 @@ Todo el contenido del sitio es un único JSON. `shared/content/schema.ts` define
 
 KV es el almacenamiento de Cloudflare: guarda pares clave → valor. No es una base de datos, así que no tiene tablas ni transacciones.
 
+Cada una de las 8 secciones del contenido tiene sus propias claves, y el panel guarda de a una sección:
+
+| Sección | Parte del contenido |
+|---|---|
+| `portada` | `portada` |
+| `servicios-juridicos` | `areas.juridica` |
+| `servicios-contables` | `areas.contable` |
+| `nosotras` | `nosotras` |
+| `profesionales` | `profesionales` |
+| `contacto-pie` | `contacto` y `pie` |
+| `seo` | `seo` |
+| `privacidad` | `privacidad` |
+
+La lista y el esquema de cada sección están en `shared/content/sections.ts`, porque los usan el Worker y el panel. Repartir el documento en secciones y volver a armarlo es trabajo solo del Worker, en `worker/models/content-sections.ts`.
+
+**Por qué una clave por sección:** KV no puede leer un valor, combinarlo con un cambio y guardarlo en un solo paso. Con un único documento, si dos personas guardaban casi a la vez secciones distintas, el segundo guardado partía del documento sin el primer cambio y lo borraba sin aviso. Con una clave por sección, guardar secciones distintas nunca se pisa.
+
 | Clave | Qué guarda |
 |---|---|
-| `content:current` | Lo publicado: contenido, `versionId`, fecha y mail de quien guardó |
-| `content:v:<fecha ISO>:<versionId>` | Una copia igual por cada guardado. La fecha en la clave las ordena, y sus metadatos permiten listarlas sin leer el contenido |
+| `content:<sección>:current` | Lo publicado de esa sección: `data`, `hash`, `versionId`, fecha, mail de quien guardó y la sección |
+| `content:<sección>:v:<fecha ISO>:<versionId>` | Una copia igual por cada guardado. La fecha en la clave las ordena, y sus metadatos permiten listarlas sin leer el contenido |
 
-Al guardar, en este orden:
+**`hash`:** SHA-256 de los datos de la sección, escritos con las claves ordenadas. El mismo contenido da siempre el mismo hash, aunque llegue con las claves en otro orden.
 
-1. Se valida otra vez con Zod.
-2. Se compara el `versionId` recibido con el publicado. Si no coinciden, 409.
-3. Se escribe la versión nueva en el historial.
-4. Se reemplaza `content:current`. **Recién acá se publica.**
-5. Se borran las versiones que pasan de 20.
+Al guardar una sección, en este orden:
+
+1. Se valida con el esquema de la sección: en el middleware y otra vez en el service.
+2. Si los datos son idénticos a los publicados, se devuelve ese hash sin escribir nada.
+3. Se compara el `hash` recibido con el de la sección guardada. Si no coinciden, 409.
+4. Se escribe la versión nueva en el historial.
+5. Se reemplaza `content:<sección>:current`. **Recién acá se publica.**
+6. Se borran las versiones de esa sección que pasan de 5. Las de las otras secciones no se tocan.
 
 Qué pasa si algo falla:
 
-- **Antes del paso 4:** el sitio sigue mostrando lo anterior. La versión del paso 3 puede quedar en el historial sin haberse publicado, y así no se pierde lo editado.
-- **En el paso 5:** el guardado vale. El siguiente completa la limpieza.
-- **Se pierde la respuesta y se reintenta:** si el contenido es idéntico al publicado, se devuelve esa versión, sin duplicarla ni dar conflicto.
+- **Antes del paso 5:** el sitio sigue mostrando lo anterior. La versión del paso 4 puede quedar en el historial sin haberse publicado, y así no se pierde lo editado.
+- **En el paso 6:** el guardado vale. El siguiente guardado de esa sección completa la limpieza.
+- **Se pierde la respuesta y se reintenta:** por el paso 2, se devuelve el mismo hash, sin duplicar la versión ni dar conflicto.
 
-Si todavía no se guardó nada, se sirve `ejemplo.json`.
+Una sección que todavía no se guardó se sirve con su parte de `ejemplo.json`.
+
+**Lecturas:** `GET /api/content` lee las 8 claves en paralelo y arma el documento. El HTML de `/` y `/privacidad` lee solo `content:seo:current`.
 
 **Demora:** KV tiene consistencia eventual. Un cambio puede tardar alrededor de un minuto en verse en todas las ubicaciones de Cloudflare, más los 30 segundos de caché del navegador.
 
-**El control de versiones no es estricto:** por esa misma demora, dos guardados casi simultáneos pueden ver los dos la versión anterior, y queda publicado el último. Se acepta porque son dos editoras que guardan pocas veces, y porque las dos versiones quedan en el historial. Un control estricto necesitaría otro servicio, que la especificación no incluye.
+**Caso límite: dos guardados de la misma sección dentro del mismo minuto.** Por esa misma demora, si dos personas guardan **la misma** sección con menos de un minuto de diferencia, las dos pueden ver el hash anterior, y queda publicado el último guardado sin que el primero reciba el 409. Se acepta porque son dos editoras que guardan pocas veces, y porque las dos versiones quedan en el historial. Con secciones distintas esto no pasa. Un control estricto necesitaría otro servicio, que la especificación no incluye.
+
+#### Migración desde el documento único
+
+Hasta el #60, todo el contenido estaba en una sola clave, `content:current`. La migración es automática: no hay que correr nada.
+
+- Al leer una sección que no tiene `content:<sección>:current`, el Worker busca `content:current`. Si existe y valida, copia la parte de esa sección con el mismo `versionId`, la misma fecha y la misma autora, y la escribe como versión y como publicada.
+- Las claves salen de esos datos, así que repetir la migración escribe exactamente lo mismo y no duplica versiones.
+- `GET /api/content` lee `content:current` una sola vez, aunque falten las 8 secciones.
+- `content:current` y las versiones `content:v:…` no se borran: quedan sin uso, como respaldo.
+- Si `content:current` no valida, por ejemplo porque se guardó en local antes del #17, no se migra y cada sección muestra su parte del ejemplo.
+
+Para comprobarla en local: abrir el sitio con `npm run dev` y listar las claves con `npx wrangler kv key list --binding CONTENT --local`. Tienen que aparecer las 8 claves `content:<sección>:current`.
 
 **Al agregar un campo obligatorio al esquema o cambiar su formato:** lo que ya está guardado queda con la forma anterior, y no se valida al leer. Hay que agregarlo como opcional o actualizar antes lo guardado.
 
@@ -497,6 +549,9 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 - **`@cloudflare/vite-plugin`** corre el Worker dentro del servidor de Vite: un solo proceso, un solo origen y recarga en caliente.
 - **`@cloudflare/vitest-plugin`** es el nombre nuevo de `@cloudflare/vitest-pool-workers`, que quedó obsoleto.
 - **`worker-configuration.d.ts` se versiona** aunque sea generado: sin él, `typecheck` falla en una copia recién clonada.
+- **Secciones: lo compartido en `shared/` y el armado en `worker/`.** El #60 pedía todo en `shared/`. Se siguió la convención del proyecto, que en `shared/` pone solo lo que usan el sitio o el panel y también el Worker: la lista y los esquemas de cada sección. `toSections` y `toContent` las usa solo el Worker, así que quedaron en `worker/models/content-sections.ts`.
+- **Ids de servicio con el prefijo del área**, en lugar de controlar al guardar que no se repitan entre áreas. Ese control obligaba a leer la otra sección, y la especificación pide que cada sección se valide sola. Con el prefijo, un id repetido entre áreas es imposible.
+- **5 versiones por sección,** y no 20 como decía el #60. Lo decidió la desarrolladora: 20 era excesivo.
 - **Versiones que no son la última:**
 
 | Paquete | Versión | Motivo |
