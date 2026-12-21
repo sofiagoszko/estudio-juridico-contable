@@ -138,7 +138,59 @@ describe('GET /api/admin/me', () => {
   });
 });
 
+describe('GET /api/admin/soporte', () => {
+  test('devuelve el WhatsApp y el mail de SUPPORT_CONTACT', async () => {
+    const response = await getAdmin('/soporte', {
+      SUPPORT_CONTACT: '{"whatsapp":"5492215550000","email":"soporte@example.com"}',
+    });
+
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(await response.json()).toEqual({
+      soporte: { whatsapp: '5492215550000', email: 'soporte@example.com' },
+    });
+  });
+
+  test.each(['', '{"whatsapp":"221555","email":"soporte@example.com"}', '{"whatsapp"'])(
+    'con SUPPORT_CONTACT inválido (%s) responde null y registra solo el código',
+    async (SUPPORT_CONTACT) => {
+      const logError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+      const response = await getAdmin('/soporte', { SUPPORT_CONTACT });
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ soporte: null });
+      expect(JSON.parse(String(logError.mock.calls[0]?.[0]))).toEqual({
+        requestId: expect.any(String) as string,
+        path: '/api/admin/soporte',
+        errorCode: 'invalid_support_contact',
+      });
+    },
+  );
+});
+
 describe('lectura del panel', () => {
+  test('GET /api/admin/content/:seccion devuelve solo esa sección con su hash', async () => {
+    const hash = await save('portada', portadaTitled('Estudio nuevo'));
+
+    const response = await getAdmin('/content/portada');
+
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(await response.json()).toEqual({
+      seccion: 'portada',
+      data: portadaTitled('Estudio nuevo'),
+      hash,
+    });
+  });
+
+  test('GET /api/admin/content/:seccion con una sección que no existe da 404', async () => {
+    const response = await getAdmin('/content/inexistente');
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({
+      error: { code: 'not_found', message: 'No existe esa sección.' },
+    });
+  });
+
   test('GET /api/admin/content devuelve cada sección con sus datos y su hash', async () => {
     const response = await getAdmin('/content');
     const secciones = (await response.json<{ secciones: AdminSection[] }>()).secciones;
@@ -211,7 +263,7 @@ describe('lectura del panel', () => {
     });
   });
 
-  test.each(['/me', '/content', '/resumen', '/versions', '/inexistente'])(
+  test.each(['/me', '/soporte', '/content', '/content/portada', '/resumen', '/versions', '/inexistente'])(
     'GET /api/admin%s sin sesión da 401 y no se guarda en caché',
     async (path) => {
       const response = await request(`/api/admin${path}`);

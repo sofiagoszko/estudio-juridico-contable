@@ -3,9 +3,10 @@ import { bodyLimit } from 'hono/body-limit';
 import { defineMiddleware } from 'hono/handler';
 import type { AdminEnv } from '../app-env';
 import { MAX_CONTENT_BYTES } from '../config';
-import { getMe } from '../controllers/admin-controller';
+import { getMe, getSupport } from '../controllers/admin-controller';
 import {
   getAdminContent,
+  getAdminSection,
   getSummary,
   listVersions,
   saveSection,
@@ -13,7 +14,7 @@ import {
 import { accessAuth } from '../middlewares/access-auth';
 import { requireJson } from '../middlewares/csrf';
 import { validateQuery } from '../middlewares/validate-query';
-import { validateSection } from '../middlewares/validate-section';
+import { validateSection, validateSectionParam } from '../middlewares/validate-section';
 import { payloadTooLarge } from '../models/app-error';
 import { versionsQuerySchema } from '../models/versions-query';
 
@@ -32,7 +33,9 @@ const contentLimit = bodyLimit({
 export const admin = new Hono<AdminEnv>()
   .use(noStore, accessAuth(), requireJson)
   .get('/me', getMe)
+  .get('/soporte', getSupport)
   .get('/content', getAdminContent)
+  .get('/content/:seccion', validateSectionParam, getAdminSection)
   .get('/resumen', getSummary)
   .put('/content/:seccion', contentLimit, validateSection, saveSection)
   .get('/versions', validateQuery(versionsQuerySchema), listVersions);
