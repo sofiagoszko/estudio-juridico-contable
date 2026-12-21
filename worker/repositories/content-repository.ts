@@ -1,64 +1,216 @@
-import type { Content } from '@shared/content/schema';
+import { contentSchema } from '@shared/content/schema';
+import {
+  type DatosSecciones,
+  esSeccion,
+  SECCIONES,
+  type Seccion,
+} from '@shared/content/sections';
+import * as z from 'zod';
 import { MAX_VERSIONS } from '../config';
 import { conflict } from '../models/app-error';
-import type { StoredContent, VersionMetadata } from '../models/content-version';
+import { toSections } from '../models/content-sections';
+import { exampleSections } from '../models/example-content';
+import type {
+  AllSections,
+  SectionMetadata,
+  SectionState,
+  StoredSection,
+} from '../models/section-version';
 
-const CURRENT_KEY = 'content:current';
-const VERSION_PREFIX = 'content:v:';
+const LEGACY_KEY = 'content:current';
+const currentKey = (seccion: Seccion) => `content:${seccion}:current`;
+const versionPrefix = (seccion: Seccion) => `content:${seccion}:v:`;
+
+const CONFLICT_MESSAGE =
+  'Otra persona guardó cambios en esta sección. Recargá la sección para ver la última versión.';
+
+const legacySchema = z.object({
+  versionId: z.string(),
+  updatedAt: z.string(),
+  updatedBy: z.string(),
+  content: contentSchema,
+});
+
+type Legacy = z.output<typeof legacySchema>;
+
+interface RepositoryDeps {
+  now?: () => Date;
+  defaults?: DatosSecciones;
+}
 
 export type ContentRepository = ReturnType<typeof createContentRepository>;
 
-export function createContentRepository(kv: KVNamespace, now = () => new Date()) {
-  const getCurrent = () => kv.get<StoredContent>(CURRENT_KEY, 'json');
-
-  async function listNewestFirst() {
-    const { keys } = await kv.list<VersionMetadata>({ prefix: VERSION_PREFIX });
-    return keys.reverse();
+export function createContentRepository(
+  kv: KVNamespace,
+  { now = () => new Date(), defaults = exampleSections }: RepositoryDeps = {},
+) {
+  async function readLegacy(): Promise<Legacy | null> {
+    const legacy = legacySchema.safeParse(await kv.get(LEGACY_KEY, 'json'));
+    return legacy.success ? legacy.data : null;
   }
 
-  async function deleteOldVersions() {
-    const keys = await listNewestFirst();
-    await Promise.all(keys.slice(MAX_VERSIONS).map(({ name }) => kv.delete(name)));
+  function lazyLegacy() {
+    let pending: Promise<Legacy | null> | undefined;
+    return () => (pending ??= readLegacy());
   }
 
-  async function save(
-    content: Content,
-    expectedVersionId: string | null,
+  async function write<S extends Seccion>(stored: StoredSection<S>) {
+    const document = JSON.stringify(stored);
+
+    await kv.put(`${versionPrefix(stored.seccion)}${stored.updatedAt}:${stored.versionId}`, document, {
+      metadata: metadataOf(stored),
+    });
+    await kv.put(currentKey(stored.seccion), document);
+  }
+
+  async function migrate<S extends Seccion>(seccion: S, legacy: Legacy): Promise<StoredSection<S>> {
+    const data = toSections(legacy.content)[seccion];
+    const stored: StoredSection<S> = {
+      versionId: legacy.versionId,
+      updatedAt: legacy.updatedAt,
+      updatedBy: legacy.updatedBy,
+      seccion,
+      hash: await hashOf(data),
+      data,
+    };
+
+    await write(stored);
+    return stored;
+  }
+
+  async function read<S extends Seccion>(
+    seccion: S,
+    legacy: () => Promise<Legacy | null>,
+  ): Promise<SectionState<S>> {
+    const current = await kv.get<StoredSection<S>>(currentKey(seccion), 'json');
+    if (current) {
+      return stateOf(current);
+    }
+
+    const old = await legacy();
+    if (old) {
+      return stateOf(await migrate(seccion, old));
+    }
+
+    const data = defaults[seccion];
+    return { data, hash: await hashOf(data), meta: null };
+  }
+
+  const getSection = <S extends Seccion>(seccion: S) => read(seccion, lazyLegacy());
+
+  async function getAll(): Promise<AllSections> {
+    const legacy = lazyLegacy();
+    const [portada, juridicos, contables, nosotras, profesionales, contactoPie, seo, privacidad] =
+      await Promise.all([
+        read('portada', legacy),
+        read('servicios-juridicos', legacy),
+        read('servicios-contables', legacy),
+        read('nosotras', legacy),
+        read('profesionales', legacy),
+        read('contacto-pie', legacy),
+        read('seo', legacy),
+        read('privacidad', legacy),
+      ]);
+
+    return {
+      portada,
+      'servicios-juridicos': juridicos,
+      'servicios-contables': contables,
+      nosotras,
+      profesionales,
+      'contacto-pie': contactoPie,
+      seo,
+      privacidad,
+    };
+  }
+
+  async function deleteOldVersions(seccion: Seccion) {
+    const { keys } = await kv.list({ prefix: versionPrefix(seccion) });
+    await Promise.all(
+      keys
+        .reverse()
+        .slice(MAX_VERSIONS)
+        .map(({ name }) => kv.delete(name)),
+    );
+  }
+
+  async function saveSection<S extends Seccion>(
+    seccion: S,
+    data: DatosSecciones[S],
+    expectedHash: string,
     updatedBy: string,
   ): Promise<string> {
-    const current = await getCurrent();
+    const current = await getSection(seccion);
+    const hash = await hashOf(data);
 
-    if (current && JSON.stringify(current.content) === JSON.stringify(content)) {
-      return current.versionId;
+    if (hash === current.hash) {
+      return hash;
     }
-    if (expectedVersionId !== (current?.versionId ?? null)) {
-      throw conflict('Otra persona guardó cambios. Recargá para ver la última versión.');
+    if (expectedHash !== current.hash) {
+      throw conflict(CONFLICT_MESSAGE);
     }
 
-    const metadata: VersionMetadata = {
+    await write({
       versionId: crypto.randomUUID(),
       updatedAt: now().toISOString(),
       updatedBy,
-    };
-    const document = JSON.stringify({ ...metadata, content } satisfies StoredContent);
-
-    await kv.put(`${VERSION_PREFIX}${metadata.updatedAt}:${metadata.versionId}`, document, {
-      metadata,
+      seccion,
+      hash,
+      data,
     });
-    await kv.put(CURRENT_KEY, document);
 
     try {
-      await deleteOldVersions();
+      await deleteOldVersions(seccion);
     } catch {
-      // El contenido ya está publicado: la limpieza se completa en el próximo guardado.
+      // La sección ya está publicada: la limpieza se completa en el próximo guardado.
     }
-    return metadata.versionId;
+    return hash;
   }
 
-  async function listVersions(limit: number): Promise<VersionMetadata[]> {
-    const keys = await listNewestFirst();
-    return keys.slice(0, limit).flatMap(({ metadata }) => metadata ?? []);
+  async function listVersions(
+    seccion: Seccion | undefined,
+    limit: number,
+  ): Promise<SectionMetadata[]> {
+    const { keys } = await kv.list<SectionMetadata>({
+      prefix: seccion ? versionPrefix(seccion) : 'content:',
+    });
+
+    return keys
+      .flatMap(({ metadata }) => (metadata && esSeccion(metadata.seccion) ? [metadata] : []))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .slice(0, limit);
   }
 
-  return { getCurrent, save, listVersions };
+  async function getSummary() {
+    const all = await getAll();
+    return SECCIONES.map((seccion) => ({ seccion, meta: all[seccion].meta }));
+  }
+
+  return { getSection, getAll, saveSection, listVersions, getSummary };
+}
+
+function metadataOf({ versionId, updatedAt, updatedBy, seccion }: SectionMetadata): SectionMetadata {
+  return { versionId, updatedAt, updatedBy, seccion };
+}
+
+function stateOf<S extends Seccion>(stored: StoredSection<S>): SectionState<S> {
+  return { data: stored.data, hash: stored.hash, meta: metadataOf(stored) };
+}
+
+async function hashOf(data: unknown): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(canonicalJson(data)),
+  );
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_key, nested: unknown) =>
+    nested !== null && typeof nested === 'object' && !Array.isArray(nested)
+      ? Object.fromEntries(
+          Object.entries(nested).sort(([a], [b]) => (a < b ? -1 : 1)),
+        )
+      : nested,
+  );
 }

@@ -1,5 +1,8 @@
 TURNSTILE_SECRET_KEY=
 EMAIL_API_KEY=
 
+# Nombre de cada usuaria del panel, por mail. Por ejemplo: {"desarrollo@example.com":"Desarrollo"}
+ADMIN_NAMES=
+
 # "true" simula una sesión de Access. Solo funciona en local.
 DEV_AUTH_BYPASS=

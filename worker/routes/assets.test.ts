@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import app from '../index';
 import { createContentRepository } from '../repositories/content-repository';
-import { example, kvWith } from '../test/content';
+import { example, kvRecordingReads, kvWith } from '../test/content';
 
 const ORIGIN = 'https://estudio.example';
 const INDEX_HTML =
@@ -42,12 +42,11 @@ async function request(path: string, vars: Partial<Env> = {}, init?: RequestInit
   return { response, html: await response.text(), fetchAsset };
 }
 
-const saveSeo = (seo: Partial<typeof example.seo>) =>
-  createContentRepository(env.CONTENT).save(
-    { ...example, seo: { ...example.seo, ...seo } },
-    null,
-    'editora@example.com',
-  );
+async function saveSeo(seo: Partial<typeof example.seo>) {
+  const repository = createContentRepository(env.CONTENT);
+  const { hash } = await repository.getSection('seo');
+  return repository.saveSection('seo', { ...example.seo, ...seo }, hash, 'editora@example.com');
+}
 
 describe('SEO del HTML', () => {
   test('la portada lleva título, descripción, Open Graph, Twitter y canonical del contenido', async () => {
@@ -122,14 +121,24 @@ describe('SEO del HTML', () => {
 
   test('con un SEO guardado que ya no valida, usa los valores por defecto', async () => {
     await env.CONTENT.put(
-      'content:current',
-      JSON.stringify({ versionId: 'vieja', content: { ...example, seo: undefined } }),
+      'content:seo:current',
+      JSON.stringify({ seccion: 'seo', hash: 'viejo', data: { titulo: '' } }),
     );
 
     const { response, html } = await request('/');
 
     expect(response.status).toBe(200);
     expect(html).toContain(`<title>${example.seo.titulo}</title>`);
+  });
+
+  test('lee solo la clave de la sección seo', async () => {
+    await saveSeo({ titulo: 'Estudio Pérez' });
+    const { kv, reads } = kvRecordingReads();
+
+    const { html } = await request('/', { CONTENT: kv });
+
+    expect(html).toContain('<title>Estudio Pérez</title>');
+    expect(reads).toEqual(['content:seo:current']);
   });
 
   test('pide index.html sin condiciones y responde sin ETag, para no servir metas viejas', async () => {

@@ -16,9 +16,10 @@
     "ACCESS_TEAM_DOMAIN": "",
     "ACCESS_AUD": "",
     "ALLOWED_ORIGIN": "http://localhost:5173",
+    "SUPPORT_CONTACT": "{\"whatsapp\":\"5492215550000\",\"email\":\"soporte@example.com\"}",
   },
   "secrets": {
-    "required": ["TURNSTILE_SECRET_KEY", "EMAIL_API_KEY", "DEV_AUTH_BYPASS"],
+    "required": ["TURNSTILE_SECRET_KEY", "EMAIL_API_KEY", "ADMIN_NAMES", "DEV_AUTH_BYPASS"],
   },
   "kv_namespaces": [{ "binding": "CONTENT" }],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "estudio-integral-media" }],
@@ -32,9 +33,10 @@
         "ACCESS_TEAM_DOMAIN": "",
         "ACCESS_AUD": "",
         "ALLOWED_ORIGIN": "",
+        "SUPPORT_CONTACT": "{\"whatsapp\":\"5492215550000\",\"email\":\"soporte@example.com\"}",
       },
       "secrets": {
-        "required": ["TURNSTILE_SECRET_KEY", "EMAIL_API_KEY"],
+        "required": ["TURNSTILE_SECRET_KEY", "EMAIL_API_KEY", "ADMIN_NAMES"],
       },
       "kv_namespaces": [{ "binding": "CONTENT" }],
       "r2_buckets": [{ "binding": "MEDIA" }],

@@ -96,7 +96,9 @@ test('desde la política de privacidad, la navegación vuelve a las secciones de
     link.getAttribute('href'),
   );
 
-  expect(hrefs).toEqual(expect.arrayContaining(['/#inicio', '/#s-laboral', '/#contacto']));
+  expect(hrefs).toEqual(
+    expect.arrayContaining(['/#inicio', '/#s-juridica-laboral', '/#contacto']),
+  );
   expect(hrefs.filter((href) => href?.startsWith('#'))).toEqual([]);
 });
 
@@ -115,9 +117,9 @@ test('al entrar con un ancla en la dirección, baja hasta ese servicio', async (
     scrolledTo.push(this.id);
   };
 
-  await visit('/#s-laboral');
+  await visit('/#s-juridica-laboral');
 
-  expect(scrolledTo).toEqual(['s-laboral']);
+  expect(scrolledTo).toEqual(['s-juridica-laboral']);
 });
 
 test('cada enlace interno de la navegación tiene su destino en la página', async () => {
@@ -127,7 +129,7 @@ test('cada enlace interno de la navegación tiene su destino en la página', asy
   );
   const missing = anchors.filter((id) => !id || !document.getElementById(id));
 
-  expect(anchors).toContain('s-laboral');
+  expect(anchors).toContain('s-juridica-laboral');
   expect(missing).toEqual([]);
 });
 
