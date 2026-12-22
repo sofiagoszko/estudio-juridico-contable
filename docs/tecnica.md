@@ -43,6 +43,7 @@ Para que el panel salude con un nombre, poner `ADMIN_NAMES={"desarrollo@example.
 | `npm run types:worker` | Regenera `worker-configuration.d.ts`. Correrlo después de cambiar `wrangler.jsonc` |
 | `npm run media:local` | Sube las imágenes de `shared/content/media/` al R2 local |
 | `npm run format` | Formatea con Prettier (no toca los `.md`) |
+| `npm run format:check` | Verifica el formato sin cambiar nada. Lo corre la CI |
 
 ## Estructura
 
@@ -97,7 +98,7 @@ Están en `src/components/` y no aceptan `className`: lo que cambia se elige con
 
 | Componente | Uso |
 |---|---|
-| `Button` | Acciones. `sending` lo deshabilita y muestra "Enviando…" |
+| `Button` | Acciones. `sending` lo deshabilita y muestra "Enviando…", o el texto de `sendingLabel` |
 | `ButtonLink` | Un enlace con aspecto de botón |
 | `Link` | Enlaces: en texto (`text`), de navegación (`nav`), acciones de tarjeta (`action`), datos de contacto (`contact`) y pie (`footer`). Todos miden 44 px de alto, salvo `text` |
 | `Card` | Tarjeta de servicio. `actions` queda siempre abajo si la tarjeta se estira |
@@ -107,6 +108,8 @@ Están en `src/components/` y no aceptan `className`: lo que cambia se elige con
 | `RichText` | Muestra un [texto con formato](#texto-con-formato) del contenido |
 | `Container` | Ancho máximo de 1200 px y margen lateral |
 | `Markdown` | Muestra un texto en Markdown simple: títulos, párrafos, listas y negrita. Lo usa la Ayuda del panel. Nunca interpreta HTML |
+| `TextField` y `TextAreaField` | Campo con etiqueta visible, ayuda, contador de caracteres y error, como en `06-estados-formulario.html`. El error lleva ícono, texto y borde más grueso, no solo color, y queda asociado al campo con `aria-describedby` |
+| `Dialog` | Diálogo propio (`role="dialog"`). Mientras está abierto, el resto de la página queda con `inert`, Tab no sale del diálogo y Escape lo cierra. Al cerrarse, devuelve el foco a donde estaba |
 | `icons.tsx` | Íconos de la maqueta en SVG |
 
 `Button` y `ButtonLink` tienen cuatro variantes: `primary` y `secondary`, y para usar sobre una foto, `light` y `ghost`. El tamaño `small` mide 44 px de alto.
@@ -216,6 +219,28 @@ En los tests se usa `createMemoryRouter` con las mismas rutas (`admin-routes.tsx
 - **`useResource`**, de `src/features/admin/`, guarda el estado de un pedido: cargando (esqueleto), error (mensaje y "Reintentar") o listo. `reload()` vuelve a pedir mostrando el esqueleto; `refresh()` lo hace sin esqueleto, para que el resumen del inicio no parpadee.
 
 **Sesión vencida.** Cuando vence la sesión, Access no deja pasar el pedido al Worker: responde con una redirección a su login. Con `redirect: 'manual'`, el navegador no la sigue y el cliente la reconoce como sesión vencida; si la siguiera, el pedido fallaría como un error de red. El aviso ofrece **Volver a entrar en otra pestaña**: así, lo que se estaba editando no se pierde, y al volver se puede guardar con la sesión nueva.
+
+### Guardado por sección
+
+Cada sección se edita con `SectionEditor`, de `src/features/admin/sections/`. La pantalla de cada sección le pasa la sección, su esquema y sus campos:
+
+```tsx
+<SectionEditor seccion="seo" schema={seccionSchemas.seo} title="SEO">
+  <SeoFields />
+</SectionEditor>
+```
+
+- **Carga:** al entrar, pide `GET /api/admin/content/:seccion`, que devuelve `data` y `hash`. Mientras tanto muestra un esqueleto; si falla, el mensaje y "Reintentar".
+- **Formulario:** react-hook-form, validado con el esquema Zod de esa sección, el mismo que usa el Worker. Los campos lo leen con `useFormContext`. El formulario se valida al guardar, y después de un error, a medida que se corrige.
+- **Guardar** (`useSectionSave`): manda `PUT /api/admin/content/:seccion` con `{ hash, data }`, solo de esa sección. Si sale bien, guarda el `hash` nuevo para el próximo guardado, toma lo guardado como punto de partida y actualiza el resumen del inicio.
+- **Barra de guardado:** queda fija abajo, así que "Guardar" siempre está a la vista. El botón se deshabilita sin cambios y mientras guarda, y en ese momento dice "Guardando…". Al lado, un texto cuenta el estado: sin cambios, con cambios sin guardar ("Al guardar, se publican en el sitio") o "Listo, ya está publicado…". Guardar no pide confirmación: es lo que más se hace, y si se pidiera siempre, se terminaría aceptando sin leer. Lo decidió la desarrolladora.
+- **Errores:** el mensaje es el del Worker.
+  - **400:** cada `fields[].path` con el prefijo `data.` marca su campo. Los que no son un campo (por ejemplo, `hash`) se listan debajo del mensaje. El foco va al primer campo marcado.
+  - **409:** el Worker pide recargar la sección. El botón **Recargar sección** vuelve a pedirla y reemplaza lo que había en el formulario.
+  - **Sesión vencida:** ofrece **Volver a entrar** en otra pestaña, sin perder lo escrito.
+  - **Resultado de guardar:** el foco va al mensaje, para que el lector de pantalla lo lea. El botón queda deshabilitado y, si no, el foco se perdería.
+- **Punto en la barra lateral:** la sección avisa al layout si tiene cambios (`markDirty`). Mientras los tenga, el navegador también avisa antes de cerrar o recargar la pestaña (`beforeunload`).
+- **Salir con cambios:** `useBlocker` frena cualquier navegación dentro del panel (la barra lateral, el inicio, Ayuda o Atrás) y abre el diálogo con **Seguir editando** (el foco empieza ahí), **Descartar** y **Guardar**. Si guardar falla, el diálogo se cierra, la sección no cambia y el foco va al error.
 
 ## Worker
 
@@ -468,7 +493,7 @@ Una sección que todavía no se guardó se sirve con su parte de `ejemplo.json`.
 
 **Lecturas:** `GET /api/content` lee las 8 claves en paralelo y arma el documento. El HTML de `/` y `/privacidad` lee solo `content:seo:current`.
 
-**Demora:** KV tiene consistencia eventual. Un cambio puede tardar alrededor de un minuto en verse en todas las ubicaciones de Cloudflare, más los 30 segundos de caché del navegador.
+**Demora:** KV tiene consistencia eventual. Un cambio puede tardar alrededor de un minuto en verse en todas las ubicaciones de Cloudflare, más los 30 segundos de caché del navegador. Por eso, al guardar, el panel dice "Listo, ya está publicado. Suele verse en segundos, en algunos casos puede tardar hasta un minuto." Se evaluó pasar a D1 para que se viera al instante, y la desarrolladora decidió seguir con KV: el sitio se lee mucho más de lo que se edita, y KV está pensado para ese uso.
 
 **Caso límite: dos guardados de la misma sección dentro del mismo minuto.** Por esa misma demora, si dos personas guardan **la misma** sección con menos de un minuto de diferencia, las dos pueden ver el hash anterior, y queda publicado el último guardado sin que el primero reciba el 409. Se acepta porque son dos editoras que guardan pocas veces, y porque las dos versiones quedan en el historial. Con secciones distintas esto no pasa. Un control estricto necesitaría otro servicio, que la especificación no incluye.
 
@@ -570,7 +595,7 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 
 ## CI
 
-`.github/workflows/ci.yml` corre en cada PR hacia `dev` o `main` y después de cada merge a esas ramas. Ejecuta `npm ci`, `lint`, `typecheck`, `test` y `build`, en ese orden, y se detiene en el primero que falla.
+`.github/workflows/ci.yml` corre en cada PR hacia `dev` o `main` y después de cada merge a esas ramas. Ejecuta `npm ci`, `format:check`, `lint`, `typecheck`, `test` y `build`, en ese orden, y se detiene en el primero que falla. `format:check` solo revisa el formato y no cambia nada; si falla, se corrige en local con `npm run format`.
 
 - **Versión de Node:** la define `.nvmrc`. Al cambiarla, verificar que traiga npm 11.10 o posterior, porque una versión anterior ignora `min-release-age`.
 - **Nombre del check:** las reglas de `dev` y `main` lo exigen como `Lint, tipos, tests y build`. Si se cambia el `name` del job, hay que actualizarlo también en las reglas; si no, los PR quedan esperando un check que nunca llega.
