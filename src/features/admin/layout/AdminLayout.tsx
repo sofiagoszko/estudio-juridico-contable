@@ -6,7 +6,7 @@ import type { AdminContext } from '@/features/admin/admin-context';
 import { AdminHeader, SIDEBAR_ID } from '@/features/admin/layout/AdminHeader';
 import { SidebarNav } from '@/features/admin/layout/SidebarNav';
 import { UserMenu } from '@/features/admin/layout/UserMenu';
-import { adminPageTitle } from '@/features/admin/navigation';
+import { adminPageTitle, keepsFocus, PAGE_FOCUS_SELECTOR } from '@/features/admin/navigation';
 import { useResource } from '@/features/admin/useResource';
 import { useStoredFlag } from '@/hooks/useStoredFlag';
 import { useWarnBeforeUnload } from '@/hooks/useWarnBeforeUnload';
@@ -20,11 +20,12 @@ export function AdminLayout() {
   const [dirty, setDirty] = useState<ReadonlySet<Seccion>>(new Set());
   const [collapsed, setCollapsed] = useStoredFlag(ADMIN_SIDEBAR_STORAGE_KEY);
   const [menuOpen, setMenuOpen] = useState(false);
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const title = adminPageTitle(pathname);
 
   useWarnBeforeUnload(dirty.size > 0);
-  usePageChange(pathname, title);
+  usePageChange(pathname, title, !keepsFocus(location.state));
 
   const markDirty = useCallback((seccion: Seccion, isDirty: boolean) => {
     setDirty((current) => {
@@ -88,13 +89,18 @@ export function AdminLayout() {
   );
 }
 
-function usePageChange(pathname: string, title: string) {
+function usePageChange(pathname: string, title: string, moveFocus: boolean) {
   const previous = useRef(pathname);
 
   useEffect(() => {
     document.title = `${title} · Panel de administración`;
     if (previous.current === pathname) return;
     previous.current = pathname;
-    document.querySelector<HTMLElement>(`#${MAIN_ID} h1`)?.focus();
-  }, [pathname, title]);
+    if (!moveFocus) return;
+    const main = document.getElementById(MAIN_ID);
+    (
+      main?.querySelector<HTMLElement>(PAGE_FOCUS_SELECTOR) ??
+      main?.querySelector<HTMLElement>('h1')
+    )?.focus();
+  }, [pathname, title, moveFocus]);
 }

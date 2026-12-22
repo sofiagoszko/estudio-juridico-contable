@@ -1,6 +1,6 @@
 import type { Seccion } from '@shared/content/sections';
 import { INVALID_DATA_MESSAGE } from '@shared/validation';
-import { useRef, useState } from 'react';
+import { createContext, useContext, useRef, useState } from 'react';
 import type { FieldPath, FieldValues, UseFormReturn } from 'react-hook-form';
 import { saveSection } from '@/lib/admin-api';
 import { ApiError, type FieldError, toApiError } from '@/lib/api';
@@ -11,6 +11,10 @@ export type SaveStatus =
   | { kind: 'saving' }
   | { kind: 'saved' }
   | { kind: 'error'; error: ApiError; details: string[] };
+
+export const SaveStatusContext = createContext<SaveStatus>({ kind: 'idle' });
+
+export const useSaveStatus = () => useContext(SaveStatusContext);
 
 interface SectionSaveOptions<Values extends FieldValues> {
   seccion: Seccion;
@@ -62,7 +66,7 @@ export function useSectionSave<Values extends FieldValues>({
       )();
     });
 
-  return { status, save };
+  return { status, save, clear: () => setStatus({ kind: 'idle' }) };
 }
 
 function markFields<Values extends FieldValues>(

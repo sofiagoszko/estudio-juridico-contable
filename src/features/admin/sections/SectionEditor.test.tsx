@@ -88,6 +88,7 @@ async function openSeo({
 }
 
 const saveButton = () => screen.getByRole('button', { name: 'Guardar' });
+const cancelButton = () => screen.getByRole('button', { name: 'Cancelar' });
 const sidebar = () => within(screen.getByRole('complementary', { name: 'Menú del panel' }));
 const edit = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
 
@@ -95,13 +96,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test('carga la sección con su contenido y el botón espera a que haya cambios', async () => {
+test('carga la sección con su contenido; Guardar espera cambios y Cancelar está siempre disponible', async () => {
   const { titulo } = await openSeo();
 
   expect(titulo).toHaveValue(SEO.titulo);
   expect(screen.getByLabelText('Descripción')).toHaveValue(SEO.descripcion);
   expect(saveButton()).toBeDisabled();
-  expect(screen.getByRole('status')).toHaveTextContent('No hay cambios para guardar.');
+  expect(cancelButton()).toBeEnabled();
+  expect(screen.getByRole('status')).toBeEmptyDOMElement();
 });
 
 test('el punto de la barra lateral aparece con cambios y desaparece al volver al original', async () => {
@@ -113,12 +115,25 @@ test('el punto de la barra lateral aparece con cambios y desaparece al volver al
     await sidebar().findByRole('link', { name: 'SEO (con cambios sin guardar)' }),
   ).toBeInTheDocument();
   expect(saveButton()).toBeEnabled();
-  expect(screen.getByRole('status')).toHaveTextContent('Al guardar, se publican en el sitio.');
 
   edit(titulo, SEO.titulo);
 
   expect(await sidebar().findByRole('link', { name: 'SEO' })).toBeInTheDocument();
   expect(saveButton()).toBeDisabled();
+});
+
+test('"Cancelar" vuelve a lo publicado, saca el punto y lleva el foco al título', async () => {
+  const { titulo, putBodies } = await openSeo();
+
+  edit(titulo, 'Mi cambio');
+  await sidebar().findByRole('link', { name: 'SEO (con cambios sin guardar)' });
+  fireEvent.click(cancelButton());
+
+  expect(await screen.findByLabelText('Título')).toHaveValue(SEO.titulo);
+  expect(await sidebar().findByRole('link', { name: 'SEO' })).toBeInTheDocument();
+  expect(saveButton()).toBeDisabled();
+  expect(screen.getByRole('heading', { level: 1, name: 'SEO' })).toHaveFocus();
+  expect(putBodies()).toEqual([]);
 });
 
 describe('guardar', () => {

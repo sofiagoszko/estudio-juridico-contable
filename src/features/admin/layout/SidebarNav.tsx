@@ -27,7 +27,7 @@ export function SidebarNav({ dirty, onNavigate }: SidebarNavProps) {
       <ul className="flex flex-col gap-1">
         {items.map(({ to, label, seccion }) => (
           <li key={to}>
-            <NavLink to={to} end onClick={onNavigate} className={LINK}>
+            <NavLink to={to} end={to === ADMIN_PATH} onClick={onNavigate} className={LINK}>
               {label}
               {seccion && dirty.has(seccion) && (
                 <>

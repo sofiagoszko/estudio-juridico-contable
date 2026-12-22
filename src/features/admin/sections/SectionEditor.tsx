@@ -13,6 +13,7 @@ interface SectionEditorProps<Values extends FieldValues> {
   schema: z.ZodType<Values, Values>;
   title: string;
   prepare?: (data: Values) => Values;
+  scope?: string;
   children: ReactNode;
 }
 
@@ -21,6 +22,7 @@ export function SectionEditor<Values extends FieldValues>({
   schema,
   title,
   prepare = (data) => data,
+  scope,
   children,
 }: SectionEditorProps<Values>) {
   const section = useResource(async (signal) => {
@@ -48,7 +50,9 @@ export function SectionEditor<Values extends FieldValues>({
           schema={schema}
           initial={section.data.data}
           hash={section.data.hash}
+          scope={scope}
           onReload={reload}
+          onCancel={() => titleRef.current?.focus()}
         >
           {children}
         </SectionForm>
