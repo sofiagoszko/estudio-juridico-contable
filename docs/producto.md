@@ -77,6 +77,46 @@ Cuando alguien toca el botón de WhatsApp de un servicio, el chat se abre con un
 - Si escribís uno propio, se usa el tuyo. Para volver al de ejemplo, tocá **Usar el mensaje por defecto**.
 - **Probar enlace** abre WhatsApp con el mensaje que se va a usar, para que veas cómo queda.
 
+## Profesionales
+
+Arriba hay dos pestañas: **Área jurídica** y **Área contable**. Tocá la tuya y vas directo a tus datos, sin bajar por los de la otra. Lo que escribís en una pestaña no se pierde al pasar a la otra, y **Guardar** publica las dos juntas.
+
+Cada área tiene siempre una profesional, por eso el área no se puede cambiar.
+
+Tu teléfono, tu WhatsApp y tu mail se cargan solo acá, y el sitio los usa en todos lados: Sobre nosotras, Contacto, el footer y el menú del celular. Si los cambiás acá, cambian en todo el sitio.
+
+- **WhatsApp:** escribí 549, la característica sin el 0 y el número sin el 15, todo junto y sin espacios. Por ejemplo, 5492215550101. Si falta o sobra algo, el panel te avisa mientras escribís. Cuando está bien, muestra cómo queda el enlace y **Probar enlace** lo abre para que lo pruebes.
+- **Foto:** conviene una foto vertical, con la cara cerca del centro.
+
+Si al guardar hay algo para corregir en la otra pestaña, el panel pasa solo a esa pestaña y te muestra el campo. La pestaña con algo para corregir tiene el ícono de error.
+
+## Privacidad
+
+La política de privacidad se escribe con formato, como en un procesador de texto. Los botones de arriba, de izquierda a derecha, son:
+
+- **Negrita** y **Cursiva**.
+- **Título** y **Subtítulo**, para separar la política en partes.
+- **Lista numerada** y **Lista** con viñetas.
+- **Enlace** y **Quitar enlace**.
+- **Borrar formato:** deja el texto elegido como texto común.
+- **Deshacer** y **Rehacer**.
+
+Si pasás el mouse por un botón, aparece qué hace. También funcionan los atajos de siempre, como Ctrl + B para negrita y Ctrl + Z para deshacer.
+
+**Para agregar un enlace**, elegí el texto que va a llevar el enlace, tocá **Enlace** y escribí la dirección. Tiene que empezar con https:// (por ejemplo, https://www.argentina.gob.ar) o ser un mail, como nombre@correo.com. Al pasar el mouse por un enlace, o al poner el cursor en él, aparece debajo a dónde lleva. Tocalo para abrirlo en otra pestaña y comprobar que es el correcto.
+
+Si pegás un texto copiado de otro lado (Word, un mail, otra página), el sitio no admite subrayado, colores, tablas, imágenes ni listas dentro de listas. Si el panel avisa que el formato no se admite, tocá **Borrar formato** en esa parte o pegá el texto sin formato (Ctrl + Mayús + V).
+
+## SEO
+
+Es lo que muestran Google y las aplicaciones como WhatsApp cuando alguien comparte el enlace del sitio.
+
+- **Título:** el nombre que aparece en la búsqueda y en la pestaña del navegador. Hasta 60 letras.
+- **Descripción:** una o dos oraciones sobre el estudio. Hasta 160 letras.
+- **Imagen de vista previa:** la foto que acompaña el enlace al compartirlo.
+
+Debajo vas a ver cómo queda la tarjeta al compartir el enlace, con lo que estás escribiendo.
+
 ## Si dos personas editan lo mismo
 
 Si otra persona guardó la misma parte mientras vos la editabas, el panel te avisa y no guarda, para no borrar su cambio. Tocá **Recargar sección** para ver la última versión y volvé a hacer tu cambio.

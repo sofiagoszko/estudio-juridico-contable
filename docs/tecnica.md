@@ -100,7 +100,7 @@ Están en `src/components/` y no aceptan `className`: lo que cambia se elige con
 |---|---|
 | `Button` | Acciones. `sending` lo deshabilita y muestra "Enviando…", o el texto de `sendingLabel` |
 | `ButtonLink` | Un enlace con aspecto de botón |
-| `Link` | Enlaces: en texto (`text`), de navegación (`nav`), acciones de tarjeta (`action`), datos de contacto (`contact`) y pie (`footer`). Todos miden 44 px de alto, salvo `text` |
+| `Link` | Enlaces: en texto (`text`), de navegación (`nav`), acciones de tarjeta (`action`), datos de contacto (`contact`) y footer (`footer`). Todos miden 44 px de alto, salvo `text` |
 | `Card` | Tarjeta de servicio. `actions` queda siempre abajo si la tarjeta se estira |
 | `SectionLabel` | Rótulo corto arriba de un título. En la maqueta se llama *eyebrow* |
 | `CopyButton` | Copia `value`. `description` completa el nombre para lectores de pantalla: "Copiar teléfono del área jurídica" |
@@ -149,7 +149,7 @@ Las páginas se dibujan con el contenido de `GET /api/content`. Lo pide `fetchCo
 
 Está en `src/features/layout/`. `navigation.ts` define las direcciones, las anclas y los grupos de servicios que comparten el menú de escritorio y el móvil.
 
-- **Enlaces a una sección:** los del encabezado, el menú y el pie se arman con `sectionHref()`. Las secciones están solo en el inicio, así que desde otra página el enlace es `/#contacto` y no `#contacto`.
+- **Enlaces a una sección:** los del encabezado, el menú y el footer se arman con `sectionHref()`. Las secciones están solo en el inicio, así que desde otra página el enlace es `/#contacto` y no `#contacto`.
 - **Encabezado:** transparente arriba de todo. Pasa a azul al bajar 24 px o al abrir el menú móvil. En una página sin portada va siempre azul, con `solidHeader` en `SiteLayout`, porque sus letras blancas no se leerían sobre un fondo claro.
 - **Desplegables:** se abren con clic, teclado o mouse, y nunca hay dos abiertos. Se cierran con Escape, al hacer clic afuera, al elegir un servicio y cuando el foco o el mouse salen. Si el foco está en uno de los enlaces, el mouse no los cierra.
 - **Clic después de abrir con el mouse:** se ignora durante 700 ms. Si no, quien pasa el mouse y hace clic enseguida lo abriría y lo cerraría.
@@ -162,10 +162,10 @@ Está en `src/features/layout/`. `navigation.ts` define las direcciones, las anc
 
 ### Datos de contacto
 
-Teléfonos, mails y WhatsApp salen siempre de la ficha de cada profesional, en `profesionales`. Se muestran en Sobre nosotras, en la columna lateral de Contacto, en el pie y en el menú móvil. Un test comprueba que, al cambiar un teléfono o un mail, no quede el anterior en ningún lado.
+Teléfonos, mails y WhatsApp salen siempre de la ficha de cada profesional, en `profesionales.juridica` y `profesionales.contable`. Se muestran en Sobre nosotras, en la columna lateral de Contacto, en el footer y en el menú móvil. Un test comprueba que, al cambiar un teléfono o un mail, no quede el anterior en ningún lado.
 
 - **Enlaces para llamar:** se arman con `telHref()`, de `src/utils/phone.ts`, que quita espacios, guiones y paréntesis. No agrega el código de país: el teléfono se carga completo, como "+54 9 221 555-0101".
-- **Nombres de las áreas en Contacto y en el pie:** están en `CONTACT_AREAS`, en `src/config.ts`.
+- **Nombres de las áreas en Contacto y en el footer:** están en `CONTACT_AREAS`, en `src/config.ts`.
 
 ### "Dejar un mensaje"
 
@@ -193,7 +193,7 @@ Está en `src/features/admin/` y se abre en `/admin`. Cloudflare Access pide el 
 | `/admin/ayuda` | La guía de `docs/producto.md` y el contacto de soporte |
 | Cualquier otra dentro de `/admin` | "Página no encontrada" |
 
-Portada (#27), Servicios jurídicos y Servicios contables (#24) ya se editan. Las secciones que todavía no tienen su pantalla (el resto del #23 y el #25) muestran que no se pueden editar. `sectionPage`, en `admin-routes.tsx`, elige la pantalla de cada sección. Las direcciones y los nombres están en `ADMIN_SECTIONS`, en `src/config.ts`.
+Todas las secciones tienen su pantalla. `sectionPage`, en `admin-routes.tsx`, elige la de cada sección: el `switch` cubre todas, así que una sección nueva sin pantalla no compila. Las direcciones y los nombres están en `ADMIN_SECTIONS`, en `src/config.ts`.
 
 ### Estructura
 
@@ -289,7 +289,7 @@ Están en `src/features/admin/services/`. Las mismas pantallas sirven para `/adm
 
 ### Portada
 
-`src/features/admin/portada/PortadaPage.tsx`: rótulo, título y subtítulo, con contadores que salen del esquema, y la foto de fondo con `ImageField`. Se hizo en el #27 para poder probar la foto de punta a punta; el resto del #23 (Sobre nosotras, Contacto y pie, SEO y Privacidad) sigue pendiente.
+`src/features/admin/portada/PortadaPage.tsx`: rótulo, título y subtítulo, con contadores que salen del esquema, y la foto de fondo con `ImageField`. Se hizo en el #27 para poder probar la foto de punta a punta.
 
 **Vista previa real:** es el mismo `Hero` del sitio, con lo que se está escribiendo, en dos pantallas: computadora (1440 × 900) y celular (390 × 844), de `PREVIEW_VIEWPORTS`. Cada una se dibuja en un `<iframe>` de ese ancho con `ViewportPreview` y se achica para entrar en el panel. Hace falta el iframe porque los estilos del `Hero` dependen del ancho de la pantalla, no del lugar que ocupa.
 
@@ -300,6 +300,66 @@ Están en `src/features/admin/services/`. Las mismas pantallas sirven para `/adm
 - `Hero` recibe `background` opcional: mientras se recorta, la foto es un `<canvas>` con el recorte en lugar del `<picture>`.
 
 El campo de la base es `subtitulo` (antes `bajada`). El cambio de nombre no migra lo guardado: una portada guardada con `bajada` hay que volver a guardarla desde el panel. El sitio todavía no estaba publicado, así que solo afecta datos locales.
+
+### Sobre nosotras y Contacto y footer
+
+Pantallas de texto, con el mismo patrón que Portada: `TextField` o `TextAreaField`, ayuda debajo de cada campo y contadores que salen del esquema (`counter` y `maxOf`).
+
+- **Sobre nosotras** (`nosotras/NosotrasPage.tsx`): rótulo, título y texto.
+- **Contacto y footer** (`contacto-footer/ContactoFooterPage.tsx`): dos grupos con su `h2`, Contacto (texto y horario) y Footer (descripción). Son una sola sección, como en la especificación, así que se guardan juntos con un único PUT.
+
+### SEO
+
+`seo/SeoPage.tsx`: título (60), descripción (160) y la imagen de vista previa, con `ImageField` y el uso `seo` (1200 × 630, JPG).
+
+**Vista previa al compartir:** una `ImageView` propia dibuja una tarjeta como la de WhatsApp, con la imagen (o el recorte mientras se elige), el dominio y el título y la descripción que se están escribiendo.
+
+### Privacidad
+
+`privacidad/PrivacidadPage.tsx` edita el [texto con formato](#texto-con-formato) con Tiptap.
+
+| Archivo | Qué hace |
+|---|---|
+| `rich-text-extensions.ts` | Qué admite el editor: lo mismo que el esquema y nada más |
+| `RichTextEditor.tsx` | Conecta el editor con el formulario |
+| `RichTextToolbar.tsx` | La barra de botones |
+| `LinkDialog.tsx` | El diálogo para agregar o cambiar un enlace |
+| `LinkPreview.tsx` | El globo con la dirección del enlace |
+
+**Configuración** (`rich-text-extensions.ts`):
+
+- `StarterKit` sin citas, código, línea horizontal, tachado ni subrayado, y con títulos solo de nivel 2 y 3 (`NIVELES_DE_TITULO`).
+- Los ítems de lista solo admiten párrafos (`FlatListItem`), porque el esquema no admite listas dentro de listas. Por eso, al pasar un título a lista, queda como párrafo.
+- Enlaces con `openOnClick: false` y `autolink: false`, y con `isAllowedUri` que usa la misma regla del esquema (`ENLACE_PERMITIDO`): solo `https:` y `mailto:`.
+- `injectCSS: false`, porque la CSP no admite estilos en línea. Los estilos del editor están en `src/index.css` (`.rich-text-editor`) y repiten los de `RichText`.
+
+**Conexión con el formulario** (`useController`):
+
+- Cada cambio pasa por `normalizarTexto`, de `shared/content/rich-text.ts`, que descarta lo que agrega Tiptap y el sitio no usa, como el `target` de los enlaces. Así, deshacer un cambio deja la sección sin cambios.
+- Si el texto tiene algo que el esquema no admite, el campo muestra `FORMATO_NO_ADMITIDO` y no cambia el formulario.
+- Cancelar o Recargar sección cambian el valor desde afuera, y el editor se actualiza.
+- Un error al guardar lleva el foco al editor.
+- El contador usa `largoDeTexto`, que cuenta igual que la validación.
+
+**Barra:** íconos con nombre accesible y `title`, de 44 × 44 px y con `aria-pressed` en los formatos. Están Negrita, Cursiva, Título, Subtítulo, Lista numerada, Lista, Enlace, Quitar enlace, Borrar formato, Deshacer y Rehacer. Los formatos y su orden están en `RICH_TEXT_FORMATS`, en `src/config.ts`. No tiene Subrayado ni Tachado porque el sitio no los admite.
+
+**Enlaces:**
+
+- **Agregar:** el diálogo acepta una dirección que empiece con `https://` o un mail, que se convierte en `mailto:` (`linkHref`, en `src/utils/link-href.ts`). `www.…` se completa con `https://`. Cualquier otra cosa, como `javascript:`, se rechaza con un mensaje.
+- **Ver a dónde lleva:** dentro del editor, un clic en un enlace ubica el cursor y no lo abre. Por eso, al pasar el mouse por un enlace, o con el cursor dentro de uno, aparece debajo un globo con la dirección que se abre en otra pestaña. Con el mouse, el globo se ubica en el renglón donde está el mouse, porque un enlace puede ocupar dos. Con teclado o un clic, debajo del cursor. El globo sigue visible un momento después de sacar el mouse (`LINK_PREVIEW_CLOSE_DELAY_MS`), para poder llegar a él.
+
+**Foco:** el anillo rodea todo el recuadro, barra incluida, y no solo el área de escritura. Así queda igual al de los otros campos.
+
+### Profesionales
+
+`profesionales/ProfesionalesPage.tsx`: una pestaña por área, **Área jurídica** y **Área contable**, con una profesional cada una. El área se ve en la pestaña y no tiene campo: no se puede cambiar.
+
+- **Pestañas** (`AreaTabs.tsx`): `tablist` accesible, con flechas, Inicio y Fin. Solo se ocupan de mostrar una u otra ficha, sin saber nada del formulario. Los dos paneles están siempre montados, así que cambiar de pestaña no pierde lo escrito.
+- **Errores en la otra pestaña:** la pestaña con datos para corregir muestra el ícono de error y lo dice a los lectores de pantalla. Si al guardar hay un error, `ProfesionalesPage` pasa a la pestaña que lo tiene y lleva el foco a ese campo. Para eso escucha `useSaveStatus`, igual que la lista de servicios.
+- **Campos:** foto (`ImageField`, uso `profesional`, 800 × 1000 en WebP), nombre, título, matrícula o trayectoria, descripción, teléfono, WhatsApp y email.
+- **WhatsApp:** se valida mientras se escribe. Cuando es válido, muestra cómo queda el enlace (`wa.me/549…`) y **Probar enlace**, armado con `whatsappDeProfesional` y lo que hay en el formulario.
+- **Email:** se valida al guardar, y después a medida que se corrige.
+- Pestañas y no las dos fichas una debajo de la otra, para que la contadora no tenga que bajar hasta el final. Lo decidió la desarrolladora.
 
 ### Subir una imagen
 
@@ -386,7 +446,7 @@ Las rutas del panel van en `worker/routes/admin.ts`, que exige la sesión de Acc
 | `GET /api/admin/versions` | Panel | `{ versions: [{ versionId, seccion, updatedAt, updatedBy }] }`, de más nueva a más vieja | Nunca |
 | `POST /api/admin/media?uso=<uso>` | Panel | `201 { clave }` de la imagen guardada en R2. Ver [Subida de imágenes](#subida-de-imágenes) | Nunca |
 
-- **Secciones:** `portada`, `servicios-juridicos`, `servicios-contables`, `nosotras`, `profesionales`, `contacto-pie`, `seo` y `privacidad`. Ver [Cómo se guarda](#cómo-se-guarda).
+- **Secciones:** `portada`, `servicios-juridicos`, `servicios-contables`, `nosotras`, `profesionales`, `contacto-footer`, `seo` y `privacidad`. Ver [Cómo se guarda](#cómo-se-guarda).
 - **`updatedBy`:** el nombre de `ADMIN_NAMES` si la persona está ahí; si no, su mail.
 - **`versions`:** con `?seccion=portada`, las de esa sección, hasta 5. Sin el parámetro, las de todas las secciones juntas, hasta 40. Una sección que no existe da 400.
 
@@ -520,7 +580,7 @@ El sitio recibe todo su contenido como un único JSON, que el Worker arma con la
 - **`id` de servicio:** es el ancla `#s-<id>`, así que no se puede repetir. Empieza con el área: `juridica-laboral`, `contable-monotributo`. Así dos áreas nunca tienen el mismo id, y cada una se valida sola, sin mirar la otra. Dentro de un área se controla que no haya dos iguales. Es un texto legible y no un UUID, porque se ve en los enlaces que se comparten. Lo arma el panel a partir del título (`src/utils/service-id.ts`): el área, un guion y el título en minúsculas, sin tildes y con guiones (`juridica-derecho-del-consumidor`), hasta 60 caracteres. Si ya existe en el área, suma `-2`, `-3`, etc. **Sigue al título:** si se edita el título, cambia el id, y con él el enlace. Los enlaces viejos que alguien haya compartido abren la página arriba de todo. Lo decidió la desarrolladora: prefirió que el enlace siempre coincida con el nombre del servicio.
 - **Título de servicio:** no se repite dentro de un área, sin distinguir mayúsculas ni tildes ("Laboral" y "laboral" son el mismo). En áreas distintas sí se puede repetir.
 - **`mensajeWhatsapp`:** puede faltar o estar vacío. En los dos casos se usa el mensaje por defecto.
-- **Profesionales:** exactamente dos, una por área.
+- **Profesionales:** una por área. No es una regla aparte: `profesionales` es `{ juridica, contable }`, así que la forma ya lo obliga. Ver [Decisiones](#decisiones).
 - **Servicios:** entre 1 y 20 por área.
 - **Campos desconocidos:** se descartan sin dar error. Así, una versión vieja sigue siendo legible si después se quita un campo.
 - **Largos:** Zod cuenta un emoji como un carácter y `.length` como dos. Los contadores del panel tienen que usar `[...texto].length` para coincidir.
@@ -538,7 +598,7 @@ Cada una de las 8 secciones del contenido tiene sus propias claves, y el panel g
 | `servicios-contables` | `areas.contable` |
 | `nosotras` | `nosotras` |
 | `profesionales` | `profesionales` |
-| `contacto-pie` | `contacto` y `pie` |
+| `contacto-footer` | `contacto` y `footer` |
 | `seo` | `seo` |
 | `privacidad` | `privacidad` |
 
@@ -592,9 +652,16 @@ Para comprobarla en local: abrir el sitio con `npm run dev` y listar las claves 
 
 **Si guardaste contenido en local antes del #17**, quedó sin `portada.imagenMovil` y con la privacidad como texto plano. Para volver al contenido de ejemplo, detener `npm run dev` y borrar la carpeta `.wrangler/state/`. Se pierde todo lo guardado en el KV y el R2 locales: después, correr `npm run media:local`. En producción todavía no hay nada guardado.
 
+**Si guardaste contenido en local antes del #23 y el #25**, hay dos cambios que no se migran:
+
+- La sección `contacto-pie` pasó a llamarse `contacto-footer`, y su campo `pie`, `footer`. Lo guardado en `content:contacto-pie:*` ya no se lee, y la sección muestra el ejemplo hasta que se vuelva a guardar.
+- `profesionales` pasó de una lista a `{ juridica, contable }`. Lo guardado como lista no valida y rompe el sitio local.
+
+Se resuelve igual que arriba: detener `npm run dev`, borrar `.wrangler/state/` y correr `npm run media:local`. Un `content:current` viejo, con `pie` o con la lista, tampoco valida, así que no se migra y cada sección muestra su parte del ejemplo.
+
 ### Texto con formato
 
-`privacidad.texto` no es un texto plano: es el JSON que produce Tiptap, el editor que va a usar el panel (#23). Lo define `shared/content/rich-text.ts` y lo muestra `RichText`.
+`privacidad.texto` no es un texto plano: es el JSON que produce Tiptap, el editor del panel (ver [Privacidad](#privacidad)). Lo define `shared/content/rich-text.ts` y lo muestra `RichText`.
 
 | Admite | No admite |
 |---|---|
@@ -606,7 +673,7 @@ Para comprobarla en local: abrir el sitio con `npm run dev` y listar las claves 
 - **Algo fuera de la lista:** no valida. No se descarta en silencio, porque se perdería parte del texto sin aviso.
 - **Atributos de más**, como el `target` que Tiptap agrega a los enlaces: se descartan.
 - **Largo:** hasta 30.000 caracteres, contando solo el texto.
-- **Para admitir algo nuevo:** sumarlo en el esquema y en `RichText`. Si falta en `RichText`, TypeScript avisa.
+- **Para admitir algo nuevo:** sumarlo en el esquema, en `RichText` y en el editor del panel (`rich-text-extensions.ts` y `RICH_TEXT_FORMATS`). Si falta en `RichText`, TypeScript avisa.
 
 El texto de `ejemplo.json` es provisorio. El definitivo lo escribe la abogada del estudio.
 
@@ -645,8 +712,8 @@ Están en `shared/media.ts`, que usan el panel y el Worker:
 |---|---|---|---|---|
 | `portada` | 1920 × 800 (2,4:1) | WebP | 1229 × 512 | `portada.imagen` |
 | `portada-movil` | 960 × 400 | WebP | (sale del mismo recorte) | `portada.imagenMovil` |
-| `profesional` | 800 × 1000 (4:5) | WebP | 533 × 667 | `profesionales[n].foto` (#25) |
-| `seo` | 1200 × 630 | JPG | 800 × 420 | `seo.imagen` (#23) |
+| `profesional` | 800 × 1000 (4:5) | WebP | 533 × 667 | `profesionales.<área>.foto` |
+| `seo` | 1200 × 630 | JPG | 800 × 420 | `seo.imagen` |
 
 - **Portada en 2,4:1:** el #27 dice "horizontal amplia" sin proporción. Es la forma de la portada en la computadora (1440 × 640), así se recorta poco. Las imágenes de ejemplo siguen en 1920 × 1120: solo se controla la medida de lo que se sube.
 - **Fotos más chicas que la medida final:** se aceptan y el navegador las agranda al dibujarlas. El mínimo es la medida final por `MIN_SOURCE_SCALE`, en `src/config.ts`: 0,64 en la portada (512 px de alto), que va bajo una capa oscura y no deja ver la falta de detalle, y 2/3 en el resto. Lo decidió la desarrolladora: 1920 px de ancho dejaba afuera casi todas las fotos de prueba.
@@ -682,12 +749,13 @@ Todos los enlaces se arman con `shared/whatsapp.ts`, nunca a mano en un componen
 
 | Dónde | Función |
 |---|---|
-| Tarjeta de servicio | `whatsappDeServicio(profesionales, area, servicio)` |
+| Tarjeta de servicio | `whatsappDeServicio(profesionales[area], servicio)` |
 | Sobre nosotras | `whatsappDeProfesional(profesional)` |
-| Menú móvil | `whatsappDeProfesional(profesionalDeArea(profesionales, area))` |
+| Menú móvil | `whatsappDeProfesional(profesionales[area])` |
 | Sugerencia del campo en el panel | `mensajePorDefecto(profesional, servicio)` |
+| "Probar enlace" en Servicios y en Profesionales del panel | `whatsappDeServicio` y `whatsappDeProfesional`, con lo que hay en el formulario |
 
-- **Área sin profesional:** lanza un error en lugar de armar un enlace roto. Con contenido validado no pasa.
+- **Una profesional por área, siempre:** `profesionales` es un objeto con una clave por área, así que no hay que buscarla ni puede faltar.
 - **Nombre de pila:** se deduce de `nombre`, porque el contenido no lo guarda aparte. Se quitan los tratamientos del principio ("Dra.", "Cdora.") y se toma la primera palabra: "María Laura Fernández" da "María".
 - **Título en minúscula:** se pasa entero, como en la maqueta, así que una sigla también cambia ("IVA" da "iva"). Si queda mal, se carga un mensaje propio en ese servicio.
 - **Mensaje propio opcional:** si fuera obligatorio, habría que mantener uno por servicio y quedarían viejos al cambiar un título o una profesional.
@@ -709,6 +777,8 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 
 `vitest.config.ts` define dos proyectos: `frontend`, que corre en jsdom, y `worker`, que corre en `workerd`, el mismo motor que usa Cloudflare.
 
+**jsdom no mide el texto:** `Range.getClientRects` no existe, y el editor de Privacidad lo necesita para llevar el cursor a la vista. `src/test/setup.ts` lo completa con un rectángulo vacío.
+
 **En Windows**, si los tests del frontend fallan con `Vitest failed to find the current suite`, la terminal está en `c:\` en minúscula. Se resuelve entrando a la carpeta con `C:\` en mayúscula.
 
 ## CI
@@ -727,12 +797,12 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 - **Las fotos de las profesionales van en 4:5**, como pide la especificación. La maqueta las muestra cuadradas. Una foto con otra proporción se recorta al centro.
 - **En escritorio, la foto de cada profesional mide hasta 360 px de ancho.** En la maqueta ocupa todo el ancho de la tarjeta, pero en 4:5 no entraba en la pantalla. En el celular sí va a todo el ancho, como pide la especificación.
 - **En escritorio, la portada ocupa el 80 % del alto de la pantalla**, con un máximo de 640 px, y crece solo si el texto no entra. La maqueta la fija en 780 px; la desarrolladora la bajó porque era demasiado alta. En el celular mide 560 px, o el alto de la pantalla si es menor.
-- **El logo es `public/logo.webp`**, hecho a partir de `apple-touch-icon.png`, que sigue en PNG porque iOS lo necesita así. Es la versión para fondos oscuros: sin fondo y con los trazos azules pasados a blanco, porque no se verían sobre el encabezado ni el pie. Mide 137 × 121 px; para mostrarlo más grande hace falta el original del logo, idealmente en SVG.
-- **Fondo azul detrás del rebote en el celular:** `html` es `night-900` y `body`, crema, con al menos el alto de la pantalla. Al tirar más allá del principio o del final, iPhone muestra el fondo de `html`: así asoma azul, como la portada y el pie, y no una franja crema. El rebote es el del sistema, no hay código que lo produzca. Si el panel (#22) necesita otro color, se cambia ahí.
-- **Los enlaces del pie y de Contacto están más separados que en la maqueta**, porque cada uno ocupa 44 px de alto para poder tocarlo bien.
+- **El logo es `public/logo.webp`**, hecho a partir de `apple-touch-icon.png`, que sigue en PNG porque iOS lo necesita así. Es la versión para fondos oscuros: sin fondo y con los trazos azules pasados a blanco, porque no se verían sobre el encabezado ni el footer. Mide 137 × 121 px; para mostrarlo más grande hace falta el original del logo, idealmente en SVG.
+- **Fondo azul detrás del rebote en el celular:** `html` es `night-900` y `body`, crema, con al menos el alto de la pantalla. Al tirar más allá del principio o del final, iPhone muestra el fondo de `html`: así asoma azul, como la portada y el footer, y no una franja crema. El rebote es el del sistema, no hay código que lo produzca. Si el panel (#22) necesita otro color, se cambia ahí.
+- **Los enlaces del footer y de Contacto están más separados que en la maqueta**, porque cada uno ocupa 44 px de alto para poder tocarlo bien.
 - **Nombre accesible de los botones de WhatsApp del menú:** "Comunicate con el área legal por WhatsApp", en lugar del ejemplo del #14 ("Escribir por WhatsApp al área legal"). WCAG 2.5.3 pide que contenga el texto visible, para que funcione el control por voz.
 - **Sin página interna de componentes:** el #12 la pedía y la desarrolladora la descartó. La referencia visual es la maqueta.
-- **Íconos propios en SVG y no una librería:** ya están dibujados en la maqueta y evitan una dependencia. El panel usa íconos únicamente donde cumplen una función: plegar la barra, error, las acciones de la tabla de servicios (editar, subir, bajar y eliminar), el "+" de Agregar y las flechas de los enlaces que llevan a otra pantalla.
+- **Íconos propios en SVG y no una librería:** ya están dibujados en la maqueta y evitan una dependencia. El panel usa íconos únicamente donde cumplen una función: plegar la barra, error, las acciones de la tabla de servicios (editar, subir, bajar y eliminar), el "+" de Agregar, las flechas de los enlaces que llevan a otra pantalla y la barra del editor de Privacidad, donde son los que se conocen de cualquier procesador de texto.
 - **`useFocusTrap` saltea lo oculto:** antes contaba como último elemento un enlace dentro de un bloque `hidden` (por ejemplo, un desplegable cerrado del menú móvil), y Tab se escapaba del menú. Se encontró con los tests del panel (#21) y se corrigió para el sitio y el panel.
 - **Comparar con la maqueta:** usar los archivos 01 a 07. En escritorio, `spa/index.html` aplica `zoom: 0.85` y se ve más chico.
 - **`@cloudflare/vite-plugin`** corre el Worker dentro del servidor de Vite: un solo proceso, un solo origen y recarga en caliente.
@@ -745,7 +815,10 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 - **Recorte propio, sin librería:** son unas pocas cuentas (`image-crop.ts`) y un canvas. Una librería de recorte sumaba una dependencia para algo chico.
 - **Esqueleto de carga compartido:** `Skeleton` y `SkeletonBlock`, en `src/components/Skeleton.tsx`, para no repetir el "Cargando…" oculto y los bloques con pulso. Lo usan las secciones y el contacto de soporte.
 - **Sin pantalla de versiones en el panel:** las clientas no la quieren, así que el #26 no se hace. Las versiones se siguen guardando. `GET /api/admin/versions`, que es anterior, queda en el Worker: sacarla es una decisión aparte.
-- **Dependencias del panel:** `react-router`, para las pantallas y para frenar la salida con cambios sin guardar; `react-hook-form` y `@hookform/resolvers`, para los formularios de cada sección, validados con los mismos esquemas Zod del Worker. Las tres van solo en el bundle del panel. La revisión de seguridad está en `docs/seguridad.md`.
+- **Dependencias del panel:** `react-router`, para las pantallas y para frenar la salida con cambios sin guardar; `react-hook-form` y `@hookform/resolvers`, para los formularios de cada sección, validados con los mismos esquemas Zod del Worker; y Tiptap (`@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit` y `@tiptap/extension-list`), para el editor de Privacidad. Van solo en el bundle del panel. La revisión de seguridad está en `docs/seguridad.md`.
+- **"Footer" y no "pie":** la sección es `contacto-footer` y el campo, `footer`, también en el panel ("Contacto y footer"). Lo decidió la desarrolladora.
+- **Profesionales por área en todo el modelo:** `profesionales` es `{ juridica, contable }` en el documento, en la sección y en `ejemplo.json`, y no una lista con `area` e `id`. Antes, "una por área" eran dos `refine` y había que buscar la profesional de cada área (`profesionalDeArea`), con un error si faltaba. Con la forma nueva, la regla no se puede romper, cada campo del formulario tiene un nombre fijo (`contable.email`) y un 400 en `data.contable.email` marca ese campo sin adaptar nada. Lo decidió la desarrolladora.
+- **Sin texto de ayuda dentro del editor vacío:** necesitaba otra dependencia (`@tiptap/extension-placeholder`), y la política de privacidad es obligatoria: nunca está vacía.
 - **Versiones que no son la última:**
 
 | Paquete | Versión | Motivo |
