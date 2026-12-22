@@ -43,6 +43,7 @@ Para que el panel salude con un nombre, poner `ADMIN_NAMES={"desarrollo@example.
 | `npm run types:worker` | Regenera `worker-configuration.d.ts`. Correrlo después de cambiar `wrangler.jsonc` |
 | `npm run media:local` | Sube las imágenes de `shared/content/media/` al R2 local |
 | `npm run format` | Formatea con Prettier (no toca los `.md`) |
+| `npm run format:check` | Verifica el formato sin cambiar nada. Lo corre la CI |
 
 ## Estructura
 
@@ -97,7 +98,7 @@ Están en `src/components/` y no aceptan `className`: lo que cambia se elige con
 
 | Componente | Uso |
 |---|---|
-| `Button` | Acciones. `sending` lo deshabilita y muestra "Enviando…" |
+| `Button` | Acciones. `sending` lo deshabilita y muestra "Enviando…", o el texto de `sendingLabel` |
 | `ButtonLink` | Un enlace con aspecto de botón |
 | `Link` | Enlaces: en texto (`text`), de navegación (`nav`), acciones de tarjeta (`action`), datos de contacto (`contact`) y pie (`footer`). Todos miden 44 px de alto, salvo `text` |
 | `Card` | Tarjeta de servicio. `actions` queda siempre abajo si la tarjeta se estira |
@@ -106,6 +107,9 @@ Están en `src/components/` y no aceptan `className`: lo que cambia se elige con
 | `Section` | Sección con ancla, título y descripción. Ya descuenta el alto del encabezado |
 | `RichText` | Muestra un [texto con formato](#texto-con-formato) del contenido |
 | `Container` | Ancho máximo de 1200 px y margen lateral |
+| `Markdown` | Muestra un texto en Markdown simple: títulos, párrafos, listas y negrita. Lo usa la Ayuda del panel. Nunca interpreta HTML |
+| `TextField` y `TextAreaField` | Campo con etiqueta visible, ayuda, contador de caracteres y error, como en `06-estados-formulario.html`. El error lleva ícono, texto y borde más grueso, no solo color, y queda asociado al campo con `aria-describedby` |
+| `Dialog` | Diálogo propio (`role="dialog"`). Mientras está abierto, el resto de la página queda con `inert`, Tab no sale del diálogo y Escape lo cierra. Al cerrarse, devuelve el foco a donde estaba |
 | `icons.tsx` | Íconos de la maqueta en SVG |
 
 `Button` y `ButtonLink` tienen cuatro variantes: `primary` y `secondary`, y para usar sobre una foto, `light` y `ghost`. El tamaño `small` mide 44 px de alto.
@@ -116,10 +120,11 @@ Están en `src/components/` y no aceptan `className`: lo que cambia se elige con
 
 | Dirección | Página |
 |---|---|
+| `/admin` y todo lo que empieza con `/admin/` | El [panel](#panel-de-administración) |
 | `/privacidad`, con o sin barra final | `src/features/privacy/PrivacyPage.tsx` |
 | Cualquier otra | Inicio |
 
-Pasar de una a otra es una carga normal del navegador. No hace falta una librería de ruteo: son dos páginas, y así funcionan solos el botón Atrás, las anclas y abrir en otra pestaña.
+En el sitio público, pasar de una página a otra es una carga normal del navegador. No hace falta una librería de ruteo: son dos páginas, y así funcionan solos el botón Atrás, las anclas y abrir en otra pestaña. El panel sí usa React Router (ver [Panel de administración](#panel-de-administración)).
 
 ### Carga del contenido
 
@@ -138,7 +143,7 @@ Las páginas se dibujan con el contenido de `GET /api/content`. Lo pide `fetchCo
 - **El mail de la pantalla de error** está en `FALLBACK_CONTACT_EMAIL`, en `src/config.ts`, y no sale de la API: si la API falla, es lo único que tiene quien quería consultar. **Es provisorio**: hay que cambiarlo por el real antes de publicar.
 - **`App` recibe la función de carga** (`loadContent`). En la página usa `fetchContent`; los tests le pasan una propia.
 
-**Para sumar una página**, como `/admin`: agregar su dirección en `navigation.ts` y su caso en `App.tsx`. El Worker no cambia, porque ya responde con `index.html`.
+**Para sumar una página al sitio público:** agregar su dirección en `navigation.ts` y su caso en `src/app/PublicSite.tsx`. El Worker no cambia, porque ya responde con `index.html`.
 
 ## Encabezado y navegación
 
@@ -173,6 +178,115 @@ El enlace de cada tarjeta baja a Contacto, elige el área y empieza el mensaje c
 El formulario tiene solo el área y el mensaje, sin botón de envío. Lo completa el #30. La columna lateral ya está, porque el #16 pide que los datos de contacto cambien también ahí.
 
 La política de privacidad se abre en una pestaña nueva, para no perder lo escrito. El #30 pasa ese enlace a la casilla de consentimiento.
+
+## Panel de administración
+
+Está en `src/features/admin/` y se abre en `/admin`. Cloudflare Access pide el login antes de que llegue el HTML; en local, ver [Secretos locales](#secretos-locales).
+
+### Pantallas
+
+| Dirección | Pantalla |
+|---|---|
+| `/admin` | Inicio: "Hola, \<nombre\>" y la lista de secciones con su última modificación |
+| `/admin/<sección>` | Una por sección, con el nombre de `SECCIONES`: `/admin/portada`, `/admin/servicios-juridicos`… |
+| `/admin/servicios-juridicos/<id>` y `/admin/servicios-contables/<id>` | Alta o edición de un servicio. Ver [Servicios](#servicios) |
+| `/admin/versiones` | Últimas versiones |
+| `/admin/ayuda` | La guía de `docs/producto.md` y el contacto de soporte |
+| Cualquier otra dentro de `/admin` | "Página no encontrada" |
+
+Servicios jurídicos y Servicios contables ya se editan (#24). Las secciones que todavía no tienen su pantalla (#23, #25 y #26) muestran que no se pueden editar. `sectionPage`, en `admin-routes.tsx`, elige la pantalla de cada sección. Las direcciones y los nombres están en `ADMIN_SECTIONS`, en `src/config.ts`.
+
+### Estructura
+
+- **`AdminLayout`:** barra lateral, encabezado y el contenido de cada pantalla. Pide `/api/admin/me` y `/api/admin/resumen` una sola vez y los pasa a las pantallas con el contexto de React Router (`useAdminContext`).
+- **Barra lateral:** solo texto, sin íconos. El #21 pedía "ícono + texto"; la desarrolladora prefirió menos íconos. La sección actual se marca con fondo blanco y letra más gruesa, no solo con color.
+- **Plegar la barra:** el botón del encabezado la oculta del todo y la vuelve a mostrar. La preferencia se guarda en `localStorage` (`panel:barra-plegada`). Si el navegador no deja guardar, funciona igual hasta recargar.
+- **Celular** (menos de 981 px): la barra se reemplaza por el botón **Menú**. Mientras está abierto, el contenido queda con `inert`, Tab no sale del menú y Escape lo cierra y devuelve el foco al botón. Elegir una sección lo cierra.
+- **Al cambiar de pantalla**, el foco pasa al título (`h1`) y la pestaña del navegador toma su nombre, para que los lectores de pantalla anuncien el cambio. Una pantalla puede elegir otro destino marcándolo con `data-page-focus`. Si la navegación lleva el estado `KEEP_FOCUS` (de `navigation.ts`), el foco no se mueve.
+- **La barra lateral** marca la sección también en sus páginas internas, como `/admin/servicios-juridicos/<id>`.
+- **Ayuda:** importa `docs/producto.md` al compilar (`?raw`), así que la guía y la documentación son el mismo archivo. Al final muestra el contacto de `SUPPORT_CONTACT`, que pide a `GET /api/admin/soporte`.
+
+### Por qué React Router solo en el panel
+
+El panel necesita frenar la navegación cuando hay cambios sin guardar, incluido el botón Atrás del navegador (#22). `useBlocker` de React Router lo resuelve, y solo funciona con su "router de datos" (`createBrowserRouter`). Lo decidió la desarrolladora.
+
+El sitio público sigue sin router: tiene dos páginas y funciona con cargas normales. `App.tsx` elige entre las dos aplicaciones por la dirección, y el panel se carga aparte (`React.lazy`): quien visita el sitio no descarga React Router. Pasar el sitio público a React Router sería un issue aparte.
+
+En los tests se usa `createMemoryRouter` con las mismas rutas (`admin-routes.tsx`).
+
+### Pedidos a la API
+
+- **`src/lib/api.ts`** manda y recibe JSON, y convierte cada error en un `ApiError` con su tipo: `validation` (400, con `fields`), `session` (401), `forbidden` (403), `not-found` (404), `conflict` (409), `too-large` (413), `network` o `server`. **El mensaje es siempre el del Worker.** El panel tiene textos propios solo para cuando el Worker no llega a responder: sin conexión, sesión vencida y una respuesta sin cuerpo legible.
+- **`src/lib/admin-api.ts`** tiene una función por endpoint del panel y valida con Zod la forma de cada respuesta.
+- **`useResource`**, de `src/features/admin/`, guarda el estado de un pedido: cargando (esqueleto), error (mensaje y "Reintentar") o listo. `reload()` vuelve a pedir mostrando el esqueleto; `refresh()` lo hace sin esqueleto, para que el resumen del inicio no parpadee.
+
+**Sesión vencida.** Cuando vence la sesión, Access no deja pasar el pedido al Worker: responde con una redirección a su login. Con `redirect: 'manual'`, el navegador no la sigue y el cliente la reconoce como sesión vencida; si la siguiera, el pedido fallaría como un error de red. El aviso ofrece **Volver a entrar en otra pestaña**: así, lo que se estaba editando no se pierde, y al volver se puede guardar con la sesión nueva.
+
+### Guardado por sección
+
+Cada sección se edita con `SectionEditor`, de `src/features/admin/sections/`. La pantalla de cada sección le pasa la sección, su esquema y sus campos:
+
+```tsx
+<SectionEditor seccion="seo" schema={seccionSchemas.seo} title="SEO">
+  <SeoFields />
+</SectionEditor>
+```
+
+- **Carga:** al entrar, pide `GET /api/admin/content/:seccion`, que devuelve `data` y `hash`. Mientras tanto muestra un esqueleto; si falla, el mensaje y "Reintentar".
+- **Formulario:** react-hook-form, validado con el esquema Zod de esa sección, el mismo que usa el Worker. Los campos lo leen con `useFormContext`. El formulario se valida al guardar, y después de un error, a medida que se corrige.
+- **Guardar** (`useSectionSave`): manda `PUT /api/admin/content/:seccion` con `{ hash, data }`, solo de esa sección. Si sale bien, guarda el `hash` nuevo para el próximo guardado, toma lo guardado como punto de partida y actualiza el resumen del inicio.
+- **Botones al final del formulario:** **Cancelar** y **Guardar**, sin una franja fija. Al lado se ve "Guardando…", "Listo, ya está publicado…" o el error, solo cuando hay algo que decir. Que haya cambios sin guardar ya lo indica el punto de la barra lateral. Lo decidió la desarrolladora.
+  - **Guardar** se deshabilita sin cambios y mientras guarda, y en ese momento dice "Guardando…". No pide confirmación: es lo que más se hace, y si se pidiera siempre, se terminaría aceptando sin leer. Lo decidió la desarrolladora.
+  - **Cancelar** está siempre disponible. Vuelve el formulario a lo último publicado (`form.reset()`) y borra el aviso del último guardado. Si la sección tiene `scope` y se está en una página interna, vuelve a la ruta base; si no, el foco va al `h1`. No pide confirmación.
+  - Un botón deshabilitado muestra el cursor de bloqueo (`not-allowed`). El de espera (`progress`) queda solo para el que está enviando (`aria-busy`), porque en un botón deshabilitado daba la impresión de que la página se había colgado.
+- **Errores:** el mensaje es el del Worker.
+  - **400:** cada `fields[].path` con el prefijo `data.` marca su campo. Los que no son un campo (por ejemplo, `hash`) se listan debajo del mensaje. El foco va al primer campo marcado.
+  - **409:** el Worker pide recargar la sección. El botón **Recargar sección** vuelve a pedirla y reemplaza lo que había en el formulario.
+  - **Sesión vencida:** ofrece **Volver a entrar** en otra pestaña, sin perder lo escrito.
+  - **Resultado de guardar:** el foco va al mensaje, para que el lector de pantalla lo lea. El botón queda deshabilitado y, si no, el foco se perdería.
+- **Punto en la barra lateral:** la sección avisa al layout si tiene cambios (`markDirty`). Mientras los tenga, el navegador también avisa antes de cerrar o recargar la pestaña (`beforeunload`).
+- **Salir con cambios:** `useBlocker` frena cualquier navegación dentro del panel (la barra lateral, el inicio, Ayuda o Atrás) y abre el diálogo con **Seguir editando** (el foco empieza ahí), **Descartar** y **Guardar**. Si guardar falla, el diálogo se cierra, la sección no cambia y el foco va al error.
+  - **`scope`** (opcional): la ruta base de una sección con páginas internas. Ir a esa ruta o a una que empiece con `scope/` no se frena, porque el formulario está en la ruta padre y sigue montado: no se pierde nada. Sin `scope`, se frena cualquier cambio de dirección, como antes.
+- **Resultado del guardado para las páginas internas:** `SectionForm` publica el `SaveStatus` en un contexto (`useSaveStatus()`, en `useSectionSave.ts`). Cada intento crea un objeto nuevo, así que una página puede reaccionar a cada resultado. Se eligió en lugar de un callback `onSaved` porque ese callback lo definiría la ruta padre, que no sabe qué servicio está abierto.
+- **Preparar los datos** (`prepare`, opcional): transforma lo que llega del Worker antes de cargarlo en el formulario. Servicios lo usa para completar con `''` los mensajes de WhatsApp que no existen. Si no, escribir algo y borrarlo dejaría `''` donde antes no había nada, y el panel lo tomaría como un cambio.
+
+### Servicios
+
+Están en `src/features/admin/services/`. Las mismas pantallas sirven para `/admin/servicios-juridicos` y `/admin/servicios-contables`; solo cambia el área, y en contables suma la nota sobre el abono. Cada área se guarda por separado, con su propio hash.
+
+| Archivo | Ruta | Qué hace |
+|---|---|---|
+| `ServicesPage` | `/admin/servicios-<área>` (padre) | Carga el área con `SectionEditor` (con `scope` en la ruta base) y las profesionales, y muestra la lista o un servicio con `<Outlet>` |
+| `ServiceList` | Índice | Título y descripción del área, nota de abono, tabla de servicios, **Agregar +** y el diálogo de eliminar |
+| `ServiceForm` | `:servicioId` | Alta o edición de un servicio |
+| `service-form.ts` | | Límites, contadores, `emptyService` y el contexto que `ServicesPage` les pasa a las dos (`useServicesContext`) |
+
+**Un solo formulario para las dos páginas.** La lista y la página de un servicio son rutas hijas de `ServicesPage`, que tiene el formulario. Ir y volver entre ellas no pierde nada ni abre el diálogo de salir con cambios (ver `scope` en [Guardado por sección](#guardado-por-sección)). Guardar o Cancelar en cualquiera de las dos afecta a toda el área.
+
+**Lista:**
+
+- **Tabla:** `<table>` con `<caption>` oculto, `<th scope="col">` (Servicio, Enlace, Acciones) y `<th scope="row">` con el nombre. El enlace es `/#s-<id>`, con el id actual del formulario.
+- **Celular (menos de 640 px):** las filas se apilan (nombre, enlace y botones), con `display: block`. Los encabezados de columna quedan solo para lectores de pantalla. Como Safari pierde la semántica de tabla cuando cambia el `display`, se repiten los roles (`table`, `rowgroup`, `row`…). Por eso `ServiceList.tsx` desactiva dos reglas de jsx-a11y que los marcan como redundantes.
+- **Acciones:** solo ícono, con `IconButton` e `IconTooltip` de `src/components/IconButton.tsx`. Miden 44 × 44 px. El nombre accesible suma el servicio ("Eliminar Laboral"), oculto a la vista, para que un lector de pantalla no lea diez "Eliminar" iguales. **Editar** es un enlace, porque navega; Subir, Bajar y Eliminar son botones.
+- **Tooltip:** muestra la acción ("Editar", "Subir"…) solo al pasar el mouse, y Escape lo cierra. No aparece con el foco: lo decidió la desarrolladora, porque al quedar a la vista después de un clic parecía trabado. Con teclado, la acción la dice el nombre accesible. Es `aria-hidden` para no leerse dos veces.
+- **Agregar +:** arriba a la derecha de la tabla, con aspecto de enlace. Suma un servicio vacío al final y abre su página. Se deshabilita al llegar a 20 (`MAX_SERVICIOS_POR_AREA`), con la explicación debajo de la tabla.
+- **Eliminar:** pide confirmación en un diálogo. Después, el foco pasa al botón Eliminar de la fila que ocupó su lugar, o a su Editar si quedó un solo servicio. Si queda uno solo, no se puede eliminar.
+- **Subir y Bajar:** botones en lugar de arrastrar, para poder usarlos con teclado. El foco acompaña al servicio movido; si el botón quedó deshabilitado porque el servicio llegó a un extremo, pasa al otro.
+- **Anuncios:** eliminar y mover se anuncian en una región `role="status"` oculta: "«Laboral» quedó en la posición 2 de 4."
+- **Errores:** la fila de un servicio con errores muestra el ícono y "Tiene datos que corregir", no solo color. Si se guarda desde la lista con errores, el foco va al primer campo del área con error o, si no hay, al Editar del primer servicio con errores.
+- **Foco al volver:** el enlace "Volver a la lista de servicios" lleva la posición del servicio en el estado de la navegación, y el foco va a su Editar. Con Atrás del navegador, va al `h1`.
+
+**Página de un servicio:**
+
+- **Dirección:** usa el id del servicio. Al entrar, se busca ese id en los valores actuales del formulario, una sola vez, y después se trabaja con esa posición. `ServiceForm` monta la página con `key={servicioId}`, así que pasar de un servicio a otro vuelve a buscar.
+- **No encontramos ese servicio:** si el id no existe. Pasa con un enlace viejo, un servicio renombrado sin guardar o uno nuevo, si se recarga la página antes de guardar.
+- **La dirección no cambia mientras se edita**, aunque el id siga al título. Después de un guardado exitoso (`useSaveStatus`), si el id cambió, se reemplaza la dirección con `navigate(..., { replace: true, state: KEEP_FOCUS })`: no suma una entrada al historial, no abre el diálogo porque queda dentro del `scope`, y el foco sigue en "Listo, ya está publicado…". Así, la dirección siempre corresponde a lo guardado.
+- **Foco al entrar:** al título "Editar «Laboral»" (`data-page-focus`).
+- **Errores en otro lado:** si al guardar hay errores en otros servicios o en los campos del área, un aviso `role="alert"` los nombra con un enlace para ir a corregirlos ("Corregir «Siniestros»"). El foco va al primer campo con error de este servicio o, si no tiene, al aviso.
+- **Contadores:** los máximos salen del esquema Zod (`maxLength`), no están escritos a mano. Cuentan con `.length`, igual que Zod: un emoji ocupa 2. Si contaran distinto, el contador podría decir que entra y el guardado rechazarlo.
+- **Id y enlace:** al cambiar el título se vuelve a armar el id, con `serviceId` (ver [Reglas que no se ven en los tipos](#reglas-que-no-se-ven-en-los-tipos)). El enlace resultante, `/#s-<id>`, va en la ayuda del campo Título, en la misma línea que el contador, y el lector de pantalla lo lee al entrar al campo. Un error del id se muestra como error del título.
+- **Mensaje de WhatsApp:** el mensaje por defecto se muestra como sugerencia dentro del campo y también en la ayuda, porque la sugerencia desaparece al escribir y tiene poco contraste. **Probar enlace** usa `whatsappDeServicio`, la misma función del sitio, con lo que hay en el formulario aunque no esté guardado. El mensaje por defecto necesita el nombre de la profesional, así que `ServicesPage` también lee `profesionales`. Si esa lectura falla, se puede editar igual, pero no se muestra el mensaje por defecto ni se puede probar el enlace.
+- **Enlaces:** sin subrayado (`LINK_STYLES.plain`). Los que llevan a otra pantalla tienen una flecha hacia donde van: "Volver a la lista de servicios" hacia la izquierda, "Corregir «…»" hacia la derecha.
 
 ## Worker
 
@@ -232,7 +346,9 @@ Las rutas del panel van en `worker/routes/admin.ts`, que ya exige la sesión de 
 |---|---|---|---|
 | `GET /api/content` | Cualquiera | El documento completo, armado con las 8 secciones | 30 segundos |
 | `GET /api/admin/me` | Panel | `{ email, nombre }`. `nombre` sale de `ADMIN_NAMES`, o es `null` | Nunca |
+| `GET /api/admin/soporte` | Panel | `{ soporte: { whatsapp, email } }`, de `SUPPORT_CONTACT`, o `{ soporte: null }` si no valida | Nunca |
 | `GET /api/admin/content` | Panel | `{ secciones: [{ seccion, data, hash }] }`, las 8 en orden | Nunca |
+| `GET /api/admin/content/:seccion` | Panel | `{ seccion, data, hash }` de esa sección. Una sección que no existe da 404 | Nunca |
 | `GET /api/admin/resumen` | Panel | `{ secciones: [{ seccion, updatedAt, updatedBy }] }`. Los dos datos son `null` si la sección nunca se guardó | Nunca |
 | `PUT /api/admin/content/:seccion` | Panel | `{ hash }` de lo guardado | Nunca |
 | `GET /api/admin/versions` | Panel | `{ versions: [{ versionId, seccion, updatedAt, updatedBy }] }`, de más nueva a más vieja | Nunca |
@@ -351,7 +467,7 @@ Wrangler no hereda variables, secretos, KV ni R2 entre entornos: lo que se agreg
 | `ENVIRONMENT` | Variable | `local` o `production` |
 | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` | Variable | Verificar el JWT de Cloudflare Access |
 | `ALLOWED_ORIGIN` | Variable | Origen aceptado por la API del panel |
-| `SUPPORT_CONTACT` | Variable | WhatsApp y mail de la desarrolladora para la Ayuda del panel, en JSON: `{"whatsapp":"549…","email":"…"}`. Por ahora tiene valores de ejemplo |
+| `SUPPORT_CONTACT` | Variable | WhatsApp y mail de la desarrolladora para la Ayuda del panel, en JSON: `{"whatsapp":"549…","email":"…"}`. Lo entrega `GET /api/admin/soporte`. Por ahora tiene valores de ejemplo |
 | `TURNSTILE_SECRET_KEY` | Secreto | Antispam del formulario |
 | `EMAIL_API_KEY` | Secreto | Envío de las consultas |
 | `ADMIN_NAMES` | Secreto | Nombre de cada usuaria del panel por mail, en JSON: `{"mail":"Nombre"}`. Es secreto para que los Gmail personales no queden en el repositorio |
@@ -368,7 +484,7 @@ El sitio recibe todo su contenido como un único JSON, que el Worker arma con la
 ### Reglas que no se ven en los tipos
 
 - **Textos:** se guardan sin espacios en los extremos. Uno con solo espacios cuenta como vacío.
-- **`id` de servicio:** es el ancla `#s-<id>`, así que no se puede repetir. Empieza con el área: `juridica-laboral`, `contable-monotributo`. Así dos áreas nunca tienen el mismo id, y cada una se valida sola, sin mirar la otra. Dentro de un área se controla que no haya dos iguales. Es un texto legible y no un UUID, porque se ve en los enlaces que se comparten. Lo va a generar el panel a partir del título, y no cambia aunque después se edite el título.
+- **`id` de servicio:** es el ancla `#s-<id>`, así que no se puede repetir. Empieza con el área: `juridica-laboral`, `contable-monotributo`. Así dos áreas nunca tienen el mismo id, y cada una se valida sola, sin mirar la otra. Dentro de un área se controla que no haya dos iguales. Es un texto legible y no un UUID, porque se ve en los enlaces que se comparten. Lo arma el panel a partir del título (`src/utils/service-id.ts`): el área, un guion y el título en minúsculas, sin tildes y con guiones (`juridica-derecho-del-consumidor`), hasta 60 caracteres. Si ya existe en el área, suma `-2`, `-3`, etc. **Sigue al título:** si se edita el título, cambia el id, y con él el enlace. Los enlaces viejos que alguien haya compartido abren la página arriba de todo. Lo decidió la desarrolladora: prefirió que el enlace siempre coincida con el nombre del servicio.
 - **Título de servicio:** no se repite dentro de un área, sin distinguir mayúsculas ni tildes ("Laboral" y "laboral" son el mismo). En áreas distintas sí se puede repetir.
 - **`mensajeWhatsapp`:** puede faltar o estar vacío. En los dos casos se usa el mensaje por defecto.
 - **Profesionales:** exactamente dos, una por área.
@@ -423,7 +539,7 @@ Una sección que todavía no se guardó se sirve con su parte de `ejemplo.json`.
 
 **Lecturas:** `GET /api/content` lee las 8 claves en paralelo y arma el documento. El HTML de `/` y `/privacidad` lee solo `content:seo:current`.
 
-**Demora:** KV tiene consistencia eventual. Un cambio puede tardar alrededor de un minuto en verse en todas las ubicaciones de Cloudflare, más los 30 segundos de caché del navegador.
+**Demora:** KV tiene consistencia eventual. Un cambio puede tardar alrededor de un minuto en verse en todas las ubicaciones de Cloudflare, más los 30 segundos de caché del navegador. Por eso, al guardar, el panel dice "Listo, ya está publicado. Suele verse en segundos, en algunos casos puede tardar hasta un minuto." Se evaluó pasar a D1 para que se viera al instante, y la desarrolladora decidió seguir con KV: el sitio se lee mucho más de lo que se edita, y KV está pensado para ese uso.
 
 **Caso límite: dos guardados de la misma sección dentro del mismo minuto.** Por esa misma demora, si dos personas guardan **la misma** sección con menos de un minuto de diferencia, las dos pueden ver el hash anterior, y queda publicado el último guardado sin que el primero reciba el 409. Se acepta porque son dos editoras que guardan pocas veces, y porque las dos versiones quedan en el historial. Con secciones distintas esto no pasa. Un control estricto necesitaría otro servicio, que la especificación no incluye.
 
@@ -525,7 +641,7 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 
 ## CI
 
-`.github/workflows/ci.yml` corre en cada PR hacia `dev` o `main` y después de cada merge a esas ramas. Ejecuta `npm ci`, `lint`, `typecheck`, `test` y `build`, en ese orden, y se detiene en el primero que falla.
+`.github/workflows/ci.yml` corre en cada PR hacia `dev` o `main` y después de cada merge a esas ramas. Ejecuta `npm ci`, `format:check`, `lint`, `typecheck`, `test` y `build`, en ese orden, y se detiene en el primero que falla. `format:check` solo revisa el formato y no cambia nada; si falla, se corrige en local con `npm run format`.
 
 - **Versión de Node:** la define `.nvmrc`. Al cambiarla, verificar que traiga npm 11.10 o posterior, porque una versión anterior ignora `min-release-age`.
 - **Nombre del check:** las reglas de `dev` y `main` lo exigen como `Lint, tipos, tests y build`. Si se cambia el `name` del job, hay que actualizarlo también en las reglas; si no, los PR quedan esperando un check que nunca llega.
@@ -544,7 +660,8 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 - **Los enlaces del pie y de Contacto están más separados que en la maqueta**, porque cada uno ocupa 44 px de alto para poder tocarlo bien.
 - **Nombre accesible de los botones de WhatsApp del menú:** "Comunicate con el área legal por WhatsApp", en lugar del ejemplo del #14 ("Escribir por WhatsApp al área legal"). WCAG 2.5.3 pide que contenga el texto visible, para que funcione el control por voz.
 - **Sin página interna de componentes:** el #12 la pedía y la desarrolladora la descartó. La referencia visual es la maqueta.
-- **Íconos propios en SVG y no una librería:** son siete, ya están dibujados en la maqueta y evitan una dependencia. Conviene revisarlo si el panel necesita muchos más.
+- **Íconos propios en SVG y no una librería:** ya están dibujados en la maqueta y evitan una dependencia. El panel usa íconos únicamente donde cumplen una función: plegar la barra, error, las acciones de la tabla de servicios (editar, subir, bajar y eliminar), el "+" de Agregar y las flechas de los enlaces que llevan a otra pantalla.
+- **`useFocusTrap` saltea lo oculto:** antes contaba como último elemento un enlace dentro de un bloque `hidden` (por ejemplo, un desplegable cerrado del menú móvil), y Tab se escapaba del menú. Se encontró con los tests del panel (#21) y se corrigió para el sitio y el panel.
 - **Comparar con la maqueta:** usar los archivos 01 a 07. En escritorio, `spa/index.html` aplica `zoom: 0.85` y se ve más chico.
 - **`@cloudflare/vite-plugin`** corre el Worker dentro del servidor de Vite: un solo proceso, un solo origen y recarga en caliente.
 - **`@cloudflare/vitest-plugin`** es el nombre nuevo de `@cloudflare/vitest-pool-workers`, que quedó obsoleto.
@@ -552,6 +669,7 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 - **Secciones: lo compartido en `shared/` y el armado en `worker/`.** El #60 pedía todo en `shared/`. Se siguió la convención del proyecto, que en `shared/` pone solo lo que usan el sitio o el panel y también el Worker: la lista y los esquemas de cada sección. `toSections` y `toContent` las usa solo el Worker, así que quedaron en `worker/models/content-sections.ts`.
 - **Ids de servicio con el prefijo del área**, en lugar de controlar al guardar que no se repitan entre áreas. Ese control obligaba a leer la otra sección, y la especificación pide que cada sección se valide sola. Con el prefijo, un id repetido entre áreas es imposible.
 - **5 versiones por sección,** y no 20 como decía el #60. Lo decidió la desarrolladora: 20 era excesivo.
+- **Dependencias del panel:** `react-router`, para las pantallas y para frenar la salida con cambios sin guardar; `react-hook-form` y `@hookform/resolvers`, para los formularios de cada sección, validados con los mismos esquemas Zod del Worker. Las tres van solo en el bundle del panel. La revisión de seguridad está en `docs/seguridad.md`.
 - **Versiones que no son la última:**
 
 | Paquete | Versión | Motivo |

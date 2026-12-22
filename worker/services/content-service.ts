@@ -40,6 +40,11 @@ export function createContentService(repository: ContentRepository, nameFor: Nam
       }));
     },
 
+    async getAdminSection(seccion: Seccion) {
+      const { data, hash } = await repository.getSection(seccion);
+      return { seccion, data, hash };
+    },
+
     async saveSection(seccion: Seccion, data: unknown, expectedHash: string, updatedBy: string) {
       return repository.saveSection(
         seccion,

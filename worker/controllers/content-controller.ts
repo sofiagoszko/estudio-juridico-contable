@@ -1,4 +1,5 @@
 import type { Context } from 'hono';
+import type { Seccion } from '@shared/content/sections';
 import type { AdminEnv, AppEnv } from '../app-env';
 import type { SaveSectionInput } from '../middlewares/validate-section';
 import type { VersionsQuery } from '../models/versions-query';
@@ -20,6 +21,12 @@ export async function getPublicContent(c: Context<AppEnv>) {
 
 export async function getAdminContent(c: Context<AdminEnv>) {
   return c.json({ secciones: await adminService(c).getAdminSections() });
+}
+
+export async function getAdminSection(
+  c: Context<AdminEnv, string, { out: { param: { seccion: Seccion } } }>,
+) {
+  return c.json(await adminService(c).getAdminSection(c.req.valid('param').seccion));
 }
 
 export async function getSummary(c: Context<AdminEnv>) {

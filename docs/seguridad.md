@@ -53,6 +53,17 @@ Son las tipografías del sitio: archivos de fuentes y CSS, sin dependencias ni s
 - no figuren en GitHub Advisories;
 - solo se diferencien de la versión anterior en `package.json`: el número de versión y un hash de publicación. Se comparó porque ese mismo día se informó otra ola de ataques a npm.
 
+### Panel: react-router, react-hook-form y @hookform/resolvers
+
+Las pide el panel (#21 y #22). Se cargan solo en `/admin`: el sitio público no las descarga. Antes de sumarlas (21/12/2026) se revisó que:
+
+- las versiones elegidas tengan más de 7 días de publicadas: `react-router` 8.5.4 (9/12), `react-hook-form` 7.93.0 (5/12) y `@hookform/resolvers` 7.0.17 (14/12);
+- **`react-hook-form` no sea la 7.73.0**, que se publicó con código malicioso en abril de 2026 ([MAL-2026-2853](https://osv.dev/vulnerability/MAL-2026-2853)). La 7.93.0 no figura en ningún aviso;
+- los avisos de `react-router` de 2026 sean del modo con servidor o estén corregidos en la 8.5.4. El panel usa el modo de datos en el navegador, sin servidor;
+- `npm audit --package-lock-only` dé 0 vulnerabilidades, que ningún paquete nuevo tenga script de instalación ni venga de fuera de `registry.npmjs.org`, y que `npm audit signatures` verifique todas las firmas.
+
+Suman tres dependencias indirectas: `@standard-schema/utils`, `@remix-run/route-pattern` y `cookie-es`. El lockfile también muestra `ajv` en otro lugar: `@hookform/resolvers` declara `ajv` 8 como opcional, y npm deja la 6 de ESLint dentro de su carpeta. Es la misma versión, solo cambia de lugar.
+
 ### Scripts de instalación bloqueados
 
 `esbuild`, `workerd` y `fsevents` traen un script de instalación. `ignore-scripts` no lo ejecuta y todo funciona igual. Si aparece otro paquete con script, hay que revisarlo antes de instalar.
@@ -138,6 +149,12 @@ Asocia el mail de cada usuaria con su nombre, para el saludo del panel y para mo
 - **Es secreto** y no una variable, para que los Gmail personales no queden en el repositorio.
 - **Mal formado** (JSON roto, una lista o un nombre vacío): todos los nombres son `null` y el panel muestra el mail. No da 500. Se registra una línea con el id de la petición, la ruta y `invalid_admin_names`, nunca el contenido del secreto.
 - **Los mails se comparan sin distinguir mayúsculas**, porque Access puede informar el mismo mail escrito distinto.
+
+### `SUPPORT_CONTACT`
+
+El WhatsApp y el mail de la desarrolladora, para la Ayuda del panel. Los entrega `GET /api/admin/soporte`, que exige la sesión de Access como el resto de `/api/admin/*`: nadie de afuera los ve.
+
+- **Mal formado** (JSON roto, un WhatsApp que no empieza con 549 o un mail inválido): responde `{ "soporte": null }` y la Ayuda dice que no hay contacto cargado, en lugar de mostrar un botón roto. Se registra `invalid_support_contact`, sin el contenido.
 
 ## Cabeceras de seguridad
 
@@ -228,7 +245,7 @@ Decisiones ante ambigüedades del #19:
 ## Pendientes antes de producción
 
 - **Mail de la pantalla de error:** `FALLBACK_CONTACT_EMAIL`, en `src/config.ts`, es `contacto@example.com`. Cambiarlo por el mail real del estudio. Se muestra cuando la API no responde, y no puede salir de la API.
-- **Contacto de soporte:** `SUPPORT_CONTACT`, en `wrangler.jsonc`, tiene un WhatsApp y un mail de ejemplo. Cargar los reales de la desarrolladora en los dos entornos cuando se haga la pantalla de Ayuda del panel.
+- **Contacto de soporte:** `SUPPORT_CONTACT`, en `wrangler.jsonc`, tiene un WhatsApp y un mail de ejemplo. La pantalla de Ayuda ya los muestra (#21): cargar los reales de la desarrolladora en los dos entornos.
 - **`ADMIN_NAMES` en producción:** cargarlo con `wrangler secret put ADMIN_NAMES`, con el Gmail y el nombre de cada profesional. Sin él, Wrangler rechaza el despliegue.
 
 ## WhatsApp y spam

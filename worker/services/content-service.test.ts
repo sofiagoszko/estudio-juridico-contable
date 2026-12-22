@@ -21,7 +21,12 @@ test('sin datos guardados publica el ejemplo', async () => {
 });
 
 test('arma el documento completo con lo guardado en cada sección, y valida', async () => {
-  await service.saveSection('portada', portadaTitled('Estudio nuevo'), await hashOf('portada'), LAURA);
+  await service.saveSection(
+    'portada',
+    portadaTitled('Estudio nuevo'),
+    await hashOf('portada'),
+    LAURA,
+  );
   await service.saveSection('seo', { ...example.seo, titulo: 'Otro' }, await hashOf('seo'), LAURA);
 
   const published = await service.getPublished();
@@ -57,13 +62,20 @@ test('guarda lo validado: sin espacios en los extremos', async () => {
 
 test('las versiones y el resumen muestran el nombre si se conoce, y si no el mail', async () => {
   await service.saveSection('portada', portadaTitled('Uno'), await hashOf('portada'), LAURA);
-  await service.saveSection('seo', { ...example.seo, titulo: 'Otro' }, await hashOf('seo'), 'otra@example.com');
+  await service.saveSection(
+    'seo',
+    { ...example.seo, titulo: 'Otro' },
+    await hashOf('seo'),
+    'otra@example.com',
+  );
 
   expect((await service.listVersions('portada'))[0]).toMatchObject({ updatedBy: 'Laura' });
   expect((await service.listVersions('seo'))[0]).toMatchObject({ updatedBy: 'otra@example.com' });
 
   const summary = await service.getSummary();
-  expect(summary.find(({ seccion }) => seccion === 'portada')).toMatchObject({ updatedBy: 'Laura' });
+  expect(summary.find(({ seccion }) => seccion === 'portada')).toMatchObject({
+    updatedBy: 'Laura',
+  });
   expect(summary.find(({ seccion }) => seccion === 'nosotras')).toEqual({
     seccion: 'nosotras',
     updatedAt: null,

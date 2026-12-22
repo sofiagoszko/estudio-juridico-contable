@@ -3,6 +3,8 @@ import { textoConFormato } from './rich-text';
 
 const AREAS = ['juridica', 'contable'] as const;
 
+export const MAX_SERVICIOS_POR_AREA = 20;
+
 const SECCION = { error: 'Falta completar esta sección.' };
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -57,7 +59,10 @@ const areaDe = (area: Area) =>
       servicios: z
         .array(servicioDe(area), SECCION)
         .min(1, 'Cargá al menos un servicio en esta área.')
-        .max(20, 'Quitá algún servicio: cada área admite hasta 20.')
+        .max(
+          MAX_SERVICIOS_POR_AREA,
+          `Quitá algún servicio: cada área admite hasta ${MAX_SERVICIOS_POR_AREA}.`,
+        )
         .superRefine((servicios, ctx) => {
           servicios.forEach(({ id, titulo }, indice) => {
             const anteriores = servicios.slice(0, indice);
@@ -114,70 +119,66 @@ const profesionalSchema = z.object(
   SECCION,
 );
 
-export const contentSchema = z
-  .object(
-    {
-      portada: z.object(
-        {
-          rotulo: texto('el rótulo de la portada', 60),
-          titulo: texto('el título de la portada', 80),
-          bajada: texto('la bajada de la portada', 300),
-          imagen,
-          imagenMovil: imagen,
-        },
-        SECCION,
+export const contentSchema = z.object(
+  {
+    portada: z.object(
+      {
+        rotulo: texto('el rótulo de la portada', 60),
+        titulo: texto('el título de la portada', 80),
+        bajada: texto('la bajada de la portada', 300),
+        imagen,
+        imagenMovil: imagen,
+      },
+      SECCION,
+    ),
+    areas: z.object(
+      {
+        juridica: areaDe('juridica'),
+        contable: areaDe('contable').extend({
+          notaAbono: texto('la nota sobre el abono', 300),
+        }),
+      },
+      SECCION,
+    ),
+    nosotras: z.object(
+      {
+        rotulo: texto('el rótulo de la sección', 60),
+        titulo: texto('el título de la sección', 80),
+        texto: texto('el texto de la sección', 1000),
+      },
+      SECCION,
+    ),
+    profesionales: z
+      .array(profesionalSchema, SECCION)
+      .length(2, 'Tiene que haber exactamente dos profesionales.')
+      .refine(
+        (profesionales) => sinRepetidos(profesionales.map(({ area }) => area)),
+        'Tiene que haber una profesional por área: una jurídica y una contable.',
+      )
+      .refine(
+        (profesionales) => sinRepetidos(profesionales.map(({ id }) => id)),
+        'Las dos profesionales tienen el mismo identificador.',
       ),
-      areas: z.object(
-        {
-          juridica: areaDe('juridica'),
-          contable: areaDe('contable').extend({
-            notaAbono: texto('la nota sobre el abono', 300),
-          }),
-        },
-        SECCION,
-      ),
-      nosotras: z.object(
-        {
-          rotulo: texto('el rótulo de la sección', 60),
-          titulo: texto('el título de la sección', 80),
-          texto: texto('el texto de la sección', 1000),
-        },
-        SECCION,
-      ),
-      profesionales: z
-        .array(profesionalSchema, SECCION)
-        .length(2, 'Tiene que haber exactamente dos profesionales.')
-        .refine(
-          (profesionales) => sinRepetidos(profesionales.map(({ area }) => area)),
-          'Tiene que haber una profesional por área: una jurídica y una contable.',
-        )
-        .refine(
-          (profesionales) => sinRepetidos(profesionales.map(({ id }) => id)),
-          'Las dos profesionales tienen el mismo identificador.',
-        ),
-      contacto: z.object(
-        {
-          texto: texto('el texto de contacto', 300),
-          horario: texto('el horario de atención', 120),
-        },
-        SECCION,
-      ),
-      pie: z.object({ descripcion: texto('la descripción del pie', 300) }, SECCION),
-      seo: z.object(
-        {
-          titulo: texto('el título para buscadores', 60),
-          descripcion: texto('la descripción para buscadores', 160),
-          imagen,
-        },
-        SECCION,
-      ),
-      privacidad: z.object(
-        { texto: textoConFormato('la política de privacidad', 30_000) },
-        SECCION,
-      ),
-    },
-    { error: 'El contenido del sitio no es válido.' },
-  );
+    contacto: z.object(
+      {
+        texto: texto('el texto de contacto', 300),
+        horario: texto('el horario de atención', 120),
+      },
+      SECCION,
+    ),
+    pie: z.object({ descripcion: texto('la descripción del pie', 300) }, SECCION),
+    seo: z.object(
+      {
+        titulo: texto('el título para buscadores', 60),
+        descripcion: texto('la descripción para buscadores', 160),
+        imagen,
+      },
+      SECCION,
+    ),
+    privacidad: z.object({ texto: textoConFormato('la política de privacidad', 30_000) }, SECCION),
+  },
+  { error: 'El contenido del sitio no es válido.' },
+);
 
 function sinRepetidos(valores: string[]): boolean {
   return new Set(valores).size === valores.length;

@@ -28,12 +28,30 @@ type SectionInput = {
   out: { json: SaveSectionInput };
 };
 
+type SectionParamInput = {
+  in: { param: { seccion: string } };
+  out: { param: { seccion: Seccion } };
+};
+
+function sectionOrThrow(seccion: string): Seccion {
+  if (!esSeccion(seccion)) {
+    throw notFound('No existe esa sección.');
+  }
+  return seccion;
+}
+
+export const validateSectionParam = defineMiddleware<
+  AppEnv,
+  '/content/:seccion',
+  SectionParamInput
+>(async (c, next) => {
+  c.req.addValidatedData('param', { seccion: sectionOrThrow(c.req.param('seccion')) });
+  await next();
+});
+
 export const validateSection = defineMiddleware<AppEnv, '/content/:seccion', SectionInput>(
   async (c, next) => {
-    const seccion = c.req.param('seccion');
-    if (!esSeccion(seccion)) {
-      throw notFound('No existe esa sección.');
-    }
+    const seccion = sectionOrThrow(c.req.param('seccion'));
 
     const { hash, data } = parseOrThrow(saveSectionSchema(seccion), await readJson(c.req));
     c.req.addValidatedData('json', { seccion, hash, data });

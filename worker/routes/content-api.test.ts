@@ -138,7 +138,59 @@ describe('GET /api/admin/me', () => {
   });
 });
 
+describe('GET /api/admin/soporte', () => {
+  test('devuelve el WhatsApp y el mail de SUPPORT_CONTACT', async () => {
+    const response = await getAdmin('/soporte', {
+      SUPPORT_CONTACT: '{"whatsapp":"5492215550000","email":"soporte@example.com"}',
+    });
+
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(await response.json()).toEqual({
+      soporte: { whatsapp: '5492215550000', email: 'soporte@example.com' },
+    });
+  });
+
+  test.each(['', '{"whatsapp":"221555","email":"soporte@example.com"}', '{"whatsapp"'])(
+    'con SUPPORT_CONTACT inválido (%s) responde null y registra solo el código',
+    async (SUPPORT_CONTACT) => {
+      const logError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+      const response = await getAdmin('/soporte', { SUPPORT_CONTACT });
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ soporte: null });
+      expect(JSON.parse(String(logError.mock.calls[0]?.[0]))).toEqual({
+        requestId: expect.any(String) as string,
+        path: '/api/admin/soporte',
+        errorCode: 'invalid_support_contact',
+      });
+    },
+  );
+});
+
 describe('lectura del panel', () => {
+  test('GET /api/admin/content/:seccion devuelve solo esa sección con su hash', async () => {
+    const hash = await save('portada', portadaTitled('Estudio nuevo'));
+
+    const response = await getAdmin('/content/portada');
+
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(await response.json()).toEqual({
+      seccion: 'portada',
+      data: portadaTitled('Estudio nuevo'),
+      hash,
+    });
+  });
+
+  test('GET /api/admin/content/:seccion con una sección que no existe da 404', async () => {
+    const response = await getAdmin('/content/inexistente');
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({
+      error: { code: 'not_found', message: 'No existe esa sección.' },
+    });
+  });
+
   test('GET /api/admin/content devuelve cada sección con sus datos y su hash', async () => {
     const response = await getAdmin('/content');
     const secciones = (await response.json<{ secciones: AdminSection[] }>()).secciones;
@@ -186,7 +238,9 @@ describe('lectura del panel', () => {
     await save('seo', { ...example.seo, titulo: 'Otro' });
     await save('portada', portadaTitled('Segunda'));
 
-    const filtered = await (await getAdmin('/versions?seccion=portada')).json<{
+    const filtered = await (
+      await getAdmin('/versions?seccion=portada')
+    ).json<{
       versions: { seccion: Seccion; updatedBy: string }[];
     }>();
     const all = await (await getAdmin('/versions')).json<{ versions: { seccion: Seccion }[] }>();
@@ -211,15 +265,20 @@ describe('lectura del panel', () => {
     });
   });
 
-  test.each(['/me', '/content', '/resumen', '/versions', '/inexistente'])(
-    'GET /api/admin%s sin sesión da 401 y no se guarda en caché',
-    async (path) => {
-      const response = await request(`/api/admin${path}`);
+  test.each([
+    '/me',
+    '/soporte',
+    '/content',
+    '/content/portada',
+    '/resumen',
+    '/versions',
+    '/inexistente',
+  ])('GET /api/admin%s sin sesión da 401 y no se guarda en caché', async (path) => {
+    const response = await request(`/api/admin${path}`);
 
-      expect(response.status).toBe(401);
-      expect(response.headers.get('Cache-Control')).toBe('no-store');
-    },
-  );
+    expect(response.status).toBe(401);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+  });
 });
 
 describe('PUT /api/admin/content/:seccion', () => {
@@ -276,7 +335,10 @@ describe('PUT /api/admin/content/:seccion', () => {
     });
 
     test('datos inválidos, con 400 y el detalle de cada campo', async () => {
-      const response = await put('portada', { ...body, data: { ...portadaTitled(''), bajada: '' } });
+      const response = await put('portada', {
+        ...body,
+        data: { ...portadaTitled(''), bajada: '' },
+      });
 
       expect(response.status).toBe(400);
       expect(await response.json()).toEqual({
@@ -318,7 +380,9 @@ describe('PUT /api/admin/content/:seccion', () => {
     });
 
     test('otro origen, con 403', async () => {
-      expect((await put('portada', body, { Origin: 'https://malicioso.example' })).status).toBe(403);
+      expect((await put('portada', body, { Origin: 'https://malicioso.example' })).status).toBe(
+        403,
+      );
     });
 
     test('un cuerpo que no es JSON, con 415', async () => {

@@ -1,10 +1,5 @@
 import { contentSchema } from '@shared/content/schema';
-import {
-  type DatosSecciones,
-  esSeccion,
-  SECCIONES,
-  type Seccion,
-} from '@shared/content/sections';
+import { type DatosSecciones, esSeccion, SECCIONES, type Seccion } from '@shared/content/sections';
 import * as z from 'zod';
 import { MAX_VERSIONS } from '../config';
 import { conflict } from '../models/app-error';
@@ -57,9 +52,13 @@ export function createContentRepository(
   async function write<S extends Seccion>(stored: StoredSection<S>) {
     const document = JSON.stringify(stored);
 
-    await kv.put(`${versionPrefix(stored.seccion)}${stored.updatedAt}:${stored.versionId}`, document, {
-      metadata: metadataOf(stored),
-    });
+    await kv.put(
+      `${versionPrefix(stored.seccion)}${stored.updatedAt}:${stored.versionId}`,
+      document,
+      {
+        metadata: metadataOf(stored),
+      },
+    );
     await kv.put(currentKey(stored.seccion), document);
   }
 
@@ -189,7 +188,12 @@ export function createContentRepository(
   return { getSection, getAll, saveSection, listVersions, getSummary };
 }
 
-function metadataOf({ versionId, updatedAt, updatedBy, seccion }: SectionMetadata): SectionMetadata {
+function metadataOf({
+  versionId,
+  updatedAt,
+  updatedBy,
+  seccion,
+}: SectionMetadata): SectionMetadata {
   return { versionId, updatedAt, updatedBy, seccion };
 }
 
@@ -208,9 +212,7 @@ async function hashOf(data: unknown): Promise<string> {
 function canonicalJson(value: unknown): string {
   return JSON.stringify(value, (_key, nested: unknown) =>
     nested !== null && typeof nested === 'object' && !Array.isArray(nested)
-      ? Object.fromEntries(
-          Object.entries(nested).sort(([a], [b]) => (a < b ? -1 : 1)),
-        )
+      ? Object.fromEntries(Object.entries(nested).sort(([a], [b]) => (a < b ? -1 : 1)))
       : nested,
   );
 }
