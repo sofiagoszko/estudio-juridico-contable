@@ -1,5 +1,5 @@
 const BASE =
-  'inline-flex cursor-pointer items-center justify-center gap-2 rounded border-[1.5px] text-center font-semibold no-underline transition-colors disabled:cursor-progress disabled:opacity-85';
+  'inline-flex cursor-pointer items-center justify-center gap-2 rounded border-[1.5px] text-center font-semibold no-underline transition-colors disabled:not-aria-busy:cursor-not-allowed disabled:opacity-85 aria-busy:cursor-progress';
 
 const VARIANTS = {
   primary:

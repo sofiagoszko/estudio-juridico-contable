@@ -22,6 +22,7 @@ export function Button({
       {...rest}
       type={type}
       disabled={disabled || sending}
+      aria-busy={sending || undefined}
       className={buttonClasses({ variant, size })}
     >
       {sending ? (
