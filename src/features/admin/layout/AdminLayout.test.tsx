@@ -133,7 +133,7 @@ describe('barra lateral', () => {
       'Servicios contables',
       'Sobre nosotras',
       'Profesionales',
-      'Contacto y pie',
+      'Contacto y footer',
       'SEO',
       'Privacidad',
     ]);

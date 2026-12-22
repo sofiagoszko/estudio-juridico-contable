@@ -1,8 +1,9 @@
 import * as z from 'zod';
 
-const FORMATO =
+export const FORMATO_NO_ADMITIDO =
   'El texto tiene un formato que el sitio no admite. Usá solo títulos, párrafos, listas, negrita, cursiva y enlaces.';
-const ENLACE = /^(?:https:\/\/[^\s/]+|mailto:[^\s@]+@[^\s@]+)\S*$/i;
+export const ENLACE_PERMITIDO = /^(?:https:\/\/[^\s/]+|mailto:[^\s@]+@[^\s@]+)\S*$/i;
+export const NIVELES_DE_TITULO = [2, 3] as const;
 
 const marcaSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('bold') }),
@@ -13,7 +14,7 @@ const marcaSchema = z.discriminatedUnion('type', [
       href: z
         .string()
         .regex(
-          ENLACE,
+          ENLACE_PERMITIDO,
           'Hay un enlace que no es válido. Tiene que empezar con https:// o ser un mail.',
         ),
     }),
@@ -43,7 +44,7 @@ const bloqueSchema = z.discriminatedUnion('type', [
   parrafoSchema,
   z.object({
     type: z.literal('heading'),
-    attrs: z.object({ level: z.literal([2, 3]) }),
+    attrs: z.object({ level: z.literal(NIVELES_DE_TITULO) }),
     content: z.array(enLineaSchema).optional(),
   }),
   z.object({ type: z.literal('bulletList'), content: z.array(itemSchema).min(1) }),
@@ -75,8 +76,10 @@ export const textoConFormato = (campoConArticulo: string, max: number) =>
 
     if (valor === undefined) return rechazar(`Completá ${campoConArticulo}.`);
 
-    const resultado = documentoSchema.safeParse(valor, { error: () => FORMATO });
-    if (!resultado.success) return rechazar(resultado.error.issues[0]?.message ?? FORMATO);
+    const resultado = documentoSchema.safeParse(valor, { error: () => FORMATO_NO_ADMITIDO });
+    if (!resultado.success) {
+      return rechazar(resultado.error.issues[0]?.message ?? FORMATO_NO_ADMITIDO);
+    }
 
     const texto = textoPlano(resultado.data).trim();
     if (!texto) return rechazar(`Completá ${campoConArticulo}.`);
@@ -85,6 +88,18 @@ export const textoConFormato = (campoConArticulo: string, max: number) =>
     }
     return resultado.data;
   });
+
+// Quita lo que el editor agrega y el sitio no usa (como el target de los enlaces), para que
+// el mismo texto dé siempre el mismo documento. Devuelve null si algo no está admitido.
+export function normalizarTexto(valor: unknown): TextoConFormato | null {
+  const resultado = documentoSchema.safeParse(valor);
+  return resultado.success ? resultado.data : null;
+}
+
+// Cuenta igual que la validación de arriba, para que el contador del panel coincida con ella.
+export function largoDeTexto(documento: TextoConFormato): number {
+  return [...textoPlano(documento).trim()].length;
+}
 
 interface Nodo {
   type: string;

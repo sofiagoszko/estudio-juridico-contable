@@ -1,4 +1,4 @@
-import type { Area, Profesional, Servicio } from '@shared/content/schema';
+import type { Area, Profesionales, Servicio } from '@shared/content/schema';
 import { type DatosSecciones, seccionSchemas } from '@shared/content/sections';
 import { useOutletContext } from 'react-router';
 import { maxOf } from '@/features/admin/sections/field-limits';
@@ -8,7 +8,7 @@ export type AreaValues = DatosSecciones['servicios-juridicos'];
 
 export interface ServicesContext {
   area: Area;
-  profesionales: Profesional[] | null;
+  profesionales: Profesionales | null;
   profesionalesFailed: boolean;
   basePath: string;
 }
@@ -62,5 +62,5 @@ export function emptyService(area: Area, otherIds: readonly string[]): Servicio 
   };
 }
 
-export const professionalOf = (profesionales: Profesional[] | null, area: Area) =>
-  profesionales?.find((profesional) => profesional.area === area) ?? null;
+export const professionalOf = (profesionales: Profesionales | null, area: Area) =>
+  profesionales?.[area] ?? null;

@@ -1,9 +1,8 @@
 import * as z from 'zod';
 import { textoConFormato } from './rich-text';
 
-const AREAS = ['juridica', 'contable'] as const;
-
 export const MAX_SERVICIOS_POR_AREA = 20;
+export const MAX_PRIVACIDAD = 30_000;
 
 const SECCION = { error: 'Falta completar esta sección.' };
 
@@ -89,7 +88,6 @@ const areaDe = (area: Area) =>
 
 const profesionalSchema = z.object(
   {
-    id,
     nombre: texto('el nombre', 80),
     titulo: texto('el título profesional', 80),
     matriculaOTrayectoria: texto('la matrícula o trayectoria', 120),
@@ -114,7 +112,6 @@ const profesionalSchema = z.object(
         'El email no parece válido. Revisá que tenga @ y un dominio, por ejemplo nombre@correo.com.',
       ),
     ),
-    area: z.enum(AREAS, { error: 'El área tiene que ser jurídica o contable.' }),
   },
   SECCION,
 );
@@ -148,17 +145,7 @@ export const contentSchema = z.object(
       },
       SECCION,
     ),
-    profesionales: z
-      .array(profesionalSchema, SECCION)
-      .length(2, 'Tiene que haber exactamente dos profesionales.')
-      .refine(
-        (profesionales) => sinRepetidos(profesionales.map(({ area }) => area)),
-        'Tiene que haber una profesional por área: una jurídica y una contable.',
-      )
-      .refine(
-        (profesionales) => sinRepetidos(profesionales.map(({ id }) => id)),
-        'Las dos profesionales tienen el mismo identificador.',
-      ),
+    profesionales: z.object({ juridica: profesionalSchema, contable: profesionalSchema }, SECCION),
     contacto: z.object(
       {
         texto: texto('el texto de contacto', 300),
@@ -166,7 +153,7 @@ export const contentSchema = z.object(
       },
       SECCION,
     ),
-    pie: z.object({ descripcion: texto('la descripción del pie', 300) }, SECCION),
+    footer: z.object({ descripcion: texto('la descripción del footer', 300) }, SECCION),
     seo: z.object(
       {
         titulo: texto('el título para buscadores', 60),
@@ -175,20 +162,20 @@ export const contentSchema = z.object(
       },
       SECCION,
     ),
-    privacidad: z.object({ texto: textoConFormato('la política de privacidad', 30_000) }, SECCION),
+    privacidad: z.object(
+      { texto: textoConFormato('la política de privacidad', MAX_PRIVACIDAD) },
+      SECCION,
+    ),
   },
   { error: 'El contenido del sitio no es válido.' },
 );
-
-function sinRepetidos(valores: string[]): boolean {
-  return new Set(valores).size === valores.length;
-}
 
 function mismoNombre(a: string, b: string): boolean {
   return a.localeCompare(b, 'es', { sensitivity: 'base' }) === 0;
 }
 
 export type Content = z.infer<typeof contentSchema>;
-export type Area = (typeof AREAS)[number];
+export type Area = 'juridica' | 'contable';
 export type Servicio = z.infer<ReturnType<typeof servicioDe>>;
 export type Profesional = z.infer<typeof profesionalSchema>;
+export type Profesionales = Content['profesionales'];

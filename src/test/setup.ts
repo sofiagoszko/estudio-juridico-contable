@@ -19,3 +19,9 @@ if (!('matchMedia' in window)) {
     }),
   });
 }
+
+// jsdom no mide el texto y el editor de Privacidad lo necesita para llevar el cursor a la vista.
+if (typeof Range.prototype.getClientRects !== 'function') {
+  Range.prototype.getClientRects = () => document.createElement('div').getClientRects();
+  Range.prototype.getBoundingClientRect = () => new DOMRect();
+}

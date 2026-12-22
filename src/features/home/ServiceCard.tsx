@@ -1,4 +1,4 @@
-import type { Area, Profesional, Servicio } from '@shared/content/schema';
+import type { Profesional, Servicio } from '@shared/content/schema';
 import { whatsappDeServicio } from '@shared/whatsapp';
 import { Card } from '@/components/Card';
 import { ArrowIcon, WhatsappIcon } from '@/components/icons';
@@ -6,13 +6,12 @@ import { Link } from '@/components/Link';
 import { ANCHORS, serviceAnchor } from '@/features/layout/navigation';
 
 interface ServiceCardProps {
-  area: Area;
   service: Servicio;
-  professionals: Profesional[];
+  professional: Profesional;
   onLeaveMessage: () => void;
 }
 
-export function ServiceCard({ area, service, professionals, onLeaveMessage }: ServiceCardProps) {
+export function ServiceCard({ service, professional, onLeaveMessage }: ServiceCardProps) {
   return (
     <Card
       id={serviceAnchor(service)}
@@ -30,7 +29,7 @@ export function ServiceCard({ area, service, professionals, onLeaveMessage }: Se
           </Link>
           <Link
             variant="action"
-            href={whatsappDeServicio(professionals, area, service)}
+            href={whatsappDeServicio(professional, service)}
             aria-label={`Consultar por WhatsApp sobre ${service.titulo}`}
           >
             <WhatsappIcon />

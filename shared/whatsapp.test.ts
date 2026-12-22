@@ -4,13 +4,11 @@ import { contentSchema, type Servicio } from './content/schema';
 import {
   buildWhatsappUrl,
   mensajePorDefecto,
-  profesionalDeArea,
   whatsappDeProfesional,
   whatsappDeServicio,
 } from './whatsapp';
 
-const { profesionales } = contentSchema.parse(ejemplo);
-const laura = profesionalDeArea(profesionales, 'juridica');
+const { juridica: laura, contable: carolina } = contentSchema.parse(ejemplo).profesionales;
 
 const FAMILIA: Servicio = {
   id: 'familia-y-sucesiones',
@@ -74,28 +72,20 @@ describe('mensajePorDefecto', () => {
   });
 });
 
-describe('profesionalDeArea', () => {
-  test('lanza un error claro si el área no tiene profesional', () => {
-    expect(() => profesionalDeArea([laura], 'contable')).toThrow(
-      'No hay una profesional cargada para el área "contable".',
-    );
-  });
-});
-
 test('whatsappDeProfesional arma el enlace de la maqueta', () => {
   expect(whatsappDeProfesional(laura)).toBe(ENLACE_LAURA);
 });
 
 describe('whatsappDeServicio', () => {
-  test('usa el número y el nombre de la profesional del área', () => {
-    expect(whatsappDeServicio(profesionales, 'juridica', FAMILIA)).toBe(ENLACE_FAMILIA);
-    expect(whatsappDeServicio(profesionales, 'contable', FACTURACION)).toBe(ENLACE_FACTURACION);
+  test('usa el número y el nombre de la profesional', () => {
+    expect(whatsappDeServicio(laura, FAMILIA)).toBe(ENLACE_FAMILIA);
+    expect(whatsappDeServicio(carolina, FACTURACION)).toBe(ENLACE_FACTURACION);
   });
 
   test('un mensaje propio reemplaza al por defecto', () => {
     const servicio = { ...FAMILIA, mensajeWhatsapp: 'Hola, ¿qué papeles llevo?' };
 
-    expect(whatsappDeServicio(profesionales, 'juridica', servicio)).toBe(
+    expect(whatsappDeServicio(laura, servicio)).toBe(
       'https://wa.me/5492215550101?text=Hola%2C%20%C2%BFqu%C3%A9%20papeles%20llevo%3F',
     );
   });
@@ -104,14 +94,6 @@ describe('whatsappDeServicio', () => {
     ['vacío', ''],
     ['con solo espacios', ' \n '],
   ])('con un mensaje propio %s usa el por defecto', (_caso, mensajeWhatsapp) => {
-    expect(whatsappDeServicio(profesionales, 'juridica', { ...FAMILIA, mensajeWhatsapp })).toBe(
-      ENLACE_FAMILIA,
-    );
-  });
-
-  test('no arma un enlace si el área no tiene profesional', () => {
-    expect(() => whatsappDeServicio([laura], 'contable', FACTURACION)).toThrow(
-      'No hay una profesional cargada para el área "contable".',
-    );
+    expect(whatsappDeServicio(laura, { ...FAMILIA, mensajeWhatsapp })).toBe(ENLACE_FAMILIA);
   });
 });

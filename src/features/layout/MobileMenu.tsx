@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
-import type { Profesional } from '@shared/content/schema';
-import { profesionalDeArea, whatsappDeProfesional } from '@shared/whatsapp';
+import type { Profesionales } from '@shared/content/schema';
+import { whatsappDeProfesional } from '@shared/whatsapp';
 import { ButtonLink } from '@/components/ButtonLink';
 import { ChevronIcon, CloseIcon, MenuIcon, WhatsappIcon } from '@/components/icons';
 import { LINK_STYLES } from '@/components/link-styles';
@@ -26,7 +26,7 @@ const WHATSAPP_BUTTONS = [
 
 interface MobileMenuProps {
   groups: ServiceGroup[];
-  professionals: Profesional[];
+  professionals: Profesionales;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -83,7 +83,7 @@ export function MobileMenu({ groups, professionals, open, onOpenChange }: Mobile
             <ButtonLink
               key={area}
               variant="secondary"
-              href={whatsappDeProfesional(profesionalDeArea(professionals, area))}
+              href={whatsappDeProfesional(professionals[area])}
               aria-label={`${label} por WhatsApp`}
             >
               <WhatsappIcon />

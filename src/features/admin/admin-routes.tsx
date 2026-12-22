@@ -3,10 +3,14 @@ import type { RouteObject } from 'react-router';
 import { ADMIN_HELP_PATH, ADMIN_PATH, ADMIN_SECTIONS, adminSectionPath } from '@/config';
 import { HelpPage } from '@/features/admin/help/HelpPage';
 import { AdminHome } from '@/features/admin/home/AdminHome';
+import { ContactoFooterPage } from '@/features/admin/contacto-footer/ContactoFooterPage';
 import { AdminLayout } from '@/features/admin/layout/AdminLayout';
+import { NosotrasPage } from '@/features/admin/nosotras/NosotrasPage';
 import { NotFoundPage } from '@/features/admin/NotFoundPage';
-import { PendingSection } from '@/features/admin/PendingSection';
 import { PortadaPage } from '@/features/admin/portada/PortadaPage';
+import { PrivacidadPage } from '@/features/admin/privacidad/PrivacidadPage';
+import { ProfesionalesPage } from '@/features/admin/profesionales/ProfesionalesPage';
+import { SeoPage } from '@/features/admin/seo/SeoPage';
 import { ServiceForm } from '@/features/admin/services/ServiceForm';
 import { ServiceList } from '@/features/admin/services/ServiceList';
 import { ServicesPage } from '@/features/admin/services/ServicesPage';
@@ -47,7 +51,15 @@ function sectionRoute(seccion: Seccion, title: string): RouteObject {
         element: <ServicesPage key={seccion} area="contable" title={title} />,
         children: SERVICE_PAGES,
       };
-    default:
-      return { path, element: <PendingSection key={seccion} title={title} /> };
+    case 'nosotras':
+      return { path, element: <NosotrasPage key={seccion} title={title} /> };
+    case 'profesionales':
+      return { path, element: <ProfesionalesPage key={seccion} title={title} /> };
+    case 'contacto-footer':
+      return { path, element: <ContactoFooterPage key={seccion} title={title} /> };
+    case 'seo':
+      return { path, element: <SeoPage key={seccion} title={title} /> };
+    case 'privacidad':
+      return { path, element: <PrivacidadPage key={seccion} title={title} /> };
   }
 }

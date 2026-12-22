@@ -5,7 +5,7 @@ import { contentSchema } from './schema';
 type Ruta = (string | number)[];
 
 const SERVICIO: Ruta = ['areas', 'juridica', 'servicios', 0];
-const PROFESIONAL: Ruta = ['profesionales', 0];
+const PROFESIONAL: Ruta = ['profesionales', 'juridica'];
 
 function ejemploCon(ruta: Ruta, valor: unknown): unknown {
   const copia: unknown = structuredClone(ejemplo);
@@ -204,38 +204,11 @@ describe('profesionales', () => {
     ]);
   });
 
-  test('rechaza un área inexistente', () => {
-    const path = [...PROFESIONAL, 'area'];
+  test.each(['juridica', 'contable'])('exige la profesional del área %s', (area) => {
+    const path = ['profesionales', area];
 
-    expect(errores(ejemploCon(path, 'penal'))).toEqual([
-      { path, message: 'El área tiene que ser jurídica o contable.' },
-    ]);
-  });
-
-  test.each([1, 3])('rechaza %i profesionales', (cantidad) => {
-    const [laura, carolina] = ejemplo.profesionales;
-    const lista = [laura, carolina, { ...carolina, id: 'otra' }].slice(0, cantidad);
-
-    expect(errores(ejemploCon(['profesionales'], lista))).toEqual([
-      { path: ['profesionales'], message: 'Tiene que haber exactamente dos profesionales.' },
-    ]);
-  });
-
-  test('rechaza dos profesionales en la misma área', () => {
-    expect(errores(ejemploCon([...PROFESIONAL, 'area'], 'contable'))).toEqual([
-      {
-        path: ['profesionales'],
-        message: 'Tiene que haber una profesional por área: una jurídica y una contable.',
-      },
-    ]);
-  });
-
-  test('rechaza dos profesionales con el mismo id', () => {
-    expect(errores(ejemploCon([...PROFESIONAL, 'id'], 'carolina-diaz'))).toEqual([
-      {
-        path: ['profesionales'],
-        message: 'Las dos profesionales tienen el mismo identificador.',
-      },
+    expect(errores(ejemploCon(path, undefined))).toEqual([
+      { path, message: 'Falta completar esta sección.' },
     ]);
   });
 });

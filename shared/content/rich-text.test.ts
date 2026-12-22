@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { textoConFormato } from './rich-text';
+import { largoDeTexto, normalizarTexto, textoConFormato } from './rich-text';
 
 const FORMATO =
   'El texto tiene un formato que el sitio no admite. Usá solo títulos, párrafos, listas, negrita, cursiva y enlaces.';
@@ -91,4 +91,46 @@ test('descarta los atributos que el sitio no usa', () => {
   expect(schema.parse(doc(parrafo(texto('A', link))))).toEqual(
     doc(parrafo(texto('A', { type: 'link', attrs: { href: 'https://example.com' } }))),
   );
+});
+
+test('normalizarTexto quita lo que agrega el editor y conserva el resto', () => {
+  const delEditor = doc(
+    { type: 'heading', attrs: { level: 2, id: null }, content: [texto('Datos')] },
+    {
+      type: 'orderedList',
+      attrs: { start: 1, type: null },
+      content: [{ type: 'listItem', content: [parrafo(texto('Uno'))] }],
+    },
+    parrafo(
+      texto('AAIP', {
+        type: 'link',
+        attrs: { href: 'https://example.com', target: '_blank', rel: 'noopener', class: null },
+      }),
+    ),
+  );
+
+  expect(normalizarTexto(delEditor)).toEqual(
+    doc(
+      { type: 'heading', attrs: { level: 2 }, content: [texto('Datos')] },
+      {
+        type: 'orderedList',
+        attrs: { start: 1 },
+        content: [{ type: 'listItem', content: [parrafo(texto('Uno'))] }],
+      },
+      parrafo(texto('AAIP', { type: 'link', attrs: { href: 'https://example.com' } })),
+    ),
+  );
+});
+
+test('normalizarTexto devuelve null si hay algo que el sitio no admite', () => {
+  expect(normalizarTexto(doc({ type: 'blockquote', content: [parrafo(texto('A'))] }))).toBeNull();
+});
+
+test('largoDeTexto cuenta como la validación: sin espacios en los extremos y un emoji como uno', () => {
+  expect(
+    largoDeTexto({
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: '  Hola 👋  ' }] }],
+    }),
+  ).toBe(6);
 });

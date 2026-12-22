@@ -99,17 +99,25 @@ export function createContentRepository(
 
   async function getAll(): Promise<AllSections> {
     const legacy = lazyLegacy();
-    const [portada, juridicos, contables, nosotras, profesionales, contactoPie, seo, privacidad] =
-      await Promise.all([
-        read('portada', legacy),
-        read('servicios-juridicos', legacy),
-        read('servicios-contables', legacy),
-        read('nosotras', legacy),
-        read('profesionales', legacy),
-        read('contacto-pie', legacy),
-        read('seo', legacy),
-        read('privacidad', legacy),
-      ]);
+    const [
+      portada,
+      juridicos,
+      contables,
+      nosotras,
+      profesionales,
+      contactoFooter,
+      seo,
+      privacidad,
+    ] = await Promise.all([
+      read('portada', legacy),
+      read('servicios-juridicos', legacy),
+      read('servicios-contables', legacy),
+      read('nosotras', legacy),
+      read('profesionales', legacy),
+      read('contacto-footer', legacy),
+      read('seo', legacy),
+      read('privacidad', legacy),
+    ]);
 
     return {
       portada,
@@ -117,7 +125,7 @@ export function createContentRepository(
       'servicios-contables': contables,
       nosotras,
       profesionales,
-      'contacto-pie': contactoPie,
+      'contacto-footer': contactoFooter,
       seo,
       privacidad,
     };

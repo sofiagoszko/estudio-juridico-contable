@@ -7,7 +7,7 @@ import { ANCHORS } from '@/features/layout/navigation';
 interface ServicesSectionProps extends Pick<ComponentProps<typeof Section>, 'tone'> {
   area: Area;
   content: Content['areas'][Area];
-  professionals: Profesional[];
+  professional: Profesional;
   note?: string;
   onLeaveMessage: (area: Area, service: Servicio) => void;
 }
@@ -15,7 +15,7 @@ interface ServicesSectionProps extends Pick<ComponentProps<typeof Section>, 'ton
 export function ServicesSection({
   area,
   content,
-  professionals,
+  professional,
   note,
   tone,
   onLeaveMessage,
@@ -31,9 +31,8 @@ export function ServicesSection({
         {content.servicios.map((service) => (
           <ServiceCard
             key={service.id}
-            area={area}
             service={service}
-            professionals={professionals}
+            professional={professional}
             onLeaveMessage={() => onLeaveMessage(area, service)}
           />
         ))}

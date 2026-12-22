@@ -78,7 +78,7 @@ function sectionData(all: AllSections): DatosSecciones {
     'servicios-contables': all['servicios-contables'].data,
     nosotras: all.nosotras.data,
     profesionales: all.profesionales.data,
-    'contacto-pie': all['contacto-pie'].data,
+    'contacto-footer': all['contacto-footer'].data,
     seo: all.seo.data,
     privacidad: all.privacidad.data,
   };

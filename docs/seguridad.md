@@ -64,6 +64,15 @@ Las pide el panel (#21 y #22). Se cargan solo en `/admin`: el sitio público no 
 
 Suman tres dependencias indirectas: `@standard-schema/utils`, `@remix-run/route-pattern` y `cookie-es`. El lockfile también muestra `ajv` en otro lugar: `@hookform/resolvers` declara `ajv` 8 como opcional, y npm deja la 6 de ESLint dentro de su carpeta. Es la misma versión, solo cambia de lugar.
 
+### Panel: Tiptap
+
+`@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit` y `@tiptap/extension-list`, en la versión 3.35.2, para el editor de Privacidad (#23). Se cargan solo en `/admin`. `@tiptap/extension-list` ya venía con `starter-kit`, y se declara aparte porque el panel la importa directamente. Antes de sumarlas (22/12/2026) se revisó que:
+
+- la versión tenga más de 7 días de publicada: 3.35.2 (7/12). `min-release-age` dejó afuera la 3.35.3, del 18/12;
+- sea **3.30.5 o posterior**, que corrige las dos fallas publicadas (ver [Texto con formato](#texto-con-formato));
+- no haya avisos de paquetes de `@tiptap/*` ni de ProseMirror comprometidos. La ola de ataques a npm de diciembre de 2026 afectó a otros paquetes (`chalk`, `debug`, `axios`, TanStack), y ninguno llega con Tiptap;
+- `npm audit --package-lock-only` dé 0 vulnerabilidades, que ninguno de los 51 paquetes nuevos tenga script de instalación ni venga de fuera de `registry.npmjs.org`, y que `npm audit signatures` verifique todas las firmas.
+
 ### Scripts de instalación bloqueados
 
 `esbuild`, `workerd` y `fsevents` traen un script de instalación. `ignore-scripts` no lo ejecuta y todo funciona igual. Si aparece otro paquete con script, hay que revisarlo antes de instalar.
@@ -200,10 +209,13 @@ La política de privacidad se edita con formato, y un editor de ese tipo es una 
 - **Se muestra con elementos de React**, sin `dangerouslySetInnerHTML`. Un `<script>` escrito en el texto se ve como texto. Hay un test que lo demuestra.
 - **Los enlaces** solo pueden ser `https:` o `mailto:`. Uno con `javascript:` se rechaza al validar.
 
-Al instalar Tiptap (#23):
+En el editor del panel (Tiptap 3.35.2):
 
 - **`injectCSS: false`:** por defecto inserta estilos en la página y la [Content-Security-Policy](#content-security-policy) los bloquea. Sus estilos van en el CSS del sitio.
 - **Versión 3.30.5 o posterior:** las anteriores tienen dos fallas publicadas, [GHSA-j95f-988m-3j2f](https://github.com/advisories/GHSA-j95f-988m-3j2f) y [GHSA-cp6q-959q-f8rh](https://github.com/advisories/GHSA-cp6q-959q-f8rh).
+- **Enlaces filtrados también en el editor:** `isAllowedUri` usa la misma regla del esquema (`ENLACE_PERMITIDO`), y el diálogo para agregar un enlace rechaza `javascript:` y cualquier otra cosa que no sea `https:` o `mailto:`. El Worker vuelve a validar al guardar.
+- **Lo que llega pegado** de otro lado pasa por el mismo esquema: si trae algo que no se admite, el editor lo dice y el formulario no cambia.
+- **El globo que abre un enlace** lo hace en otra pestaña con `rel="noopener noreferrer"`: la página abierta no puede tocar el panel ni sabe de dónde vino.
 
 Qué admite el formato y por qué se eligió Tiptap: [tecnica.md](tecnica.md#texto-con-formato).
 
@@ -271,7 +283,7 @@ Decisiones ante ambigüedades del #19:
 
 El enlace no envía mensajes: abre el chat con el texto escrito y la persona tiene que tocar "Enviar".
 
-**Riesgo aceptado:** el número es público. Está en el enlace, en la API pública de contenido y, como teléfono, en el pie del sitio. Un bot puede leerlo y el código no lo puede evitar.
+**Riesgo aceptado:** el número es público. Está en el enlace, en la API pública de contenido y, como teléfono, en el footer del sitio. Un bot puede leerlo y el código no lo puede evitar.
 
 Lo que sí ayuda se configura en el teléfono de cada profesional:
 

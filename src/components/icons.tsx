@@ -149,6 +149,46 @@ export function TrashIcon() {
   );
 }
 
+function ToolIcon({ d }: { d: string }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d={d}
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export const BoldIcon = () => <ToolIcon d="M6 4h5a3 3 0 0 1 0 6H6zM6 10h6a3 3 0 0 1 0 6H6z" />;
+export const ItalicIcon = () => <ToolIcon d="M9 4h6M5 16h6M12 4 8 16" />;
+export const HeadingIcon = () => (
+  <ToolIcon d="M3 4v12M10 4v12M3 10h7M13.5 10.5a2 2 0 0 1 4 0c0 1.5-1.5 2.5-4 5.5h4" />
+);
+export const SubheadingIcon = () => (
+  <ToolIcon d="M3 4v12M10 4v12M3 10h7M13.5 9h4l-2 2.5a2.25 2.25 0 1 1-2 3.25" />
+);
+export const OrderedListIcon = () => (
+  <ToolIcon d="M8.5 5h8.5M8.5 10h8.5M8.5 15h8.5M3.5 3.5h1v3.5M3 13a1 1 0 1 1 1.7.7L3 16h2" />
+);
+export const BulletListIcon = () => (
+  <ToolIcon d="M8.5 5h8.5M8.5 10h8.5M8.5 15h8.5M4 5h.01M4 10h.01M4 15h.01" />
+);
+export const LinkIcon = () => (
+  <ToolIcon d="M8.5 11.5a3.5 3.5 0 0 0 5 0L16 9a3.5 3.5 0 0 0-5-5l-1 1M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1" />
+);
+export const UnlinkIcon = () => (
+  <ToolIcon d="M13 12l3-3a3.5 3.5 0 0 0-5-5l-1 1M7 8l-3 3a3.5 3.5 0 0 0 5 5l1-1M3 3l14 14" />
+);
+export const ClearFormatIcon = () => (
+  <ToolIcon d="M8.5 16.5H17M11.5 3.5l5 5-8 8H6l-2.5-2.5a1.4 1.4 0 0 1 0-2zM7.5 7.5l5 5" />
+);
+export const UndoIcon = () => <ToolIcon d="M7 4 3.5 7.5 7 11M3.5 7.5H12a4.5 4.5 0 0 1 0 9H9" />;
+export const RedoIcon = () => <ToolIcon d="M13 4l3.5 3.5L13 11M16.5 7.5H8a4.5 4.5 0 0 0 0 9h3" />;
+
 export function ProgressIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">

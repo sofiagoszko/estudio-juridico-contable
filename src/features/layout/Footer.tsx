@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Content } from '@shared/content/schema';
 import { NOMBRE_ESTUDIO } from '@shared/sitio';
-import { profesionalDeArea } from '@shared/whatsapp';
 import { Container } from '@/components/Container';
 import { Link } from '@/components/Link';
 import { CONTACT_AREAS } from '@/config';
@@ -10,14 +9,15 @@ import { ANCHORS, PRIVACY_PATH, sectionHref, serviceGroups } from '@/features/la
 import { telHref } from '@/utils/phone';
 
 interface FooterProps {
-  content: Pick<Content, 'areas' | 'profesionales' | 'pie'>;
+  content: Pick<Content, 'areas' | 'profesionales' | 'footer'>;
   inert: boolean;
 }
 
 export function Footer({ content, inert }: FooterProps) {
   const contacts = CONTACT_AREAS.map(({ area, shortLabel }) => ({
+    area,
     shortLabel,
-    ...profesionalDeArea(content.profesionales, area),
+    ...content.profesionales[area],
   }));
 
   return (
@@ -27,7 +27,7 @@ export function Footer({ content, inert }: FooterProps) {
           <div className="grid gap-x-8 gap-y-10 min-[32.5rem]:grid-cols-2 min-[66rem]:grid-cols-[13fr_9fr_13fr_12fr] min-[66rem]:gap-12">
             <div className="col-span-full flex min-w-0 flex-col items-start gap-5 min-[66rem]:col-span-1">
               <Logo />
-              <p className="max-w-75 text-base text-onnight-muted">{content.pie.descripcion}</p>
+              <p className="max-w-75 text-base text-onnight-muted">{content.footer.descripcion}</p>
             </div>
             <nav aria-label="Secciones" className="flex min-w-0 flex-col items-start">
               <FooterTitle>Secciones</FooterTitle>
@@ -45,16 +45,16 @@ export function Footer({ content, inert }: FooterProps) {
             </nav>
             <div className="flex min-w-0 flex-col items-start">
               <FooterTitle>Contacto</FooterTitle>
-              {contacts.map(({ id, shortLabel, telefono }) => (
-                <p key={id} className="text-base">
+              {contacts.map(({ area, shortLabel, telefono }) => (
+                <p key={area} className="text-base">
                   {shortLabel}:{' '}
                   <Link variant="footer" href={telHref(telefono)}>
                     {telefono}
                   </Link>
                 </p>
               ))}
-              {contacts.map(({ id, email }) => (
-                <Link key={id} variant="footer" href={`mailto:${email}`}>
+              {contacts.map(({ area, email }) => (
+                <Link key={area} variant="footer" href={`mailto:${email}`}>
                   {email}
                 </Link>
               ))}

@@ -132,13 +132,13 @@ test('cada enlace interno de la navegación tiene su destino en la página', asy
 });
 
 test('cambiar el teléfono y el mail de una profesional los cambia en todo el sitio', () => {
-  const [laura, carolina] = ejemplo.profesionales;
+  const { juridica, contable } = ejemplo.profesionales;
   const content = contentSchema.parse({
     ...ejemplo,
-    profesionales: [
-      { ...laura, telefono: '+54 9 11 4444-5555', email: 'nuevo@example.com' },
-      carolina,
-    ],
+    profesionales: {
+      juridica: { ...juridica, telefono: '+54 9 11 4444-5555', email: 'nuevo@example.com' },
+      contable,
+    },
   });
   const { container } = render(
     <SiteLayout content={content}>

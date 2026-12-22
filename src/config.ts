@@ -36,12 +36,24 @@ export const ADMIN_SECTIONS = [
   { seccion: 'servicios-contables', label: 'Servicios contables' },
   { seccion: 'nosotras', label: 'Sobre nosotras' },
   { seccion: 'profesionales', label: 'Profesionales' },
-  { seccion: 'contacto-pie', label: 'Contacto y pie' },
+  { seccion: 'contacto-footer', label: 'Contacto y footer' },
   { seccion: 'seo', label: 'SEO' },
   { seccion: 'privacidad', label: 'Privacidad' },
 ] as const satisfies readonly { seccion: Seccion; label: string }[];
 
 export const adminSectionPath = (seccion: Seccion) => `${ADMIN_PATH}/${seccion}`;
+
+export const RICH_TEXT_FORMATS = [
+  { label: 'Negrita', kind: 'mark', name: 'bold' },
+  { label: 'Cursiva', kind: 'mark', name: 'italic' },
+  { label: 'Título', kind: 'node', name: 'heading', attrs: { level: 2 } },
+  { label: 'Subtítulo', kind: 'node', name: 'heading', attrs: { level: 3 } },
+  { label: 'Lista numerada', kind: 'list', name: 'orderedList' },
+  { label: 'Lista', kind: 'list', name: 'bulletList' },
+] as const;
+
+export const LINK_PREVIEW_CLOSE_DELAY_MS = 300;
+export const LINK_PREVIEW_MIN_WIDTH_PX = 240;
 
 export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png'];
 export const MAX_SOURCE_IMAGE_MB = 30;

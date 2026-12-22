@@ -86,9 +86,8 @@
     "titulo": "Sobre nosotras",
     "texto": "Somos una abogada y una asesora impositiva que decidimos trabajar juntas porque muchos temas de la vida cotidiana tienen una parte legal y otra impositiva: una sucesión con bienes a declarar, un despido con su liquidación, un alquiler que hay que facturar. Atendemos cada consulta de forma personal y te explicamos cada paso con claridad."
   },
-  "profesionales": [
-    {
-      "id": "laura-fernandez",
+  "profesionales": {
+    "juridica": {
       "nombre": "Dra. Laura Fernández",
       "titulo": "Abogada (UBA)",
       "matriculaOTrayectoria": "Colegio de Abogados, T.º 58 F.º 214",
@@ -96,11 +95,9 @@
       "foto": "profile.webp",
       "telefono": "+54 9 221 555-0101",
       "whatsapp": "5492215550101",
-      "email": "juridico@example.com",
-      "area": "juridica"
+      "email": "juridico@example.com"
     },
-    {
-      "id": "carolina-diaz",
+    "contable": {
       "nombre": "Carolina Díaz",
       "titulo": "Asesora impositiva",
       "matriculaOTrayectoria": "Años de trabajo en estudios contables",
@@ -108,15 +105,14 @@
       "foto": "profile.webp",
       "telefono": "+54 9 221 555-0102",
       "whatsapp": "5492215550102",
-      "email": "contable@example.com",
-      "area": "contable"
+      "email": "contable@example.com"
     }
-  ],
+  },
   "contacto": {
     "texto": "Escribinos y te respondemos dentro de las 48 horas hábiles. La primera respuesta no tiene costo.",
     "horario": "Lunes a viernes de 9 a 18 hs"
   },
-  "pie": {
+  "footer": {
     "descripcion": "Asesoramiento jurídico, contable e impositivo para particulares y pequeños contribuyentes."
   },
   "seo": {
