@@ -6,7 +6,14 @@ interface TextAreaFieldProps
   label: string;
 }
 
-export function TextAreaField({ label, help, error, counter, rows = 4, ...rest }: TextAreaFieldProps) {
+export function TextAreaField({
+  label,
+  help,
+  error,
+  counter,
+  rows = 4,
+  ...rest
+}: TextAreaFieldProps) {
   const id = useId();
 
   return (

@@ -4,7 +4,10 @@ export function AdminLoadingScreen() {
       <p role="status" className="sr-only">
         Cargando…
       </p>
-      <div aria-hidden="true" className="hidden w-68 flex-none flex-col gap-3 border-r border-line bg-mist-100 p-4 lg:flex">
+      <div
+        aria-hidden="true"
+        className="hidden w-68 flex-none flex-col gap-3 border-r border-line bg-mist-100 p-4 lg:flex"
+      >
         {Array.from({ length: 10 }, (_, index) => (
           <span key={index} className="skeleton h-9 w-full" />
         ))}

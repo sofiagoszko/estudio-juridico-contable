@@ -16,7 +16,8 @@ export const defaultHandlers = (): ApiHandlers => ({
 
 export function mockApi(handlers: ApiHandlers) {
   return vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
-    const path = typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url;
+    const path =
+      typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url;
     const handler = handlers[path];
 
     return Promise.resolve(

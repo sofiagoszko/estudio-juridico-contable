@@ -47,7 +47,11 @@ describe('apiRequest', () => {
 
     const error = await failure(respond(errorBody(400, 'Revisá los campos marcados.', fields)));
 
-    expect(error).toMatchObject({ kind: 'validation', message: 'Revisá los campos marcados.', fields });
+    expect(error).toMatchObject({
+      kind: 'validation',
+      message: 'Revisá los campos marcados.',
+      fields,
+    });
   });
 
   test.each([
@@ -73,7 +77,10 @@ describe('apiRequest', () => {
   });
 
   test.each([
-    ['la redirección de Access al login', Response.redirect('https://equipo.cloudflareaccess.com/', 302)],
+    [
+      'la redirección de Access al login',
+      Response.redirect('https://equipo.cloudflareaccess.com/', 302),
+    ],
     ['un 401 sin cuerpo', new Response(null, { status: 401 })],
   ])('%s cuenta como sesión vencida', async (_caso, response) => {
     const error = await failure(respond(response));

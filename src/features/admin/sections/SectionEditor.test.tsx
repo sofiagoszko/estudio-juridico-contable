@@ -31,7 +31,11 @@ function SeoFields() {
   return (
     <>
       <TextField label="Título" {...register('titulo')} error={errors.titulo?.message} />
-      <TextField label="Descripción" {...register('descripcion')} error={errors.descripcion?.message} />
+      <TextField
+        label="Descripción"
+        {...register('descripcion')}
+        error={errors.descripcion?.message}
+      />
     </>
   );
 }
@@ -288,7 +292,9 @@ describe('salir con cambios sin guardar', () => {
 
     fireEvent.click(dialog.getByRole('button', { name: 'Descartar' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Hola, Laura' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Hola, Laura' }),
+    ).toBeInTheDocument();
     expect(putBodies()).toEqual([]);
     expect(sidebar().getByRole('link', { name: 'SEO' })).toBeInTheDocument();
   });
@@ -298,8 +304,12 @@ describe('salir con cambios sin guardar', () => {
 
     fireEvent.click(dialog.getByRole('button', { name: 'Guardar' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Hola, Laura' })).toBeInTheDocument();
-    expect(putBodies()).toEqual([[SECTION_PATH, { hash: HASH, data: { ...SEO, titulo: 'Mi cambio' } }]]);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Hola, Laura' }),
+    ).toBeInTheDocument();
+    expect(putBodies()).toEqual([
+      [SECTION_PATH, { hash: HASH, data: { ...SEO, titulo: 'Mi cambio' } }],
+    ]);
   });
 
   test('si "Guardar" falla, se queda en la sección y muestra el error', async () => {
@@ -347,7 +357,10 @@ test('si la sección no carga, lo dice y "Reintentar" la vuelve a pedir', async 
     [SECTION_PATH]: () => {
       attempts += 1;
       return attempts === 1
-        ? Response.json({ error: { code: 'internal_error', message: 'Tuvimos un problema.' } }, { status: 500 })
+        ? Response.json(
+            { error: { code: 'internal_error', message: 'Tuvimos un problema.' } },
+            { status: 500 },
+          )
         : Response.json({ seccion: 'seo', data: SEO, hash: HASH });
     },
   });

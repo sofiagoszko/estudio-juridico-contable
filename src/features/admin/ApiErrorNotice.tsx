@@ -12,7 +12,10 @@ interface ApiErrorNoticeProps {
 export function ApiErrorNotice({ error, onRetry }: ApiErrorNoticeProps) {
   if (error.kind === 'session') {
     return (
-      <div role="alert" className="flex flex-col items-start gap-3 rounded border-2 border-error-700 bg-white p-5">
+      <div
+        role="alert"
+        className="flex flex-col items-start gap-3 rounded border-2 border-error-700 bg-white p-5"
+      >
         <p className="flex items-start gap-2 font-semibold text-error-700">
           <ErrorIcon />
           Tu sesión venció
@@ -22,15 +25,17 @@ export function ApiErrorNotice({ error, onRetry }: ApiErrorNoticeProps) {
           estabas editando sigue acá.
         </p>
         <ButtonLink href={ADMIN_PATH} target="_blank" size="small">
-          Volver a entrar{' '}
-          <span className="sr-only">(se abre en otra pestaña)</span>
+          Volver a entrar <span className="sr-only">(se abre en otra pestaña)</span>
         </ButtonLink>
       </div>
     );
   }
 
   return (
-    <div role="alert" className="flex flex-col items-start gap-3 rounded border-2 border-error-700 bg-white p-5">
+    <div
+      role="alert"
+      className="flex flex-col items-start gap-3 rounded border-2 border-error-700 bg-white p-5"
+    >
       <p className="flex items-start gap-2 font-semibold text-error-700">
         <ErrorIcon />
         {error.message}

@@ -2,9 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { type ApiError, toApiError } from '@/lib/api';
 
 export type ResourceState<T> =
-  | { status: 'loading' }
-  | { status: 'error'; error: ApiError }
-  | { status: 'ready'; data: T };
+  { status: 'loading' } | { status: 'error'; error: ApiError } | { status: 'ready'; data: T };
 
 export type Resource<T> = ResourceState<T> & {
   reload: () => void;

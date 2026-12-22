@@ -60,8 +60,7 @@ export function AdminLayout() {
             target="_blank"
             className="inline-flex min-h-11 items-center text-ui-sm text-night-900 underline underline-offset-3 hover:text-accent-600"
           >
-            Ver el sitio{' '}
-            <span className="sr-only">(se abre en otra pestaña)</span>
+            Ver el sitio <span className="sr-only">(se abre en otra pestaña)</span>
           </a>
         </div>
         <SidebarNav dirty={dirty} />

@@ -80,8 +80,7 @@ function ErrorMessage({
       )}
       {error.kind === 'session' && (
         <a href={ADMIN_PATH} target="_blank" className={LINK_STYLES.action}>
-          Volver a entrar{' '}
-          <span className="sr-only">(se abre en otra pestaña)</span>
+          Volver a entrar <span className="sr-only">(se abre en otra pestaña)</span>
         </a>
       )}
     </div>

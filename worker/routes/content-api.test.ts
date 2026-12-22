@@ -238,7 +238,9 @@ describe('lectura del panel', () => {
     await save('seo', { ...example.seo, titulo: 'Otro' });
     await save('portada', portadaTitled('Segunda'));
 
-    const filtered = await (await getAdmin('/versions?seccion=portada')).json<{
+    const filtered = await (
+      await getAdmin('/versions?seccion=portada')
+    ).json<{
       versions: { seccion: Seccion; updatedBy: string }[];
     }>();
     const all = await (await getAdmin('/versions')).json<{ versions: { seccion: Seccion }[] }>();
@@ -263,15 +265,20 @@ describe('lectura del panel', () => {
     });
   });
 
-  test.each(['/me', '/soporte', '/content', '/content/portada', '/resumen', '/versions', '/inexistente'])(
-    'GET /api/admin%s sin sesión da 401 y no se guarda en caché',
-    async (path) => {
-      const response = await request(`/api/admin${path}`);
+  test.each([
+    '/me',
+    '/soporte',
+    '/content',
+    '/content/portada',
+    '/resumen',
+    '/versions',
+    '/inexistente',
+  ])('GET /api/admin%s sin sesión da 401 y no se guarda en caché', async (path) => {
+    const response = await request(`/api/admin${path}`);
 
-      expect(response.status).toBe(401);
-      expect(response.headers.get('Cache-Control')).toBe('no-store');
-    },
-  );
+    expect(response.status).toBe(401);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+  });
 });
 
 describe('PUT /api/admin/content/:seccion', () => {
@@ -328,7 +335,10 @@ describe('PUT /api/admin/content/:seccion', () => {
     });
 
     test('datos inválidos, con 400 y el detalle de cada campo', async () => {
-      const response = await put('portada', { ...body, data: { ...portadaTitled(''), bajada: '' } });
+      const response = await put('portada', {
+        ...body,
+        data: { ...portadaTitled(''), bajada: '' },
+      });
 
       expect(response.status).toBe(400);
       expect(await response.json()).toEqual({
@@ -370,7 +380,9 @@ describe('PUT /api/admin/content/:seccion', () => {
     });
 
     test('otro origen, con 403', async () => {
-      expect((await put('portada', body, { Origin: 'https://malicioso.example' })).status).toBe(403);
+      expect((await put('portada', body, { Origin: 'https://malicioso.example' })).status).toBe(
+        403,
+      );
     });
 
     test('un cuerpo que no es JSON, con 415', async () => {

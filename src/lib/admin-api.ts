@@ -39,11 +39,9 @@ export const fetchSection = <Schema extends z.ZodType>(
   schema: Schema,
   signal?: AbortSignal,
 ) =>
-  apiRequest(
-    `${ADMIN_API_PATH}/content/${seccion}`,
-    z.object({ data: schema, hash: z.string() }),
-    { signal },
-  );
+  apiRequest(`${ADMIN_API_PATH}/content/${seccion}`, z.object({ data: schema, hash: z.string() }), {
+    signal,
+  });
 
 export async function saveSection(seccion: Seccion, hash: string, data: unknown): Promise<string> {
   const saved = await apiRequest(`${ADMIN_API_PATH}/content/${seccion}`, hashSchema, {

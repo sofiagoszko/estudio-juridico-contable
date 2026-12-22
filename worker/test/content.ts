@@ -43,4 +43,4 @@ export function kvRecordingReads() {
   return { kv, reads };
 }
 
-export const storedKeys =async () => (await env.CONTENT.list()).keys.map(({ name }) => name);
+export const storedKeys = async () => (await env.CONTENT.list()).keys.map(({ name }) => name);

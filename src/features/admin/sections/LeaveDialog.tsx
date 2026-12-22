@@ -16,7 +16,13 @@ export function LeaveDialog({ title, saving, onSave, onDiscard, onStay }: LeaveD
       onClose={saving ? () => undefined : onStay}
       actions={
         <>
-          <Button variant="secondary" size="small" onClick={onStay} disabled={saving} data-autofocus>
+          <Button
+            variant="secondary"
+            size="small"
+            onClick={onStay}
+            disabled={saving}
+            data-autofocus
+          >
             Seguir editando
           </Button>
           <Button variant="secondary" size="small" onClick={onDiscard} disabled={saving}>

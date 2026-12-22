@@ -33,7 +33,11 @@ export function parseMarkdown(source: string): Block[] {
       closeParagraph();
     } else if (heading?.[1] && heading[2] !== undefined) {
       closeParagraph();
-      blocks.push({ type: 'heading', level: headingLevel(heading[1].length), content: parseInline(heading[2]) });
+      blocks.push({
+        type: 'heading',
+        level: headingLevel(heading[1].length),
+        content: parseInline(heading[2]),
+      });
     } else if (unordered?.[1] !== undefined || ordered?.[1] !== undefined) {
       closeParagraph();
       addListItem(blocks, ordered !== null, unordered?.[1] ?? ordered?.[1] ?? '');

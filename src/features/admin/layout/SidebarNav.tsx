@@ -14,7 +14,11 @@ interface SidebarNavProps {
 export function SidebarNav({ dirty, onNavigate }: SidebarNavProps) {
   const items = [
     { to: ADMIN_PATH, label: ADMIN_LABELS.home, seccion: null },
-    ...ADMIN_SECTIONS.map(({ seccion, label }) => ({ to: adminSectionPath(seccion), label, seccion })),
+    ...ADMIN_SECTIONS.map(({ seccion, label }) => ({
+      to: adminSectionPath(seccion),
+      label,
+      seccion,
+    })),
     { to: ADMIN_VERSIONS_PATH, label: ADMIN_LABELS.versions, seccion: null },
   ];
 
@@ -28,7 +32,10 @@ export function SidebarNav({ dirty, onNavigate }: SidebarNavProps) {
               {seccion && dirty.has(seccion) && (
                 <>
                   {' '}
-                  <span aria-hidden="true" className="size-2.5 flex-none rounded-full bg-accent-600" />
+                  <span
+                    aria-hidden="true"
+                    className="size-2.5 flex-none rounded-full bg-accent-600"
+                  />
                   <span className="sr-only">(con cambios sin guardar)</span>
                 </>
               )}

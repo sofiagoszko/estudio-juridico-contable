@@ -17,7 +17,9 @@ describe('saludo', () => {
     mockApi(defaultHandlers());
     renderPanel();
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Hola, Laura' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Hola, Laura' }),
+    ).toBeInTheDocument();
   });
 
   test('sin nombre, solo "Hola", y abajo se ve el mail', async () => {
@@ -62,7 +64,10 @@ test('si el resumen falla, lo dice y "Reintentar" lo vuelve a pedir', async () =
   const fetchMock = mockApi({
     ...handlers,
     '/api/admin/resumen': () =>
-      Response.json({ error: { code: 'internal_error', message: 'Tuvimos un problema.' } }, { status: 500 }),
+      Response.json(
+        { error: { code: 'internal_error', message: 'Tuvimos un problema.' } },
+        { status: 500 },
+      ),
   });
   renderPanel();
 

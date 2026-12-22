@@ -96,9 +96,7 @@ test('desde la política de privacidad, la navegación vuelve a las secciones de
     link.getAttribute('href'),
   );
 
-  expect(hrefs).toEqual(
-    expect.arrayContaining(['/#inicio', '/#s-juridica-laboral', '/#contacto']),
-  );
+  expect(hrefs).toEqual(expect.arrayContaining(['/#inicio', '/#s-juridica-laboral', '/#contacto']));
   expect(hrefs.filter((href) => href?.startsWith('#'))).toEqual([]);
 });
 

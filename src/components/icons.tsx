@@ -60,7 +60,14 @@ export function CheckIcon() {
 
 export function ErrorIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true" className="mt-0.5 flex-none">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 18 18"
+      fill="none"
+      aria-hidden="true"
+      className="mt-0.5 flex-none"
+    >
       <circle cx="9" cy="9" r="7.25" stroke="currentColor" strokeWidth="1.5" />
       <path d="M9 5v5M9 12.5v.5" stroke="currentColor" strokeWidth="1.5" />
     </svg>
@@ -70,7 +77,15 @@ export function ErrorIcon() {
 export function SidebarIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <rect x="2.75" y="3.75" width="14.5" height="12.5" rx="2" stroke="currentColor" strokeWidth="1.5" />
+      <rect
+        x="2.75"
+        y="3.75"
+        width="14.5"
+        height="12.5"
+        rx="2"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
       <path d="M7.75 4v12" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   );

@@ -31,7 +31,9 @@ test('si no hay contacto de soporte cargado, lo dice en lugar de mostrar botones
   mockApi({ ...defaultHandlers(), '/api/admin/soporte': () => Response.json({ soporte: null }) });
   renderPanel('/admin/ayuda');
 
-  expect(await screen.findByText('Por ahora no hay un contacto de soporte cargado.')).toBeInTheDocument();
+  expect(
+    await screen.findByText('Por ahora no hay un contacto de soporte cargado.'),
+  ).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: /WhatsApp/ })).not.toBeInTheDocument();
 });
 

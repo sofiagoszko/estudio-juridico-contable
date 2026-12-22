@@ -48,12 +48,11 @@ export function HelpPage() {
                 variant="secondary"
               >
                 <WhatsappIcon />
-                Escribir por WhatsApp{' '}
-                <span className="sr-only">(se abre en otra pestaña)</span>
+                Escribir por WhatsApp <span className="sr-only">(se abre en otra pestaña)</span>
               </ButtonLink>
               <p>
-                O por mail a{' '}
-                <Link href={`mailto:${support.data.email}`}>{support.data.email}</Link>.
+                O por mail a <Link href={`mailto:${support.data.email}`}>{support.data.email}</Link>
+                .
               </p>
             </>
           ) : (

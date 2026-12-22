@@ -31,7 +31,9 @@ export function AdminHome() {
       <ul className="overflow-hidden rounded border border-line bg-white">
         {ADMIN_SECTIONS.map(({ seccion, label }) => {
           const meta =
-            summary.status === 'ready' ? summary.data.find((item) => item.seccion === seccion) : null;
+            summary.status === 'ready'
+              ? summary.data.find((item) => item.seccion === seccion)
+              : null;
 
           return (
             <li key={seccion} className="border-b border-line-soft last:border-b-0">
