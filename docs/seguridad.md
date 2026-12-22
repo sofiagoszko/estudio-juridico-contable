@@ -230,6 +230,25 @@ Qué admite el formato y por qué se eligió Tiptap: [tecnica.md](tecnica.md#tex
 - **Dirección con `%2e%2e`:** el navegador y Cloudflare la convierten en `..` y resuelven la ruta antes de que llegue al Worker, así que nunca entra en `/media`.
 - `nosniff`, que ya va en todas las respuestas, impide que el navegador adivine otro tipo.
 
+### Subida desde el panel
+
+`POST /api/admin/media` escribe en R2 un archivo que manda el navegador, así que no se confía en nada de lo que dice:
+
+| Control | Qué evita |
+|---|---|
+| Sesión de Access y `Origin` igual a `ALLOWED_ORIGIN` | Que alguien sin sesión, o otro sitio con la sesión de una usuaria, suba archivos |
+| `Content-Type: image/…` | Un formulario de otro sitio puede enviar `multipart/form-data` o `text/plain` sin pedir permiso al navegador. Con otro tipo, el navegador pregunta antes (CORS) y el Worker no lo permite. Es una barrera más, igual que JSON en el `PUT`; no decide qué es el archivo |
+| Hasta 2 MB, cortado mientras llega (`bodyLimit`) | Llenar R2 o la memoria del Worker con un archivo enorme |
+| Tipo real por los primeros bytes, solo WebP o JPEG | Un PDF, un HTML o un SVG renombrados a `.jpg`. SVG queda afuera porque puede tener scripts |
+| Medidas exactas del uso, leídas del encabezado | Archivos que no salieron del recorte del panel |
+| Clave generada por el Worker (`<uso>/<uuid>.<ext>`) | Pisar otra imagen, elegir dónde escribir en el bucket o usar una clave con `..` |
+
+- **La imagen no se publica al subirla:** queda publicada recién con el `PUT` de la sección, que vuelve a validar la clave con `CLAVE_IMAGEN`.
+- **Los logs no llevan la imagen** ni la query: solo lo de siempre (ver [Errores y logs](#errores-y-logs)).
+- **Sin `blob:` en la CSP:** la vista previa del recorte se dibuja en un `<canvas>`, así que `img-src` sigue siendo `'self'`.
+- **Sin cambios en `frame-src`:** la vista previa de la portada usa un `<iframe>` sin `src`, del mismo origen, que no pide nada a la red. Hereda la CSP del panel, es `inert` y no recibe foco ni clics.
+- **Imágenes sin usar:** no se borran (ver `tecnica.md`, "Imágenes sin usar"). Una usuaria del panel podría subir muchas sin guardar; se acepta porque solo entran las profesionales, con Access, y cada archivo tiene un tope de 2 MB.
+
 ## SEO e indexación
 
 **Escape:** los valores del contenido que van al HTML (título, descripción e imagen) pasan por un `escapeHtml` propio antes de insertarse, y el `<title>` se reemplaza como texto, no como HTML. Un título con `<script>` llega como texto. Hay tests que lo demuestran.

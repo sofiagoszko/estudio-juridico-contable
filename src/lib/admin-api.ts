@@ -1,4 +1,6 @@
+import { CLAVE_IMAGEN } from '@shared/content/schema';
 import { SECCIONES, type Seccion } from '@shared/content/sections';
+import type { UsoImagen } from '@shared/media';
 import { supportContactSchema } from '@shared/support-contact';
 import * as z from 'zod';
 import { ADMIN_API_PATH } from '@/config';
@@ -19,6 +21,8 @@ const summarySchema = z.object({
 const supportSchema = z.object({ soporte: supportContactSchema.nullable() });
 
 const hashSchema = z.object({ hash: z.string() });
+
+const uploadSchema = z.object({ clave: z.string().regex(CLAVE_IMAGEN) });
 
 export type Me = z.infer<typeof meSchema>;
 export type SectionSummary = z.infer<typeof summarySchema>['secciones'][number];
@@ -49,4 +53,14 @@ export async function saveSection(seccion: Seccion, hash: string, data: unknown)
     body: { hash, data },
   });
   return saved.hash;
+}
+
+export async function uploadImage(uso: UsoImagen, image: Blob, signal?: AbortSignal) {
+  const query = new URLSearchParams({ uso }).toString();
+  const uploaded = await apiRequest(`${ADMIN_API_PATH}/media?${query}`, uploadSchema, {
+    method: 'POST',
+    body: image,
+    signal,
+  });
+  return uploaded.clave;
 }

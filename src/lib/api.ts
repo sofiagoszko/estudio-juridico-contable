@@ -52,7 +52,7 @@ const errorBodySchema = z.object({
 });
 
 interface RequestOptions {
-  method?: 'GET' | 'PUT';
+  method?: 'GET' | 'PUT' | 'POST';
   body?: unknown;
   signal?: AbortSignal;
   fetchFn?: typeof fetch;
@@ -70,11 +70,8 @@ export async function apiRequest<Schema extends z.ZodType>(
       signal,
       redirect: 'manual',
       credentials: 'same-origin',
-      headers: {
-        Accept: 'application/json',
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: { Accept: 'application/json', ...contentTypeOf(body) },
+      body: bodyOf(body),
     });
   } catch (error) {
     if (signal?.aborted) throw error;
@@ -94,6 +91,14 @@ export async function apiRequest<Schema extends z.ZodType>(
   }
   return parsed.data;
 }
+
+function contentTypeOf(body: unknown): Record<string, string> {
+  if (body === undefined) return {};
+  return { 'Content-Type': body instanceof Blob ? body.type : 'application/json' };
+}
+
+const bodyOf = (body: unknown) =>
+  body === undefined || body instanceof Blob ? body : JSON.stringify(body);
 
 async function errorFrom(response: Response): Promise<ApiError> {
   const kind = KIND_BY_STATUS[response.status] ?? 'server';

@@ -337,7 +337,7 @@ describe('PUT /api/admin/content/:seccion', () => {
     test('datos inválidos, con 400 y el detalle de cada campo', async () => {
       const response = await put('portada', {
         ...body,
-        data: { ...portadaTitled(''), bajada: '' },
+        data: { ...portadaTitled(''), subtitulo: '' },
       });
 
       expect(response.status).toBe(400);
@@ -347,7 +347,7 @@ describe('PUT /api/admin/content/:seccion', () => {
           message: 'Hay datos que corregir. Revisá los campos marcados.',
           fields: [
             { path: 'data.titulo', message: 'Completá el título de la portada.' },
-            { path: 'data.bajada', message: 'Completá la bajada de la portada.' },
+            { path: 'data.subtitulo', message: 'Completá el subtítulo de la portada.' },
           ],
         },
       });

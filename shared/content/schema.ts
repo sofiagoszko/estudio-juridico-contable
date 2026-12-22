@@ -125,7 +125,7 @@ export const contentSchema = z.object(
       {
         rotulo: texto('el rótulo de la portada', 60),
         titulo: texto('el título de la portada', 80),
-        bajada: texto('la bajada de la portada', 300),
+        subtitulo: texto('el subtítulo de la portada', 300),
         imagen,
         imagenMovil: imagen,
       },

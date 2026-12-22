@@ -136,7 +136,6 @@ describe('barra lateral', () => {
       'Contacto y pie',
       'SEO',
       'Privacidad',
-      'Últimas versiones',
     ]);
     await screen.findByRole('heading', { level: 1, name: 'Hola, Laura' });
   });

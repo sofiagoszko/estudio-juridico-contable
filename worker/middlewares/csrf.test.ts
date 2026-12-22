@@ -2,15 +2,17 @@ import { env } from 'cloudflare:workers';
 import { Hono } from 'hono';
 import { expect, test } from 'vitest';
 import type { AppEnv } from '../app-env';
-import { requireAllowedOrigin, requireJson } from './csrf';
+import { requireAllowedOrigin, requireImage, requireJson } from './csrf';
 import { errorHandler } from './error-handler';
 
 const ALLOWED_ORIGIN = 'https://estudio.example';
 const JSON_TYPE = 'application/json';
+const MEDIA_PATH = '/api/admin/media';
 
 const app = new Hono<AppEnv>()
   .use('/api/*', requireAllowedOrigin)
-  .use('/api/admin/*', requireJson)
+  .use('/api/admin/content', requireJson)
+  .use(MEDIA_PATH, requireImage)
   .all('*', (c) => c.text('ok'));
 app.onError(errorHandler);
 
@@ -84,6 +86,36 @@ test.each([JSON_TYPE, 'application/json; charset=utf-8', 'Application/JSON'])(
     expect(response.status).toBe(200);
   },
 );
+
+test.each([
+  ['text/plain', { 'Content-Type': 'text/plain' }],
+  ['un formulario con archivos', { 'Content-Type': 'multipart/form-data; boundary=x' }],
+  ['JSON', { 'Content-Type': JSON_TYPE }],
+  ['ningún tipo', {}],
+])('POST de una imagen con %s da 415', async (_case, headers) => {
+  const response = await request('POST', { Origin: ALLOWED_ORIGIN, ...headers }, MEDIA_PATH);
+
+  expect(response.status).toBe(415);
+});
+
+test.each(['image/webp', 'image/jpeg', 'Image/JPEG'])(
+  'POST de una imagen con el origen correcto y "%s" pasa',
+  async (contentType) => {
+    const response = await request(
+      'POST',
+      { Origin: ALLOWED_ORIGIN, 'Content-Type': contentType },
+      MEDIA_PATH,
+    );
+
+    expect(response.status).toBe(200);
+  },
+);
+
+test('POST de una imagen sin el origen correcto da 403 antes de mirar el tipo', async () => {
+  const response = await request('POST', { 'Content-Type': 'image/webp' }, MEDIA_PATH);
+
+  expect(response.status).toBe(403);
+});
 
 test('fuera del panel se exige el origen, pero no JSON', async () => {
   const path = '/api/contact';
