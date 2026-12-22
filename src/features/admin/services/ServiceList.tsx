@@ -17,9 +17,9 @@ import {
 } from '@/components/icons';
 import { TextAreaField } from '@/components/TextAreaField';
 import { TextField } from '@/components/TextField';
+import { counter } from '@/features/admin/sections/field-limits';
 import { useSaveStatus } from '@/features/admin/sections/useSectionSave';
 import {
-  counter,
   displayName,
   emptyService,
   LIMITS,

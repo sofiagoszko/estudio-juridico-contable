@@ -1,7 +1,7 @@
 import type { Area, Profesional, Servicio } from '@shared/content/schema';
 import { type DatosSecciones, seccionSchemas } from '@shared/content/sections';
 import { useOutletContext } from 'react-router';
-import type * as z from 'zod';
+import { maxOf } from '@/features/admin/sections/field-limits';
 import { serviceId } from '@/utils/service-id';
 
 export type AreaValues = DatosSecciones['servicios-juridicos'];
@@ -32,8 +32,6 @@ export const displayName = (titulo: string) => titulo.trim() || 'Servicio sin tÃ
 const areaShape = seccionSchemas['servicios-juridicos'].shape;
 const serviceShape = areaShape.servicios.element.shape;
 
-const maxOf = (schema: z.ZodString) => schema.maxLength ?? Infinity;
-
 export const LIMITS = {
   areaTitulo: maxOf(areaShape.titulo),
   areaDescripcion: maxOf(areaShape.descripcion),
@@ -43,9 +41,6 @@ export const LIMITS = {
   descripcion: maxOf(serviceShape.descripcion),
   mensajeWhatsapp: maxOf(serviceShape.mensajeWhatsapp.unwrap()),
 };
-
-export const counter = (value: string | undefined, max: number) =>
-  Number.isFinite(max) ? { length: (value ?? '').length, max } : undefined;
 
 export function withMessages<Values extends { servicios: Servicio[] }>(data: Values): Values {
   return {

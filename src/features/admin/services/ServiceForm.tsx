@@ -9,10 +9,10 @@ import { LINK_STYLES } from '@/components/link-styles';
 import { TextAreaField } from '@/components/TextAreaField';
 import { TextField } from '@/components/TextField';
 import { KEEP_FOCUS } from '@/features/admin/navigation';
+import { counter } from '@/features/admin/sections/field-limits';
 import { useSaveStatus } from '@/features/admin/sections/useSectionSave';
 import {
   type AreaValues,
-  counter,
   displayName,
   LIMITS,
   professionalOf,

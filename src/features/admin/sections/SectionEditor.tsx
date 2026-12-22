@@ -2,6 +2,7 @@ import type { Seccion } from '@shared/content/sections';
 import { type ReactNode, useRef } from 'react';
 import type { FieldValues } from 'react-hook-form';
 import type * as z from 'zod';
+import { Skeleton, SkeletonBlock } from '@/components/Skeleton';
 import { ApiErrorNotice } from '@/features/admin/ApiErrorNotice';
 import { PageTitle } from '@/features/admin/layout/PageTitle';
 import { SectionForm } from '@/features/admin/sections/SectionForm';
@@ -63,14 +64,13 @@ export function SectionEditor<Values extends FieldValues>({
 
 function SectionSkeleton() {
   return (
-    <div className="flex flex-col gap-6">
-      <span className="sr-only">Cargando…</span>
+    <Skeleton className="flex flex-col gap-6">
       {[0, 1, 2].map((field) => (
-        <div key={field} aria-hidden="true" className="flex flex-col gap-2">
-          <span className="skeleton h-5 w-40" />
-          <span className="skeleton h-12 w-full" />
+        <div key={field} className="flex flex-col gap-2">
+          <SkeletonBlock className="h-5 w-40" />
+          <SkeletonBlock className="h-12 w-full" />
         </div>
       ))}
-    </div>
+    </Skeleton>
   );
 }
