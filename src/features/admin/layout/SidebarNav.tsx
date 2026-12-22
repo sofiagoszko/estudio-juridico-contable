@@ -1,6 +1,6 @@
 import type { Seccion } from '@shared/content/sections';
 import { NavLink } from 'react-router';
-import { ADMIN_PATH, ADMIN_SECTIONS, ADMIN_VERSIONS_PATH, adminSectionPath } from '@/config';
+import { ADMIN_PATH, ADMIN_SECTIONS, adminSectionPath } from '@/config';
 import { ADMIN_LABELS } from '@/features/admin/navigation';
 
 const LINK =
@@ -19,7 +19,6 @@ export function SidebarNav({ dirty, onNavigate }: SidebarNavProps) {
       label,
       seccion,
     })),
-    { to: ADMIN_VERSIONS_PATH, label: ADMIN_LABELS.versions, seccion: null },
   ];
 
   return (

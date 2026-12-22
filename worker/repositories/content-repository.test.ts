@@ -142,12 +142,12 @@ describe('guardado', () => {
   test('el hash no cambia si las claves llegan en otro orden', async () => {
     const repository = createRepository();
     const hash = await savePortada(repository, 'Estudio nuevo');
-    const { imagenMovil, imagen, bajada, titulo, rotulo } = portadaTitled('Estudio nuevo');
+    const { imagenMovil, imagen, subtitulo, titulo, rotulo } = portadaTitled('Estudio nuevo');
 
     expect(
       await repository.saveSection(
         'portada',
-        { imagenMovil, imagen, bajada, titulo, rotulo },
+        { imagenMovil, imagen, subtitulo, titulo, rotulo },
         'hash-viejo',
         LAURA,
       ),

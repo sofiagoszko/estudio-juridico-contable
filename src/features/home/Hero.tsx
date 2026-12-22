@@ -1,4 +1,5 @@
 import type { Content } from '@shared/content/schema';
+import type { ReactNode } from 'react';
 import { ButtonLink } from '@/components/ButtonLink';
 import { Container } from '@/components/Container';
 import { SectionLabel } from '@/components/SectionLabel';
@@ -6,20 +7,27 @@ import { ANCHORS } from '@/features/layout/navigation';
 import { mediaUrl } from '@/utils/media';
 
 export const HERO_FRAME =
-  'on-night relative flex min-h-[min(40rem,100svh)] items-end overflow-hidden bg-night-900 pt-28 pb-14 text-white md:min-h-[min(48.75rem,95svh)] md:pt-32';
+  'on-night relative flex min-h-[min(35rem,100svh)] items-end overflow-hidden bg-night-900 pt-28 pb-14 text-white md:min-h-[min(40rem,80svh)] md:pt-32';
 
-export function Hero({ hero }: { hero: Content['portada'] }) {
+interface HeroProps {
+  hero: Content['portada'];
+  background?: ReactNode;
+}
+
+export function Hero({ hero, background }: HeroProps) {
   return (
     <section id={ANCHORS.home} className={`${HERO_FRAME} scroll-mt-header`}>
-      <picture>
-        <source media="(max-width: 45rem)" srcSet={mediaUrl(hero.imagenMovil)} />
-        <img
-          src={mediaUrl(hero.imagen)}
-          alt=""
-          fetchPriority="high"
-          className="absolute inset-0 size-full object-cover"
-        />
-      </picture>
+      {background ?? (
+        <picture>
+          <source media="(max-width: 45rem)" srcSet={mediaUrl(hero.imagenMovil)} />
+          <img
+            src={mediaUrl(hero.imagen)}
+            alt=""
+            fetchPriority="high"
+            className="absolute inset-0 size-full object-cover"
+          />
+        </picture>
+      )}
       <div aria-hidden="true" className="absolute inset-0 bg-night-900/65" />
       <div className="relative w-full">
         <Container>
@@ -29,7 +37,7 @@ export function Hero({ hero }: { hero: Content['portada'] }) {
               <h1 className="max-w-190 text-display font-normal">{hero.titulo}</h1>
             </div>
             <div className="flex min-w-0 flex-[0_1_26.25rem] flex-col gap-6">
-              <p className="text-lead">{hero.bajada}</p>
+              <p className="text-lead">{hero.subtitulo}</p>
               <div className="flex flex-wrap gap-3">
                 <ButtonLink variant="light" href={`#${ANCHORS.contact}`}>
                   Consultanos

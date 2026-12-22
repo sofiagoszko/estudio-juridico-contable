@@ -1,4 +1,5 @@
 import type { Seccion } from '@shared/content/sections';
+import type { UsoImagen } from '@shared/media';
 
 export const CONTENT_API_PATH = '/api/content';
 export const FALLBACK_CONTACT_EMAIL = 'contacto@example.com';
@@ -26,7 +27,6 @@ export const ADMIN_PATH = '/admin';
 export const ADMIN_API_PATH = '/api/admin';
 export const ADMIN_LOGOUT_PATH = '/cdn-cgi/access/logout';
 export const ADMIN_HELP_PATH = `${ADMIN_PATH}/ayuda`;
-export const ADMIN_VERSIONS_PATH = `${ADMIN_PATH}/versiones`;
 export const ADMIN_SIDEBAR_STORAGE_KEY = 'panel:barra-plegada';
 export const ADMIN_TIME_ZONE = 'America/Argentina/Buenos_Aires';
 
@@ -42,3 +42,30 @@ export const ADMIN_SECTIONS = [
 ] as const satisfies readonly { seccion: Seccion; label: string }[];
 
 export const adminSectionPath = (seccion: Seccion) => `${ADMIN_PATH}/${seccion}`;
+
+export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png'];
+export const MAX_SOURCE_IMAGE_MB = 30;
+export const MAX_SOURCE_IMAGE_BYTES = MAX_SOURCE_IMAGE_MB * 1024 * 1024;
+export const IMAGE_QUALITY_STEPS = [0.85, 0.75, 0.6];
+export const CROP_PREVIEW_WIDTH = 960;
+export const CROP_KEY_STEP = 0.05;
+
+export const MIN_SOURCE_SCALE: Record<UsoImagen, number> = {
+  portada: 0.64,
+  'portada-movil': 0.64,
+  profesional: 2 / 3,
+  seo: 2 / 3,
+};
+
+export const PREVIEW_VIEWPORTS = {
+  computadora: { width: 1440, height: 900 },
+  celular: { width: 390, height: 844 },
+};
+
+// Algunas apps no muestran WebP al compartir un enlace, así que la imagen de SEO va en JPG.
+export const IMAGE_FORMAT_BY_USE: Record<UsoImagen, 'image/webp' | 'image/jpeg'> = {
+  portada: 'image/webp',
+  'portada-movil': 'image/webp',
+  profesional: 'image/webp',
+  seo: 'image/jpeg',
+};

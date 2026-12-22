@@ -42,6 +42,24 @@ describe('apiRequest', () => {
     });
   });
 
+  test('envía un archivo tal cual, con su tipo', async () => {
+    const fetchFn = respond(Response.json({ ok: true }));
+    const image = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/webp' });
+
+    await apiRequest('/api/admin/media?uso=portada', okSchema, {
+      method: 'POST',
+      body: image,
+      fetchFn,
+    });
+
+    const [, init] = fetchFn.mock.calls[0] ?? [];
+    expect(init).toMatchObject({
+      method: 'POST',
+      headers: { 'Content-Type': 'image/webp' },
+      body: image,
+    });
+  });
+
   test('400: usa el mensaje del Worker y conserva los errores por campo', async () => {
     const fields = [{ path: 'data.titulo', message: 'Completá el título.' }];
 
