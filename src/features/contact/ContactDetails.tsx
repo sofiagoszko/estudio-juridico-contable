@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react';
-import type { Profesional } from '@shared/content/schema';
-import { profesionalDeArea } from '@shared/whatsapp';
+import type { Profesionales } from '@shared/content/schema';
 import { Link } from '@/components/Link';
 import { CONTACT_AREAS } from '@/config';
 import { telHref } from '@/utils/phone';
 
 interface ContactDetailsProps {
-  professionals: Profesional[];
+  professionals: Profesionales;
   schedule: string;
 }
 
@@ -17,7 +16,7 @@ export function ContactDetails({ professionals, schedule }: ContactDetailsProps)
       className="flex min-w-0 flex-[4_1_18.75rem] flex-col gap-7"
     >
       {CONTACT_AREAS.map(({ area, title }) => {
-        const { nombre, telefono, email } = profesionalDeArea(professionals, area);
+        const { nombre, telefono, email } = professionals[area];
 
         return (
           <DetailBlock key={area} title={title}>

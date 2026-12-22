@@ -5,7 +5,7 @@ import { Header } from '@/features/layout/Header';
 import { ANCHORS } from '@/features/layout/navigation';
 
 interface SiteLayoutProps {
-  content: Pick<Content, 'areas' | 'profesionales' | 'pie'>;
+  content: Pick<Content, 'areas' | 'profesionales' | 'footer'>;
   solidHeader?: boolean;
   children: ReactNode;
 }

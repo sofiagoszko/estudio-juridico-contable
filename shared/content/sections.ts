@@ -7,7 +7,7 @@ export const SECCIONES = [
   'servicios-contables',
   'nosotras',
   'profesionales',
-  'contacto-pie',
+  'contacto-footer',
   'seo',
   'privacidad',
 ] as const;
@@ -22,8 +22,8 @@ export const seccionSchemas = {
   'servicios-contables': shape.areas.shape.contable,
   nosotras: shape.nosotras,
   profesionales: shape.profesionales,
-  'contacto-pie': z.object(
-    { contacto: shape.contacto, pie: shape.pie },
+  'contacto-footer': z.object(
+    { contacto: shape.contacto, footer: shape.footer },
     { error: 'Falta completar esta sección.' },
   ),
   seo: shape.seo,

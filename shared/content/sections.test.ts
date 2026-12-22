@@ -11,7 +11,7 @@ test.each<[string, unknown]>([
   ['servicios-contables', example.areas.contable],
   ['nosotras', example.nosotras],
   ['profesionales', example.profesionales],
-  ['contacto-pie', { contacto: example.contacto, pie: example.pie }],
+  ['contacto-footer', { contacto: example.contacto, footer: example.footer }],
   ['seo', example.seo],
   ['privacidad', example.privacidad],
 ])('la parte "%s" del ejemplo valida con su esquema y no pierde campos', (seccion, datos) => {
@@ -25,7 +25,7 @@ test('avisa en español si falta una sección', () => {
   expect(seccionSchemas.portada.safeParse(undefined).error?.issues).toMatchObject([
     { message: 'Falta completar esta sección.' },
   ]);
-  expect(seccionSchemas['contacto-pie'].safeParse(undefined).error?.issues).toMatchObject([
+  expect(seccionSchemas['contacto-footer'].safeParse(undefined).error?.issues).toMatchObject([
     { message: 'Falta completar esta sección.' },
   ]);
 });

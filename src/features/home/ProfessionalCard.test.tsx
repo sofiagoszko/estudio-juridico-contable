@@ -3,9 +3,8 @@ import { beforeEach, expect, test } from 'vitest';
 import ejemplo from '@shared/content/ejemplo.json';
 import { contentSchema } from '@shared/content/schema';
 import { ProfessionalCard } from '@/features/home/ProfessionalCard';
-import { profesionalDeArea } from '@shared/whatsapp';
 
-const laura = profesionalDeArea(contentSchema.parse(ejemplo).profesionales, 'juridica');
+const laura = contentSchema.parse(ejemplo).profesionales.juridica;
 
 beforeEach(() => {
   render(<ProfessionalCard professional={laura} />);

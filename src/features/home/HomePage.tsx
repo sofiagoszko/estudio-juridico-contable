@@ -22,13 +22,13 @@ export function HomePage({ content }: { content: Content }) {
       <ServicesSection
         area="juridica"
         content={areas.juridica}
-        professionals={profesionales}
+        professional={profesionales.juridica}
         onLeaveMessage={handleLeaveMessage}
       />
       <ServicesSection
         area="contable"
         content={areas.contable}
-        professionals={profesionales}
+        professional={profesionales.contable}
         note={areas.contable.notaAbono}
         tone="mist"
         onLeaveMessage={handleLeaveMessage}

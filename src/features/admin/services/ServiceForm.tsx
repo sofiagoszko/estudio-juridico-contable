@@ -227,9 +227,9 @@ function ServiceFields({ index, servicio }: { index: number; servicio: Servicio 
               Usar el mensaje por defecto
             </Button>
           )}
-          {profesionales && profesional && (
+          {profesional && (
             <a
-              href={whatsappDeServicio(profesionales, area, servicio)}
+              href={whatsappDeServicio(profesional, servicio)}
               target="_blank"
               rel="noopener noreferrer"
               className={LINK_STYLES.plain}

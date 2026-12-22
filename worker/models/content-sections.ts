@@ -8,7 +8,7 @@ export function toSections(content: Content): DatosSecciones {
     'servicios-contables': content.areas.contable,
     nosotras: content.nosotras,
     profesionales: content.profesionales,
-    'contacto-pie': { contacto: content.contacto, pie: content.pie },
+    'contacto-footer': { contacto: content.contacto, footer: content.footer },
     seo: content.seo,
     privacidad: content.privacidad,
   };
@@ -23,8 +23,8 @@ export function toContent(sections: DatosSecciones): Content {
     },
     nosotras: sections.nosotras,
     profesionales: sections.profesionales,
-    contacto: sections['contacto-pie'].contacto,
-    pie: sections['contacto-pie'].pie,
+    contacto: sections['contacto-footer'].contacto,
+    footer: sections['contacto-footer'].footer,
     seo: sections.seo,
     privacidad: sections.privacidad,
   };

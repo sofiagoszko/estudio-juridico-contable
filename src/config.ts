@@ -36,7 +36,7 @@ export const ADMIN_SECTIONS = [
   { seccion: 'servicios-contables', label: 'Servicios contables' },
   { seccion: 'nosotras', label: 'Sobre nosotras' },
   { seccion: 'profesionales', label: 'Profesionales' },
-  { seccion: 'contacto-pie', label: 'Contacto y pie' },
+  { seccion: 'contacto-footer', label: 'Contacto y footer' },
   { seccion: 'seo', label: 'SEO' },
   { seccion: 'privacidad', label: 'Privacidad' },
 ] as const satisfies readonly { seccion: Seccion; label: string }[];

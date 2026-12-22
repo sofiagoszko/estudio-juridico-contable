@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { Content, Profesional } from '@shared/content/schema';
+import type { Content } from '@shared/content/schema';
 import { Link } from '@/components/Link';
 import { Section } from '@/components/Section';
 import { AREA_OPTIONS } from '@/config';
@@ -11,7 +11,7 @@ const LABEL = 'mb-1.5 block text-base font-semibold text-ink-900';
 
 interface ContactSectionProps {
   contact: Content['contacto'];
-  professionals: Profesional[];
+  professionals: Content['profesionales'];
   draft: ContactDraft;
   onDraftChange: (draft: ContactDraft) => void;
 }

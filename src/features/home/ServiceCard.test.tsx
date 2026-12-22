@@ -16,9 +16,8 @@ const service: Servicio = {
 function whatsappUrl(area: Area, props: Partial<Servicio> = {}) {
   render(
     <ServiceCard
-      area={area}
       service={{ ...service, ...props }}
-      professionals={profesionales}
+      professional={profesionales[area]}
       onLeaveMessage={() => {}}
     />,
   );
