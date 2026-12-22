@@ -189,6 +189,7 @@ Está en `src/features/admin/` y se abre en `/admin`. Cloudflare Access pide el 
 |---|---|
 | `/admin` | Inicio: "Hola, \<nombre\>" y la lista de secciones con su última modificación |
 | `/admin/<sección>` | Una por sección, con el nombre de `SECCIONES`: `/admin/portada`, `/admin/servicios-juridicos`… |
+| `/admin/servicios-juridicos/<id>` y `/admin/servicios-contables/<id>` | Alta o edición de un servicio. Ver [Servicios](#servicios) |
 | `/admin/versiones` | Últimas versiones |
 | `/admin/ayuda` | La guía de `docs/producto.md` y el contacto de soporte |
 | Cualquier otra dentro de `/admin` | "Página no encontrada" |
@@ -201,7 +202,8 @@ Servicios jurídicos y Servicios contables ya se editan (#24). Las secciones que
 - **Barra lateral:** solo texto, sin íconos. El #21 pedía "ícono + texto"; la desarrolladora prefirió menos íconos. La sección actual se marca con fondo blanco y letra más gruesa, no solo con color.
 - **Plegar la barra:** el botón del encabezado la oculta del todo y la vuelve a mostrar. La preferencia se guarda en `localStorage` (`panel:barra-plegada`). Si el navegador no deja guardar, funciona igual hasta recargar.
 - **Celular** (menos de 981 px): la barra se reemplaza por el botón **Menú**. Mientras está abierto, el contenido queda con `inert`, Tab no sale del menú y Escape lo cierra y devuelve el foco al botón. Elegir una sección lo cierra.
-- **Al cambiar de pantalla**, el foco pasa al título (`h1`) y la pestaña del navegador toma su nombre, para que los lectores de pantalla anuncien el cambio.
+- **Al cambiar de pantalla**, el foco pasa al título (`h1`) y la pestaña del navegador toma su nombre, para que los lectores de pantalla anuncien el cambio. Una pantalla puede elegir otro destino marcándolo con `data-page-focus`. Si la navegación lleva el estado `KEEP_FOCUS` (de `navigation.ts`), el foco no se mueve.
+- **La barra lateral** marca la sección también en sus páginas internas, como `/admin/servicios-juridicos/<id>`.
 - **Ayuda:** importa `docs/producto.md` al compilar (`?raw`), así que la guía y la documentación son el mismo archivo. Al final muestra el contacto de `SUPPORT_CONTACT`, que pide a `GET /api/admin/soporte`.
 
 ### Por qué React Router solo en el panel
@@ -233,7 +235,10 @@ Cada sección se edita con `SectionEditor`, de `src/features/admin/sections/`. L
 - **Carga:** al entrar, pide `GET /api/admin/content/:seccion`, que devuelve `data` y `hash`. Mientras tanto muestra un esqueleto; si falla, el mensaje y "Reintentar".
 - **Formulario:** react-hook-form, validado con el esquema Zod de esa sección, el mismo que usa el Worker. Los campos lo leen con `useFormContext`. El formulario se valida al guardar, y después de un error, a medida que se corrige.
 - **Guardar** (`useSectionSave`): manda `PUT /api/admin/content/:seccion` con `{ hash, data }`, solo de esa sección. Si sale bien, guarda el `hash` nuevo para el próximo guardado, toma lo guardado como punto de partida y actualiza el resumen del inicio.
-- **Barra de guardado:** queda fija abajo, así que "Guardar" siempre está a la vista. El botón se deshabilita sin cambios y mientras guarda, y en ese momento dice "Guardando…". Al lado, un texto cuenta el estado: sin cambios, con cambios sin guardar ("Al guardar, se publican en el sitio") o "Listo, ya está publicado…". Guardar no pide confirmación: es lo que más se hace, y si se pidiera siempre, se terminaría aceptando sin leer. Lo decidió la desarrolladora.
+- **Botones al final del formulario:** **Cancelar** y **Guardar**, sin una franja fija. Al lado se ve "Guardando…", "Listo, ya está publicado…" o el error, solo cuando hay algo que decir. Que haya cambios sin guardar ya lo indica el punto de la barra lateral. Lo decidió la desarrolladora.
+  - **Guardar** se deshabilita sin cambios y mientras guarda, y en ese momento dice "Guardando…". No pide confirmación: es lo que más se hace, y si se pidiera siempre, se terminaría aceptando sin leer. Lo decidió la desarrolladora.
+  - **Cancelar** está siempre disponible. Vuelve el formulario a lo último publicado (`form.reset()`) y borra el aviso del último guardado. Si la sección tiene `scope` y se está en una página interna, vuelve a la ruta base; si no, el foco va al `h1`. No pide confirmación.
+  - Un botón deshabilitado muestra el cursor de bloqueo (`not-allowed`). El de espera (`progress`) queda solo para el que está enviando (`aria-busy`), porque en un botón deshabilitado daba la impresión de que la página se había colgado.
 - **Errores:** el mensaje es el del Worker.
   - **400:** cada `fields[].path` con el prefijo `data.` marca su campo. Los que no son un campo (por ejemplo, `hash`) se listan debajo del mensaje. El foco va al primer campo marcado.
   - **409:** el Worker pide recargar la sección. El botón **Recargar sección** vuelve a pedirla y reemplaza lo que había en el formulario.
@@ -241,20 +246,47 @@ Cada sección se edita con `SectionEditor`, de `src/features/admin/sections/`. L
   - **Resultado de guardar:** el foco va al mensaje, para que el lector de pantalla lo lea. El botón queda deshabilitado y, si no, el foco se perdería.
 - **Punto en la barra lateral:** la sección avisa al layout si tiene cambios (`markDirty`). Mientras los tenga, el navegador también avisa antes de cerrar o recargar la pestaña (`beforeunload`).
 - **Salir con cambios:** `useBlocker` frena cualquier navegación dentro del panel (la barra lateral, el inicio, Ayuda o Atrás) y abre el diálogo con **Seguir editando** (el foco empieza ahí), **Descartar** y **Guardar**. Si guardar falla, el diálogo se cierra, la sección no cambia y el foco va al error.
+  - **`scope`** (opcional): la ruta base de una sección con páginas internas. Ir a esa ruta o a una que empiece con `scope/` no se frena, porque el formulario está en la ruta padre y sigue montado: no se pierde nada. Sin `scope`, se frena cualquier cambio de dirección, como antes.
+- **Resultado del guardado para las páginas internas:** `SectionForm` publica el `SaveStatus` en un contexto (`useSaveStatus()`, en `useSectionSave.ts`). Cada intento crea un objeto nuevo, así que una página puede reaccionar a cada resultado. Se eligió en lugar de un callback `onSaved` porque ese callback lo definiría la ruta padre, que no sabe qué servicio está abierto.
 - **Preparar los datos** (`prepare`, opcional): transforma lo que llega del Worker antes de cargarlo en el formulario. Servicios lo usa para completar con `''` los mensajes de WhatsApp que no existen. Si no, escribir algo y borrarlo dejaría `''` donde antes no había nada, y el panel lo tomaría como un cambio.
 
 ### Servicios
 
-`ServicesPage`, en `src/features/admin/services/`, edita un área. La misma pantalla sirve para `/admin/servicios-juridicos` y `/admin/servicios-contables`; solo cambia el área, y en contables suma la nota sobre el abono. Cada área se guarda por separado, con su propio hash.
+Están en `src/features/admin/services/`. Las mismas pantallas sirven para `/admin/servicios-juridicos` y `/admin/servicios-contables`; solo cambia el área, y en contables suma la nota sobre el abono. Cada área se guarda por separado, con su propio hash.
 
-- **Contadores:** los máximos salen del esquema Zod (`maxLength`), no están escritos a mano. Cuentan con `.length`, igual que Zod: un emoji ocupa 2. Si contaran distinto, el contador podría decir que entra y el guardado rechazarlo.
-- **Id y enlace:** al cambiar el título se vuelve a armar el id, con `serviceId` (ver [Reglas que no se ven en los tipos](#reglas-que-no-se-ven-en-los-tipos)). Debajo del título se ve el enlace resultante, `/#s-<id>`.
-- **Mensaje de WhatsApp:** el mensaje por defecto se muestra como sugerencia dentro del campo y también en la ayuda, porque la sugerencia desaparece al escribir y tiene poco contraste. **Probar enlace** usa `whatsappDeServicio`, la misma función del sitio, con lo que hay en el formulario aunque no esté guardado. El mensaje por defecto necesita el nombre de la profesional, así que la pantalla también lee `profesionales`. Si esa lectura falla, se puede editar igual, pero no se muestra el mensaje por defecto ni se puede probar el enlace.
-- **Agregar:** suma un servicio vacío al final y lleva el foco a su título. Se deshabilita al llegar a 20 (`MAX_SERVICIOS_POR_AREA`), con la explicación a la vista.
-- **Quitar:** pide confirmación en un diálogo. Al quitar, el foco pasa al título del servicio que ocupó su lugar. Si queda uno solo, no se puede quitar.
+| Archivo | Ruta | Qué hace |
+|---|---|---|
+| `ServicesPage` | `/admin/servicios-<área>` (padre) | Carga el área con `SectionEditor` (con `scope` en la ruta base) y las profesionales, y muestra la lista o un servicio con `<Outlet>` |
+| `ServiceList` | Índice | Título y descripción del área, nota de abono, tabla de servicios, **Agregar +** y el diálogo de eliminar |
+| `ServiceForm` | `:servicioId` | Alta o edición de un servicio |
+| `service-form.ts` | | Límites, contadores, `emptyService` y el contexto que `ServicesPage` les pasa a las dos (`useServicesContext`) |
+
+**Un solo formulario para las dos páginas.** La lista y la página de un servicio son rutas hijas de `ServicesPage`, que tiene el formulario. Ir y volver entre ellas no pierde nada ni abre el diálogo de salir con cambios (ver `scope` en [Guardado por sección](#guardado-por-sección)). Guardar o Cancelar en cualquiera de las dos afecta a toda el área.
+
+**Lista:**
+
+- **Tabla:** `<table>` con `<caption>` oculto, `<th scope="col">` (Servicio, Enlace, Acciones) y `<th scope="row">` con el nombre. El enlace es `/#s-<id>`, con el id actual del formulario.
+- **Celular (menos de 640 px):** las filas se apilan (nombre, enlace y botones), con `display: block`. Los encabezados de columna quedan solo para lectores de pantalla. Como Safari pierde la semántica de tabla cuando cambia el `display`, se repiten los roles (`table`, `rowgroup`, `row`…). Por eso `ServiceList.tsx` desactiva dos reglas de jsx-a11y que los marcan como redundantes.
+- **Acciones:** solo ícono, con `IconButton` e `IconTooltip` de `src/components/IconButton.tsx`. Miden 44 × 44 px. El nombre accesible suma el servicio ("Eliminar Laboral"), oculto a la vista, para que un lector de pantalla no lea diez "Eliminar" iguales. **Editar** es un enlace, porque navega; Subir, Bajar y Eliminar son botones.
+- **Tooltip:** muestra la acción ("Editar", "Subir"…) solo al pasar el mouse, y Escape lo cierra. No aparece con el foco: lo decidió la desarrolladora, porque al quedar a la vista después de un clic parecía trabado. Con teclado, la acción la dice el nombre accesible. Es `aria-hidden` para no leerse dos veces.
+- **Agregar +:** arriba a la derecha de la tabla, con aspecto de enlace. Suma un servicio vacío al final y abre su página. Se deshabilita al llegar a 20 (`MAX_SERVICIOS_POR_AREA`), con la explicación debajo de la tabla.
+- **Eliminar:** pide confirmación en un diálogo. Después, el foco pasa al botón Eliminar de la fila que ocupó su lugar, o a su Editar si quedó un solo servicio. Si queda uno solo, no se puede eliminar.
 - **Subir y Bajar:** botones en lugar de arrastrar, para poder usarlos con teclado. El foco acompaña al servicio movido; si el botón quedó deshabilitado porque el servicio llegó a un extremo, pasa al otro.
-- **Anuncios:** agregar, quitar y mover se anuncian en una región `role="status"` oculta: "«Laboral» quedó en la posición 2 de 4."
-- **Nombres de los botones:** cada botón suma el nombre del servicio, oculto a la vista ("Quitar Laboral"), para que un lector de pantalla no lea diez "Quitar" iguales.
+- **Anuncios:** eliminar y mover se anuncian en una región `role="status"` oculta: "«Laboral» quedó en la posición 2 de 4."
+- **Errores:** la fila de un servicio con errores muestra el ícono y "Tiene datos que corregir", no solo color. Si se guarda desde la lista con errores, el foco va al primer campo del área con error o, si no hay, al Editar del primer servicio con errores.
+- **Foco al volver:** el enlace "Volver a la lista de servicios" lleva la posición del servicio en el estado de la navegación, y el foco va a su Editar. Con Atrás del navegador, va al `h1`.
+
+**Página de un servicio:**
+
+- **Dirección:** usa el id del servicio. Al entrar, se busca ese id en los valores actuales del formulario, una sola vez, y después se trabaja con esa posición. `ServiceForm` monta la página con `key={servicioId}`, así que pasar de un servicio a otro vuelve a buscar.
+- **No encontramos ese servicio:** si el id no existe. Pasa con un enlace viejo, un servicio renombrado sin guardar o uno nuevo, si se recarga la página antes de guardar.
+- **La dirección no cambia mientras se edita**, aunque el id siga al título. Después de un guardado exitoso (`useSaveStatus`), si el id cambió, se reemplaza la dirección con `navigate(..., { replace: true, state: KEEP_FOCUS })`: no suma una entrada al historial, no abre el diálogo porque queda dentro del `scope`, y el foco sigue en "Listo, ya está publicado…". Así, la dirección siempre corresponde a lo guardado.
+- **Foco al entrar:** al título "Editar «Laboral»" (`data-page-focus`).
+- **Errores en otro lado:** si al guardar hay errores en otros servicios o en los campos del área, un aviso `role="alert"` los nombra con un enlace para ir a corregirlos ("Corregir «Siniestros»"). El foco va al primer campo con error de este servicio o, si no tiene, al aviso.
+- **Contadores:** los máximos salen del esquema Zod (`maxLength`), no están escritos a mano. Cuentan con `.length`, igual que Zod: un emoji ocupa 2. Si contaran distinto, el contador podría decir que entra y el guardado rechazarlo.
+- **Id y enlace:** al cambiar el título se vuelve a armar el id, con `serviceId` (ver [Reglas que no se ven en los tipos](#reglas-que-no-se-ven-en-los-tipos)). El enlace resultante, `/#s-<id>`, va en la ayuda del campo Título, en la misma línea que el contador, y el lector de pantalla lo lee al entrar al campo. Un error del id se muestra como error del título.
+- **Mensaje de WhatsApp:** el mensaje por defecto se muestra como sugerencia dentro del campo y también en la ayuda, porque la sugerencia desaparece al escribir y tiene poco contraste. **Probar enlace** usa `whatsappDeServicio`, la misma función del sitio, con lo que hay en el formulario aunque no esté guardado. El mensaje por defecto necesita el nombre de la profesional, así que `ServicesPage` también lee `profesionales`. Si esa lectura falla, se puede editar igual, pero no se muestra el mensaje por defecto ni se puede probar el enlace.
+- **Enlaces:** sin subrayado (`LINK_STYLES.plain`). Los que llevan a otra pantalla tienen una flecha hacia donde van: "Volver a la lista de servicios" hacia la izquierda, "Corregir «…»" hacia la derecha.
 
 ## Worker
 
@@ -628,7 +660,7 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 - **Los enlaces del pie y de Contacto están más separados que en la maqueta**, porque cada uno ocupa 44 px de alto para poder tocarlo bien.
 - **Nombre accesible de los botones de WhatsApp del menú:** "Comunicate con el área legal por WhatsApp", en lugar del ejemplo del #14 ("Escribir por WhatsApp al área legal"). WCAG 2.5.3 pide que contenga el texto visible, para que funcione el control por voz.
 - **Sin página interna de componentes:** el #12 la pedía y la desarrolladora la descartó. La referencia visual es la maqueta.
-- **Íconos propios en SVG y no una librería:** ya están dibujados en la maqueta y evitan una dependencia. El panel suma solo dos (plegar la barra y error), porque usa íconos únicamente donde cumplen una función.
+- **Íconos propios en SVG y no una librería:** ya están dibujados en la maqueta y evitan una dependencia. El panel usa íconos únicamente donde cumplen una función: plegar la barra, error, las acciones de la tabla de servicios (editar, subir, bajar y eliminar), el "+" de Agregar y las flechas de los enlaces que llevan a otra pantalla.
 - **`useFocusTrap` saltea lo oculto:** antes contaba como último elemento un enlace dentro de un bloque `hidden` (por ejemplo, un desplegable cerrado del menú móvil), y Tab se escapaba del menú. Se encontró con los tests del panel (#21) y se corrigió para el sitio y el panel.
 - **Comparar con la maqueta:** usar los archivos 01 a 07. En escritorio, `spa/index.html` aplica `zoom: 0.85` y se ve más chico.
 - **`@cloudflare/vite-plugin`** corre el Worker dentro del servidor de Vite: un solo proceso, un solo origen y recarga en caliente.
