@@ -193,7 +193,7 @@ Está en `src/features/admin/` y se abre en `/admin`. Cloudflare Access pide el 
 | `/admin/ayuda` | La guía de `docs/producto.md` y el contacto de soporte |
 | Cualquier otra dentro de `/admin` | "Página no encontrada" |
 
-Las secciones que todavía no tienen su pantalla (#22 a #26) muestran que no se pueden editar. Las direcciones y los nombres están en `ADMIN_SECTIONS`, en `src/config.ts`.
+Servicios jurídicos y Servicios contables ya se editan (#24). Las secciones que todavía no tienen su pantalla (#23, #25 y #26) muestran que no se pueden editar. `sectionPage`, en `admin-routes.tsx`, elige la pantalla de cada sección. Las direcciones y los nombres están en `ADMIN_SECTIONS`, en `src/config.ts`.
 
 ### Estructura
 
@@ -241,6 +241,20 @@ Cada sección se edita con `SectionEditor`, de `src/features/admin/sections/`. L
   - **Resultado de guardar:** el foco va al mensaje, para que el lector de pantalla lo lea. El botón queda deshabilitado y, si no, el foco se perdería.
 - **Punto en la barra lateral:** la sección avisa al layout si tiene cambios (`markDirty`). Mientras los tenga, el navegador también avisa antes de cerrar o recargar la pestaña (`beforeunload`).
 - **Salir con cambios:** `useBlocker` frena cualquier navegación dentro del panel (la barra lateral, el inicio, Ayuda o Atrás) y abre el diálogo con **Seguir editando** (el foco empieza ahí), **Descartar** y **Guardar**. Si guardar falla, el diálogo se cierra, la sección no cambia y el foco va al error.
+- **Preparar los datos** (`prepare`, opcional): transforma lo que llega del Worker antes de cargarlo en el formulario. Servicios lo usa para completar con `''` los mensajes de WhatsApp que no existen. Si no, escribir algo y borrarlo dejaría `''` donde antes no había nada, y el panel lo tomaría como un cambio.
+
+### Servicios
+
+`ServicesPage`, en `src/features/admin/services/`, edita un área. La misma pantalla sirve para `/admin/servicios-juridicos` y `/admin/servicios-contables`; solo cambia el área, y en contables suma la nota sobre el abono. Cada área se guarda por separado, con su propio hash.
+
+- **Contadores:** los máximos salen del esquema Zod (`maxLength`), no están escritos a mano. Cuentan con `.length`, igual que Zod: un emoji ocupa 2. Si contaran distinto, el contador podría decir que entra y el guardado rechazarlo.
+- **Id y enlace:** al cambiar el título se vuelve a armar el id, con `serviceId` (ver [Reglas que no se ven en los tipos](#reglas-que-no-se-ven-en-los-tipos)). Debajo del título se ve el enlace resultante, `/#s-<id>`.
+- **Mensaje de WhatsApp:** el mensaje por defecto se muestra como sugerencia dentro del campo y también en la ayuda, porque la sugerencia desaparece al escribir y tiene poco contraste. **Probar enlace** usa `whatsappDeServicio`, la misma función del sitio, con lo que hay en el formulario aunque no esté guardado. El mensaje por defecto necesita el nombre de la profesional, así que la pantalla también lee `profesionales`. Si esa lectura falla, se puede editar igual, pero no se muestra el mensaje por defecto ni se puede probar el enlace.
+- **Agregar:** suma un servicio vacío al final y lleva el foco a su título. Se deshabilita al llegar a 20 (`MAX_SERVICIOS_POR_AREA`), con la explicación a la vista.
+- **Quitar:** pide confirmación en un diálogo. Al quitar, el foco pasa al título del servicio que ocupó su lugar. Si queda uno solo, no se puede quitar.
+- **Subir y Bajar:** botones en lugar de arrastrar, para poder usarlos con teclado. El foco acompaña al servicio movido; si el botón quedó deshabilitado porque el servicio llegó a un extremo, pasa al otro.
+- **Anuncios:** agregar, quitar y mover se anuncian en una región `role="status"` oculta: "«Laboral» quedó en la posición 2 de 4."
+- **Nombres de los botones:** cada botón suma el nombre del servicio, oculto a la vista ("Quitar Laboral"), para que un lector de pantalla no lea diez "Quitar" iguales.
 
 ## Worker
 
@@ -438,7 +452,7 @@ El sitio recibe todo su contenido como un único JSON, que el Worker arma con la
 ### Reglas que no se ven en los tipos
 
 - **Textos:** se guardan sin espacios en los extremos. Uno con solo espacios cuenta como vacío.
-- **`id` de servicio:** es el ancla `#s-<id>`, así que no se puede repetir. Empieza con el área: `juridica-laboral`, `contable-monotributo`. Así dos áreas nunca tienen el mismo id, y cada una se valida sola, sin mirar la otra. Dentro de un área se controla que no haya dos iguales. Es un texto legible y no un UUID, porque se ve en los enlaces que se comparten. Lo va a generar el panel a partir del título, y no cambia aunque después se edite el título.
+- **`id` de servicio:** es el ancla `#s-<id>`, así que no se puede repetir. Empieza con el área: `juridica-laboral`, `contable-monotributo`. Así dos áreas nunca tienen el mismo id, y cada una se valida sola, sin mirar la otra. Dentro de un área se controla que no haya dos iguales. Es un texto legible y no un UUID, porque se ve en los enlaces que se comparten. Lo arma el panel a partir del título (`src/utils/service-id.ts`): el área, un guion y el título en minúsculas, sin tildes y con guiones (`juridica-derecho-del-consumidor`), hasta 60 caracteres. Si ya existe en el área, suma `-2`, `-3`, etc. **Sigue al título:** si se edita el título, cambia el id, y con él el enlace. Los enlaces viejos que alguien haya compartido abren la página arriba de todo. Lo decidió la desarrolladora: prefirió que el enlace siempre coincida con el nombre del servicio.
 - **Título de servicio:** no se repite dentro de un área, sin distinguir mayúsculas ni tildes ("Laboral" y "laboral" son el mismo). En áreas distintas sí se puede repetir.
 - **`mensajeWhatsapp`:** puede faltar o estar vacío. En los dos casos se usa el mensaje por defecto.
 - **Profesionales:** exactamente dos, una por área.
