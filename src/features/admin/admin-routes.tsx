@@ -1,3 +1,4 @@
+import type { Seccion } from '@shared/content/sections';
 import type { RouteObject } from 'react-router';
 import {
   ADMIN_HELP_PATH,
@@ -12,6 +13,7 @@ import { AdminLayout } from '@/features/admin/layout/AdminLayout';
 import { ADMIN_LABELS } from '@/features/admin/navigation';
 import { NotFoundPage } from '@/features/admin/NotFoundPage';
 import { PendingSection } from '@/features/admin/PendingSection';
+import { ServicesPage } from '@/features/admin/services/ServicesPage';
 
 export const adminRoutes: RouteObject[] = [
   {
@@ -21,7 +23,7 @@ export const adminRoutes: RouteObject[] = [
       { index: true, element: <AdminHome /> },
       ...ADMIN_SECTIONS.map(({ seccion, label }) => ({
         path: adminSectionPath(seccion),
-        element: <PendingSection key={seccion} title={label} />,
+        element: sectionPage(seccion, label),
       })),
       {
         path: ADMIN_VERSIONS_PATH,
@@ -32,3 +34,14 @@ export const adminRoutes: RouteObject[] = [
     ],
   },
 ];
+
+function sectionPage(seccion: Seccion, title: string) {
+  switch (seccion) {
+    case 'servicios-juridicos':
+      return <ServicesPage key={seccion} area="juridica" title={title} />;
+    case 'servicios-contables':
+      return <ServicesPage key={seccion} area="contable" title={title} />;
+    default:
+      return <PendingSection key={seccion} title={title} />;
+  }
+}

@@ -12,6 +12,7 @@ interface SectionEditorProps<Values extends FieldValues> {
   seccion: Seccion;
   schema: z.ZodType<Values, Values>;
   title: string;
+  prepare?: (data: Values) => Values;
   children: ReactNode;
 }
 
@@ -19,9 +20,13 @@ export function SectionEditor<Values extends FieldValues>({
   seccion,
   schema,
   title,
+  prepare = (data) => data,
   children,
 }: SectionEditorProps<Values>) {
-  const section = useResource((signal) => fetchSection(seccion, schema, signal));
+  const section = useResource(async (signal) => {
+    const { data, hash } = await fetchSection(seccion, schema, signal);
+    return { data: prepare(data), hash };
+  });
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   const reload = () => {
