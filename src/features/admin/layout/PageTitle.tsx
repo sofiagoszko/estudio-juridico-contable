@@ -1,8 +1,13 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
-export function PageTitle({ children }: { children: ReactNode }) {
+interface PageTitleProps {
+  children: ReactNode;
+  ref?: Ref<HTMLHeadingElement>;
+}
+
+export function PageTitle({ children, ref }: PageTitleProps) {
   return (
-    <h1 tabIndex={-1} className="font-serif text-h2 text-night-900 outline-none">
+    <h1 ref={ref} tabIndex={-1} className="font-serif text-h2 text-night-900 outline-none">
       {children}
     </h1>
   );

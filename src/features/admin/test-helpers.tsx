@@ -1,10 +1,10 @@
 import { render } from '@testing-library/react';
-import { createMemoryRouter } from 'react-router';
+import { createMemoryRouter, type RouteObject } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { vi } from 'vitest';
 import { adminRoutes } from '@/features/admin/admin-routes';
 
-export type ApiHandlers = Record<string, (init?: RequestInit) => Response>;
+export type ApiHandlers = Record<string, (init?: RequestInit) => Response | Promise<Response>>;
 
 export const SUPPORT = { whatsapp: '5492215550000', email: 'soporte@example.com' };
 
@@ -27,8 +27,8 @@ export function mockApi(handlers: ApiHandlers) {
   });
 }
 
-export function renderPanel(path = '/admin') {
-  const router = createMemoryRouter(adminRoutes, { initialEntries: [path] });
+export function renderPanel(path = '/admin', routes: RouteObject[] = adminRoutes) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
   const view = render(<RouterProvider router={router} />);
   return { router, ...view };
 }
