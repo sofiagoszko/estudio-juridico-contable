@@ -22,7 +22,7 @@ export function ApiErrorNotice({ error, onRetry }: ApiErrorNoticeProps) {
           estabas editando sigue acá.
         </p>
         <ButtonLink href={ADMIN_PATH} target="_blank" size="small">
-          Volver a entrar
+          Volver a entrar{' '}
           <span className="sr-only">(se abre en otra pestaña)</span>
         </ButtonLink>
       </div>

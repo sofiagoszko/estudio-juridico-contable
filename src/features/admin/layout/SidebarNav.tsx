@@ -27,6 +27,7 @@ export function SidebarNav({ dirty, onNavigate }: SidebarNavProps) {
               {label}
               {seccion && dirty.has(seccion) && (
                 <>
+                  {' '}
                   <span aria-hidden="true" className="size-2.5 flex-none rounded-full bg-accent-600" />
                   <span className="sr-only">(con cambios sin guardar)</span>
                 </>

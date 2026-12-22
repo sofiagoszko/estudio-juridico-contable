@@ -48,7 +48,7 @@ export function HelpPage() {
                 variant="secondary"
               >
                 <WhatsappIcon />
-                Escribir por WhatsApp
+                Escribir por WhatsApp{' '}
                 <span className="sr-only">(se abre en otra pestaña)</span>
               </ButtonLink>
               <p>
