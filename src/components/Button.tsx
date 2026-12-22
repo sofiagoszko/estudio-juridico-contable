@@ -4,12 +4,14 @@ import { ProgressIcon } from '@/components/icons';
 
 interface ButtonProps extends ButtonLook, Omit<ComponentProps<'button'>, 'className'> {
   sending?: boolean;
+  sendingLabel?: string;
 }
 
 export function Button({
   variant,
   size,
   sending = false,
+  sendingLabel = 'Enviando…',
   disabled = false,
   type = 'button',
   children,
@@ -25,7 +27,7 @@ export function Button({
       {sending ? (
         <>
           <ProgressIcon />
-          Enviando…
+          {sendingLabel}
         </>
       ) : (
         children
