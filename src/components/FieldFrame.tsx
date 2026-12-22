@@ -46,7 +46,7 @@ export function FieldFrame({ id, label, help, error, counter, children }: FieldF
   );
 }
 
-function Counter({ id, length, max }: { id: string; length: number; max: number }) {
+export function Counter({ id, length, max }: { id: string; length: number; max: number }) {
   const extra = length - max;
 
   return (

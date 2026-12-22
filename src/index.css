@@ -82,6 +82,52 @@
   --skeleton-to: color-mix(in srgb, var(--color-white) 18%, var(--color-night-900));
 }
 
+@layer components {
+  .rich-text-editor {
+    @apply flex min-h-80 flex-col gap-4 px-3.5 py-3 text-base text-ink-900;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+
+    & h2 {
+      @apply pt-4 font-serif text-2xl leading-snug font-bold text-night-900;
+    }
+
+    & h3 {
+      @apply pt-2 font-serif text-xl leading-snug font-bold text-night-900;
+    }
+
+    & ul,
+    & ol {
+      @apply flex flex-col gap-2 pl-6;
+    }
+
+    & ul {
+      @apply list-disc;
+    }
+
+    & ol {
+      @apply list-decimal;
+    }
+
+    & strong {
+      @apply font-semibold;
+    }
+
+    & a {
+      @apply text-night-900 underline underline-offset-3;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  .rich-text-box:has(.rich-text-editor:focus-visible) {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+}
+
 @layer base {
   :root {
     --focus-ring: var(--color-night-900);
