@@ -32,6 +32,19 @@ Si dejaste algo sin guardar, aparece un punto al lado de esa parte en el menú. 
 
 Apenas guardás, el panel te avisa: **"Listo, ya está publicado"**. En general el cambio se ve en el sitio en unos segundos. En algunos casos puede tardar hasta un minuto. Si no lo ves, esperá un momento y volvé a cargar la página del sitio.
 
+## Cómo cambiar una foto
+
+1. Tocá **Cambiar foto** y elegí una foto de tu computadora o tu celular, en JPG o PNG.
+2. Elegí qué parte de la foto se ve: arrastrala con el dedo o el mouse. Con el teclado, usá las flechas. Lo que ves es exactamente cómo va a quedar.
+3. Tocá **Usar esta foto**. Esperá a que diga **"Foto lista"**.
+4. Tocá **Guardar**. Recién ahí la foto nueva aparece en el sitio.
+
+Si te arrepentís antes de guardar, tocá **Cancelar**: vuelve la foto que estaba.
+
+En la portada, la vista previa muestra cómo queda en la computadora y en el celular, con el rótulo, el título y el subtítulo que estás escribiendo. La foto lleva una capa oscura encima para que el texto se lea bien. En el celular se ve solo la parte del medio de la foto.
+
+Si el panel dice que la foto es **demasiado chica**, elegí una con más resolución: la original del celular o de la cámara, no una que te llegó por WhatsApp, que suele venir achicada.
+
 ## Servicios jurídicos y servicios contables
 
 Cada área tiene su título, su descripción y una tabla con sus servicios. En el área contable también está la nota sobre el abono.

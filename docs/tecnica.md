@@ -190,11 +190,10 @@ Está en `src/features/admin/` y se abre en `/admin`. Cloudflare Access pide el 
 | `/admin` | Inicio: "Hola, \<nombre\>" y la lista de secciones con su última modificación |
 | `/admin/<sección>` | Una por sección, con el nombre de `SECCIONES`: `/admin/portada`, `/admin/servicios-juridicos`… |
 | `/admin/servicios-juridicos/<id>` y `/admin/servicios-contables/<id>` | Alta o edición de un servicio. Ver [Servicios](#servicios) |
-| `/admin/versiones` | Últimas versiones |
 | `/admin/ayuda` | La guía de `docs/producto.md` y el contacto de soporte |
 | Cualquier otra dentro de `/admin` | "Página no encontrada" |
 
-Servicios jurídicos y Servicios contables ya se editan (#24). Las secciones que todavía no tienen su pantalla (#23, #25 y #26) muestran que no se pueden editar. `sectionPage`, en `admin-routes.tsx`, elige la pantalla de cada sección. Las direcciones y los nombres están en `ADMIN_SECTIONS`, en `src/config.ts`.
+Portada (#27), Servicios jurídicos y Servicios contables (#24) ya se editan. Las secciones que todavía no tienen su pantalla (el resto del #23 y el #25) muestran que no se pueden editar. `sectionPage`, en `admin-routes.tsx`, elige la pantalla de cada sección. Las direcciones y los nombres están en `ADMIN_SECTIONS`, en `src/config.ts`.
 
 ### Estructura
 
@@ -259,7 +258,7 @@ Están en `src/features/admin/services/`. Las mismas pantallas sirven para `/adm
 | `ServicesPage` | `/admin/servicios-<área>` (padre) | Carga el área con `SectionEditor` (con `scope` en la ruta base) y las profesionales, y muestra la lista o un servicio con `<Outlet>` |
 | `ServiceList` | Índice | Título y descripción del área, nota de abono, tabla de servicios, **Agregar +** y el diálogo de eliminar |
 | `ServiceForm` | `:servicioId` | Alta o edición de un servicio |
-| `service-form.ts` | | Límites, contadores, `emptyService` y el contexto que `ServicesPage` les pasa a las dos (`useServicesContext`) |
+| `service-form.ts` | | Límites, `emptyService` y el contexto que `ServicesPage` les pasa a las dos (`useServicesContext`). Los contadores (`counter` y `maxOf`) están en `sections/field-limits.ts`, compartidos con Portada |
 
 **Un solo formulario para las dos páginas.** La lista y la página de un servicio son rutas hijas de `ServicesPage`, que tiene el formulario. Ir y volver entre ellas no pierde nada ni abre el diálogo de salir con cambios (ver `scope` en [Guardado por sección](#guardado-por-sección)). Guardar o Cancelar en cualquiera de las dos afecta a toda el área.
 
@@ -287,6 +286,39 @@ Están en `src/features/admin/services/`. Las mismas pantallas sirven para `/adm
 - **Id y enlace:** al cambiar el título se vuelve a armar el id, con `serviceId` (ver [Reglas que no se ven en los tipos](#reglas-que-no-se-ven-en-los-tipos)). El enlace resultante, `/#s-<id>`, va en la ayuda del campo Título, en la misma línea que el contador, y el lector de pantalla lo lee al entrar al campo. Un error del id se muestra como error del título.
 - **Mensaje de WhatsApp:** el mensaje por defecto se muestra como sugerencia dentro del campo y también en la ayuda, porque la sugerencia desaparece al escribir y tiene poco contraste. **Probar enlace** usa `whatsappDeServicio`, la misma función del sitio, con lo que hay en el formulario aunque no esté guardado. El mensaje por defecto necesita el nombre de la profesional, así que `ServicesPage` también lee `profesionales`. Si esa lectura falla, se puede editar igual, pero no se muestra el mensaje por defecto ni se puede probar el enlace.
 - **Enlaces:** sin subrayado (`LINK_STYLES.plain`). Los que llevan a otra pantalla tienen una flecha hacia donde van: "Volver a la lista de servicios" hacia la izquierda, "Corregir «…»" hacia la derecha.
+
+### Portada
+
+`src/features/admin/portada/PortadaPage.tsx`: rótulo, título y subtítulo, con contadores que salen del esquema, y la foto de fondo con `ImageField`. Se hizo en el #27 para poder probar la foto de punta a punta; el resto del #23 (Sobre nosotras, Contacto y pie, SEO y Privacidad) sigue pendiente.
+
+**Vista previa real:** es el mismo `Hero` del sitio, con lo que se está escribiendo, en dos pantallas: computadora (1440 × 900) y celular (390 × 844), de `PREVIEW_VIEWPORTS`. Cada una se dibuja en un `<iframe>` de ese ancho con `ViewportPreview` y se achica para entrar en el panel. Hace falta el iframe porque los estilos del `Hero` dependen del ancho de la pantalla, no del lugar que ocupa.
+
+- El iframe no tiene `src`: es un documento vacío del mismo origen, al que se le copian las hojas de estilo del panel, y React dibuja adentro con un portal. Si el navegador reemplaza ese documento al cargarlo (Firefox), se prepara de nuevo en el evento `load`.
+- No se pide nada a la red, así que no lo frena `frame-src` de la CSP. Las imágenes y los estilos que carga adentro son del mismo sitio.
+- Es `inert` y `aria-hidden`: no recibe foco ni clics. Para arrastrar la foto, encima va una capa transparente (`DragSurface`).
+- No muestra el encabezado del sitio, que en el celular tapa la parte de arriba de la portada.
+- `Hero` recibe `background` opcional: mientras se recorta, la foto es un `<canvas>` con el recorte en lugar del `<picture>`.
+
+El campo de la base es `subtitulo` (antes `bajada`). El cambio de nombre no migra lo guardado: una portada guardada con `bajada` hay que volver a guardarla desde el panel. El sitio todavía no estaba publicado, así que solo afecta datos locales.
+
+### Subir una imagen
+
+`ImageField`, en `src/features/admin/media/`, es el componente de todas las fotos del panel. Recibe la clave actual, los usos que genera (por ejemplo `['portada', 'portada-movil']`) y qué hacer con las claves nuevas. No sabe de qué sección es.
+
+1. **Elegir:** "Cambiar foto" abre el selector de archivos, que solo ofrece JPG y PNG. Se rechazan sin subir nada: otro tipo de archivo, uno que el navegador no puede leer, uno de más de 30 MB (`MAX_SOURCE_IMAGE_MB`) y una foto más chica que el mínimo del uso.
+2. **Recortar y ver cómo queda:** el recorte tiene la proporción del uso y toma toda la foto a lo ancho o a lo alto. Se elige qué parte se ve arrastrando sobre la vista previa, o con las flechas del teclado (5 % por tecla, `CROP_KEY_STEP`). No hay zoom: con fotos desde el mínimo, acercar las dejaría borrosas. Si la foto ya tiene la proporción del uso, no hay nada que mover y no se muestra la ayuda.
+3. **Subir:** "Usar esta foto" genera cada uso y lo sube con `POST /api/admin/media`. Las claves se ponen en el formulario solo si subieron todas: una portada no queda con la foto nueva en escritorio y la vieja en el celular.
+4. **Publicar:** la sección queda con cambios sin guardar (punto en la barra lateral y diálogo al salir). La foto se publica con el Guardar de la sección, como cualquier otro cambio. Hasta entonces, el campo dice "Foto lista. Se publica cuando toques Guardar."
+
+Cancelar es siempre posible, también mientras sube: corta la subida y no cambia nada.
+
+**Procesamiento en el navegador** (`src/lib/image-processing.ts` y `src/utils/image-crop.ts`):
+
+- `createImageBitmap` lee la foto respetando la orientación de la cámara (EXIF).
+- La misma función, `drawCrop`, dibuja la vista previa y la imagen final, así que lo que se ve es lo que se sube.
+- Cada uso se dibuja en un canvas de su medida exacta y se exporta en WebP (JPG en SEO), con calidad 0,85. Si pesa más de 2 MB, se baja a 0,75 y 0,6.
+- **Safari no genera WebP desde un canvas:** devuelve PNG. En ese caso se usa JPG con las mismas medidas, que el Worker también acepta.
+- **La vista previa es un `<canvas>` y no una imagen `blob:`**, para no tener que sumar `blob:` a la CSP (`img-src 'self'`).
 
 ## Worker
 
@@ -338,7 +370,7 @@ Google y la vista previa de WhatsApp leen el HTML sin ejecutar JavaScript, así 
 
 Se compara `ENVIRONMENT` con `production` exacto: vacío o mal escrito también bloquea. No hay `robots.txt` ni `_headers` en `public/`: los de la maqueta bloqueaban todo, siempre.
 
-Las rutas del panel van en `worker/routes/admin.ts`, que ya exige la sesión de Access y JSON en todas.
+Las rutas del panel van en `worker/routes/admin.ts`, que exige la sesión de Access en todas. Cada ruta que escribe exige además su tipo de cuerpo: JSON en `PUT /content/:seccion` e `image/*` en `POST /media`.
 
 ### API de contenido
 
@@ -352,6 +384,7 @@ Las rutas del panel van en `worker/routes/admin.ts`, que ya exige la sesión de 
 | `GET /api/admin/resumen` | Panel | `{ secciones: [{ seccion, updatedAt, updatedBy }] }`. Los dos datos son `null` si la sección nunca se guardó | Nunca |
 | `PUT /api/admin/content/:seccion` | Panel | `{ hash }` de lo guardado | Nunca |
 | `GET /api/admin/versions` | Panel | `{ versions: [{ versionId, seccion, updatedAt, updatedBy }] }`, de más nueva a más vieja | Nunca |
+| `POST /api/admin/media?uso=<uso>` | Panel | `201 { clave }` de la imagen guardada en R2. Ver [Subida de imágenes](#subida-de-imágenes) | Nunca |
 
 - **Secciones:** `portada`, `servicios-juridicos`, `servicios-contables`, `nosotras`, `profesionales`, `contacto-pie`, `seo` y `privacidad`. Ver [Cómo se guarda](#cómo-se-guarda).
 - **`updatedBy`:** el nombre de `ADMIN_NAMES` si la persona está ahí; si no, su mail.
@@ -598,11 +631,50 @@ El contenido guarda la clave del archivo, no la dirección. El sitio la pide en 
 - **Clave válida:** la misma regla que usa el esquema (`CLAVE_IMAGEN`), así que toda clave que se puede guardar se puede servir. Ver [seguridad.md](seguridad.md#imágenes).
 - **Caché de un año:** se puede porque cada imagen subida recibe una clave nueva (#27). Una clave nunca cambia de contenido.
 
-Las usuarias solo pueden elegir archivos **JPG o PNG**; el panel bloquea el resto (#27). El navegador los convierte a WebP antes de subirlos, por eso el esquema acepta claves `.webp` además de `.jpg` y `.png`.
+Las usuarias solo pueden elegir archivos **JPG o PNG**; el panel bloquea el resto. El navegador los convierte a WebP antes de subirlos, por eso el esquema acepta claves `.webp` además de `.jpg` y `.png`.
 
-**La portada tiene dos fotos:** `imagen`, de 1920 px de ancho, e `imagenMovil`, de 960 px, que se usa hasta 720 px de pantalla. Son dos campos, y no un nombre deducido del otro, para que el esquema controle que estén las dos. El panel las genera a partir de un solo archivo (#27).
+**La portada tiene dos fotos:** `imagen`, de 1920 px de ancho, e `imagenMovil`, de 960 px, que se usa hasta 720 px de pantalla. Son dos campos, y no un nombre deducido del otro, para que el esquema controle que estén las dos. El panel las genera a partir de un solo archivo y del mismo recorte.
 
-Las imágenes de ejemplo están en `shared/content/media/` y se cargan en el R2 local con `npm run media:local`. No van en `public/`, para que no se publiquen con el sitio. `seo.imagen` sigue en JPG, porque algunas aplicaciones no muestran WebP en la vista previa de un enlace.
+Las imágenes de ejemplo están en `shared/content/media/` y se cargan en el R2 local con `npm run media:local`. No van en `public/`, para que no se publiquen con el sitio.
+
+#### Usos y medidas
+
+Están en `shared/media.ts`, que usan el panel y el Worker:
+
+| Uso | Medida | Formato | Foto mínima | Campo |
+|---|---|---|---|---|
+| `portada` | 1920 × 800 (2,4:1) | WebP | 1229 × 512 | `portada.imagen` |
+| `portada-movil` | 960 × 400 | WebP | (sale del mismo recorte) | `portada.imagenMovil` |
+| `profesional` | 800 × 1000 (4:5) | WebP | 533 × 667 | `profesionales[n].foto` (#25) |
+| `seo` | 1200 × 630 | JPG | 800 × 420 | `seo.imagen` (#23) |
+
+- **Portada en 2,4:1:** el #27 dice "horizontal amplia" sin proporción. Es la forma de la portada en la computadora (1440 × 640), así se recorta poco. Las imágenes de ejemplo siguen en 1920 × 1120: solo se controla la medida de lo que se sube.
+- **Fotos más chicas que la medida final:** se aceptan y el navegador las agranda al dibujarlas. El mínimo es la medida final por `MIN_SOURCE_SCALE`, en `src/config.ts`: 0,64 en la portada (512 px de alto), que va bajo una capa oscura y no deja ver la falta de detalle, y 2/3 en el resto. Lo decidió la desarrolladora: 1920 px de ancho dejaba afuera casi todas las fotos de prueba.
+- **SEO en JPG:** algunas aplicaciones no muestran WebP en la vista previa de un enlace. Lo decidió la desarrolladora; el #27 pedía todo en WebP.
+- **WebP o JPG según el navegador:** si no puede generar WebP (Safari), sube JPG con la misma medida. Lo decidió la desarrolladora. La clave lleva la extensión real.
+
+#### Subida de imágenes
+
+`POST /api/admin/media?uso=<uso>`, con los bytes de la imagen como cuerpo (no un formulario). Controles, en orden:
+
+| Control | Si falla |
+|---|---|
+| `Origin` igual a `ALLOWED_ORIGIN` | 403 |
+| Sesión de Access | 401 |
+| `Content-Type: image/…` | 415 |
+| Hasta 2 MB (`MAX_IMAGEN_BYTES`) | 413 |
+| `uso` de la lista | 400 |
+| Tipo real por los primeros bytes: WebP (`RIFF…WEBP`) o JPEG (`FF D8 FF`) | 400 |
+| Ancho y alto del encabezado iguales a los del uso | 400 |
+
+- **La clave la arma el Worker:** `<uso>/<uuid>.<webp|jpg>`. El cliente no puede elegirla: cualquier otro parámetro se ignora.
+- **No se confía en el `Content-Type`** para saber el tipo: lo deciden los primeros bytes (`worker/models/image-header.ts`). En R2 se guarda con el tipo detectado, y `/media` lo vuelve a sacar de la extensión.
+- **Las medidas se leen del encabezado** sin decodificar la imagen, que no entraría en los límites de CPU del Worker.
+- **Subir no publica:** solo escribe un archivo nuevo en R2. La imagen llega al sitio cuando se guarda la sección con su clave, con el mismo cambio de puntero de [Cómo se guarda](#cómo-se-guarda).
+
+#### Imágenes sin usar
+
+Las imágenes que se reemplazan **no se borran** de R2: guardar nunca borra, y una versión anterior de la sección todavía puede usarlas. También quedan sin usar las que se suben y nunca se guardan (por ejemplo, si se descarta el cambio) y las de una subida de portada que falla a la mitad. Con este volumen no tienen costo que importe. Se pueden limpiar más adelante, comparando las claves de R2 con las que usan las versiones guardadas.
 
 ### Enlaces de WhatsApp
 
@@ -651,10 +723,10 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 - **Tokens de diseño en `src/index.css`**, dentro de `@theme`. Es la forma nativa de Tailwind 4 y reemplaza a `tailwind.config`.
 - **Tipografías:** vienen de `@fontsource` y se publican con el sitio, nunca desde Google Fonts. Source Sans 3 usa la versión variable: un archivo de 29 KB cubre todos los pesos, en lugar de cuatro que suman 62 KB. Es la única que se precarga, porque la portada no usa otra.
 - **El título principal (H1) va en Source Sans 3**, sin serifas y con caracteres fáciles de distinguir. WCAG no exige ninguna tipografía. Coincide con las pantallas de la maqueta, que lo muestran así a 68 px, y no con su hoja de estilos.
-- **La bajada de la portada mide 19 px también en escritorio**, por el mismo motivo: así está en las pantallas de la maqueta. Su hoja de estilos dice 22 px.
+- **El subtítulo de la portada mide 19 px también en escritorio**, por el mismo motivo: así está en las pantallas de la maqueta. Su hoja de estilos dice 22 px.
 - **Las fotos de las profesionales van en 4:5**, como pide la especificación. La maqueta las muestra cuadradas. Una foto con otra proporción se recorta al centro.
 - **En escritorio, la foto de cada profesional mide hasta 360 px de ancho.** En la maqueta ocupa todo el ancho de la tarjeta, pero en 4:5 no entraba en la pantalla. En el celular sí va a todo el ancho, como pide la especificación.
-- **En escritorio, la portada ocupa el 95 % del alto de la pantalla**, con un máximo de 780 px, y crece solo si el texto no entra. La maqueta la fija en 780 px, que en una notebook deja los botones afuera. En el celular mide 640 px, o el alto de la pantalla si es menor.
+- **En escritorio, la portada ocupa el 80 % del alto de la pantalla**, con un máximo de 640 px, y crece solo si el texto no entra. La maqueta la fija en 780 px; la desarrolladora la bajó porque era demasiado alta. En el celular mide 560 px, o el alto de la pantalla si es menor.
 - **El logo es `public/logo.webp`**, hecho a partir de `apple-touch-icon.png`, que sigue en PNG porque iOS lo necesita así. Es la versión para fondos oscuros: sin fondo y con los trazos azules pasados a blanco, porque no se verían sobre el encabezado ni el pie. Mide 137 × 121 px; para mostrarlo más grande hace falta el original del logo, idealmente en SVG.
 - **Fondo azul detrás del rebote en el celular:** `html` es `night-900` y `body`, crema, con al menos el alto de la pantalla. Al tirar más allá del principio o del final, iPhone muestra el fondo de `html`: así asoma azul, como la portada y el pie, y no una franja crema. El rebote es el del sistema, no hay código que lo produzca. Si el panel (#22) necesita otro color, se cambia ahí.
 - **Los enlaces del pie y de Contacto están más separados que en la maqueta**, porque cada uno ocupa 44 px de alto para poder tocarlo bien.
@@ -669,6 +741,10 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 - **Secciones: lo compartido en `shared/` y el armado en `worker/`.** El #60 pedía todo en `shared/`. Se siguió la convención del proyecto, que en `shared/` pone solo lo que usan el sitio o el panel y también el Worker: la lista y los esquemas de cada sección. `toSections` y `toContent` las usa solo el Worker, así que quedaron en `worker/models/content-sections.ts`.
 - **Ids de servicio con el prefijo del área**, en lugar de controlar al guardar que no se repitan entre áreas. Ese control obligaba a leer la otra sección, y la especificación pide que cada sección se valide sola. Con el prefijo, un id repetido entre áreas es imposible.
 - **5 versiones por sección,** y no 20 como decía el #60. Lo decidió la desarrolladora: 20 era excesivo.
+- **Pantalla Portada en el #27:** la pedía el #23, pero el #27 exige ver en el sitio la foto cambiada desde el panel. Lo decidió la desarrolladora.
+- **Recorte propio, sin librería:** son unas pocas cuentas (`image-crop.ts`) y un canvas. Una librería de recorte sumaba una dependencia para algo chico.
+- **Esqueleto de carga compartido:** `Skeleton` y `SkeletonBlock`, en `src/components/Skeleton.tsx`, para no repetir el "Cargando…" oculto y los bloques con pulso. Lo usan las secciones y el contacto de soporte.
+- **Sin pantalla de versiones en el panel:** las clientas no la quieren, así que el #26 no se hace. Las versiones se siguen guardando. `GET /api/admin/versions`, que es anterior, queda en el Worker: sacarla es una decisión aparte.
 - **Dependencias del panel:** `react-router`, para las pantallas y para frenar la salida con cambios sin guardar; `react-hook-form` y `@hookform/resolvers`, para los formularios de cada sección, validados con los mismos esquemas Zod del Worker. Las tres van solo en el bundle del panel. La revisión de seguridad está en `docs/seguridad.md`.
 - **Versiones que no son la última:**
 
