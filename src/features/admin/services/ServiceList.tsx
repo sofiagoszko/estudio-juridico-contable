@@ -6,6 +6,7 @@ import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Button } from '@/components/Button';
 import { Dialog } from '@/components/Dialog';
+import { FieldError } from '@/components/FieldError';
 import { IconButton, iconButtonClasses, IconTooltip } from '@/components/IconButton';
 import {
   ArrowDownIcon,
@@ -151,12 +152,7 @@ export function ServiceList() {
             <PlusIcon />
           </button>
         </div>
-        {listError && (
-          <p role="alert" className="flex items-start gap-2 font-medium text-error-700">
-            <ErrorIcon />
-            {listError}
-          </p>
-        )}
+        {listError && <FieldError role="alert">{listError}</FieldError>}
         <div className="rounded border border-line bg-white">
           <table ref={tableRef} role="table" className="w-full border-collapse max-sm:block">
             <caption className="sr-only">

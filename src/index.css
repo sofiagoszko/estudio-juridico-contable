@@ -60,6 +60,16 @@
   --focus-ring: var(--color-night-900);
 }
 
+@utility field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--color-error-700);
+}
+
 @keyframes skeleton-pulse {
   50% {
     background-color: var(--skeleton-to, var(--color-line));

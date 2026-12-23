@@ -1,7 +1,7 @@
 import { MEDIDAS_IMAGEN, type UsoImagen } from '@shared/media';
 import { type ChangeEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/Button';
-import { ErrorIcon } from '@/components/icons';
+import { FieldError } from '@/components/FieldError';
 import { LINK_STYLES } from '@/components/link-styles';
 import {
   ACCEPTED_IMAGE_TYPES,
@@ -302,12 +302,7 @@ export function ImageField({
         {notice?.kind === 'problem' && <FieldProblem>{notice.message}</FieldProblem>}
         {notice?.kind === 'upload-error' && <UploadError error={notice.error} />}
       </div>
-      {error && (
-        <p id={errorId} className="flex items-start gap-2 font-medium text-error-700">
-          <ErrorIcon />
-          {error}
-        </p>
-      )}
+      {error && <FieldError id={errorId}>{error}</FieldError>}
     </div>
   );
 }
@@ -328,12 +323,7 @@ function problemMessage(problem: Problem, minimum: Size): string {
 }
 
 function FieldProblem({ children }: { children: ReactNode }) {
-  return (
-    <p className="flex items-start gap-2 font-medium text-error-700">
-      <ErrorIcon />
-      {children}
-    </p>
-  );
+  return <FieldError>{children}</FieldError>;
 }
 
 function UploadError({ error }: { error: ApiError }) {
