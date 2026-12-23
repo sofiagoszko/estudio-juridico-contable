@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
-import { ErrorIcon } from '@/components/icons';
+import { FieldError } from '@/components/FieldError';
 
 export const FIELD_INPUT =
   'block w-full rounded border border-ink-500 bg-white px-3.5 py-2.5 text-base text-ink-900 aria-invalid:border-2 aria-invalid:border-error-700 aria-invalid:px-[13px] aria-invalid:py-[9px]';
+
+export const FIELD_LABEL = 'mb-1.5 text-base font-semibold text-ink-900';
 
 export interface FieldMessages {
   help?: string;
@@ -17,17 +19,31 @@ export function describedBy(id: string, { help, error, counter }: FieldMessages)
   return ids.length > 0 ? ids.join(' ') : undefined;
 }
 
+export function RequiredMark() {
+  return <span aria-hidden="true"> *</span>;
+}
+
 interface FieldFrameProps extends FieldMessages {
   id: string;
   label: string;
+  required?: boolean;
   children: ReactNode;
 }
 
-export function FieldFrame({ id, label, help, error, counter, children }: FieldFrameProps) {
+export function FieldFrame({
+  id,
+  label,
+  required = false,
+  help,
+  error,
+  counter,
+  children,
+}: FieldFrameProps) {
   return (
     <div className="flex flex-col">
-      <label htmlFor={id} className="mb-1.5 text-base font-semibold text-ink-900">
+      <label htmlFor={id} className={FIELD_LABEL}>
         {label}
+        {required && <RequiredMark />}
       </label>
       {children}
       {(help ?? counter) && (
@@ -37,10 +53,9 @@ export function FieldFrame({ id, label, help, error, counter, children }: FieldF
         </div>
       )}
       {error && (
-        <p id={`${id}-error`} className="mt-2 flex items-start gap-2 font-medium text-error-700">
-          <ErrorIcon />
-          {error}
-        </p>
+        <div className="mt-2">
+          <FieldError id={`${id}-error`}>{error}</FieldError>
+        </div>
       )}
     </div>
   );

@@ -11,16 +11,25 @@ export function TextAreaField({
   help,
   error,
   counter,
+  required,
   rows = 4,
   ...rest
 }: TextAreaFieldProps) {
   const id = useId();
 
   return (
-    <FieldFrame id={id} label={label} help={help} error={error} counter={counter}>
+    <FieldFrame
+      id={id}
+      label={label}
+      required={required}
+      help={help}
+      error={error}
+      counter={counter}
+    >
       <textarea
         {...rest}
         id={id}
+        required={required}
         rows={rows}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, { help, error, counter })}

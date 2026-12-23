@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { CheckIcon } from '@/components/icons';
+import { CheckIcon, CopyIcon, ErrorIcon } from '@/components/icons';
 import { COPY_FEEDBACK_MS } from '@/config';
 
-const TEXTS = {
-  idle: { button: 'Copiar', announcement: '' },
-  copied: { button: 'Copiado', announcement: 'Copiado' },
+const STATES = {
+  idle: { label: 'Copiar', icon: <CopyIcon />, announcement: '' },
+  copied: { label: 'Copiado', icon: <CheckIcon />, announcement: 'Copiado' },
   failed: {
-    button: 'No se copió',
+    label: 'No se copió',
+    icon: <ErrorIcon />,
     announcement: 'No se pudo copiar. Seleccioná el texto y copialo a mano.',
   },
 };
@@ -17,8 +18,9 @@ interface CopyButtonProps {
 }
 
 export function CopyButton({ value, description }: CopyButtonProps) {
-  const [status, setStatus] = useState<keyof typeof TEXTS>('idle');
-  const { button, announcement } = TEXTS[status];
+  const [status, setStatus] = useState<keyof typeof STATES>('idle');
+  const { label, icon, announcement } = STATES[status];
+  const name = `${label} ${description}`;
 
   useEffect(() => {
     if (status === 'idle') return;
@@ -40,11 +42,11 @@ export function CopyButton({ value, description }: CopyButtonProps) {
       <button
         type="button"
         onClick={() => void copy()}
-        aria-label={`${button} ${description}`}
-        className="inline-flex min-h-11 min-w-24 cursor-pointer items-center justify-center gap-1.5 rounded border border-ink-500 bg-white px-3 text-ui-sm font-semibold text-night-900 transition-colors hover:border-night-900 hover:bg-mist-100"
+        aria-label={name}
+        title={name}
+        className="inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded text-ink-600 transition-colors hover:text-night-900"
       >
-        {status === 'copied' && <CheckIcon />}
-        {button}
+        {icon}
       </button>
       <span role="status" className="sr-only">
         {announcement}

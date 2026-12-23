@@ -13,6 +13,11 @@ export const DROPDOWN_IGNORE_CLICK_AFTER_HOVER_MS = 700;
 
 export const COPY_FEEDBACK_MS = 4000;
 
+// Provisorio: clave de prueba de Cloudflare, que siempre aprueba. Reemplazarla por la del widget real (docs/implementacion.md).
+export const TURNSTILE_SITE_KEY = '1x00000000000000000000AA';
+export const TURNSTILE_SCRIPT_URL =
+  'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+
 export const AREA_OPTIONS = [
   { area: 'juridica', label: 'Jurídica' },
   { area: 'contable', label: 'Contable' },
