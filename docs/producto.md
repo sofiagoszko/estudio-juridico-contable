@@ -90,6 +90,15 @@ Tu teléfono, tu WhatsApp y tu mail se cargan solo acá, y el sitio los usa en t
 
 Si al guardar hay algo para corregir en la otra pestaña, el panel pasa solo a esa pestaña y te muestra el campo. La pestaña con algo para corregir tiene el ícono de error.
 
+## Consultas del formulario
+
+Las consultas que dejan en el formulario de Contacto te llegan a tu Gmail, según el área que eligió la persona. El asunto dice "Consulta web – Área jurídica" o "Consulta web – Área contable", y el mail trae el nombre, el email, el teléfono si lo dejó y el mensaje.
+
+- **Para contestar, tocá Responder:** la respuesta le llega directo a la persona, no al remitente del mail.
+- **El remitente es el Gmail del formulario,** no el tuyo. Si una consulta no aparece, buscala en Spam y marcala como "No es spam".
+- **El mail del panel no cambia adónde llegan las consultas.** Ese mail es el que se muestra en el sitio. Si querés recibirlas en otra casilla, pedíselo a la desarrolladora.
+- **El sitio no guarda las consultas:** solo existen en tu Gmail. Si borrás el mail, se pierde.
+
 ## Privacidad
 
 La política de privacidad se escribe con formato, como en un procesador de texto. Los botones de arriba, de izquierda a derecha, son:

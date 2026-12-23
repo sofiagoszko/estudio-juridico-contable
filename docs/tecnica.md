@@ -27,6 +27,11 @@ Para usar la API del panel en local, poner `DEV_AUTH_BYPASS=true` y reiniciar `n
 
 Para que el panel salude con un nombre, poner `ADMIN_NAMES={"desarrollo@example.com":"Desarrollo"}`. Vacío, el saludo es solo "Hola". Si ya tenías un `.dev.vars` de antes del #61, agregale la línea `ADMIN_NAMES=`, aunque sea vacía, para que Wrangler no muestre la advertencia.
 
+Para el formulario de contacto, hay dos formas:
+
+- **Con mails reales:** completar `TURNSTILE_SECRET_KEY`, los `GMAIL_*` y `CONTACT_EMAILS` siguiendo [implementacion.md](implementacion.md). Las consultas llegan a las casillas de `CONTACT_EMAILS`.
+- **Sin configurar Google:** `DEV_FAKE_EMAIL=true` y, en `TURNSTILE_SECRET_KEY`, la clave de prueba que figura en `.dev.vars.example`. No sale ningún mail: la terminal muestra `contact_email_fake` con el área.
+
 ## Scripts
 
 | Script | Qué hace |
@@ -70,7 +75,7 @@ Para que el panel salude con un nombre, poner `ADMIN_NAMES={"desarrollo@example.
     ├── routes/        Rutas y los middlewares que lleva cada una
     ├── controllers/   Pasan de la petición al service y del resultado a la respuesta
     ├── services/      Reglas de negocio
-    ├── repositories/  Lectura y escritura en KV y R2
+    ├── repositories/  Lectura y escritura en KV y R2, y servicios externos: Turnstile y Gmail
     ├── models/        Tipos y errores del dominio
     ├── middlewares/   Lo que se repite entre rutas: autenticación, validación, errores
     └── test/          Datos y claves de prueba que comparten los tests
@@ -108,11 +113,16 @@ Están en `src/components/` y no aceptan `className`: lo que cambia se elige con
 | `RichText` | Muestra un [texto con formato](#texto-con-formato) del contenido |
 | `Container` | Ancho máximo de 1200 px y margen lateral |
 | `Markdown` | Muestra un texto en Markdown simple: títulos, párrafos, listas y negrita. Lo usa la Ayuda del panel. Nunca interpreta HTML |
-| `TextField` y `TextAreaField` | Campo con etiqueta visible, ayuda, contador de caracteres y error, como en `06-estados-formulario.html`. El error lleva ícono, texto y borde más grueso, no solo color, y queda asociado al campo con `aria-describedby` |
+| `TextField` y `TextAreaField` | Campo con etiqueta visible, ayuda, contador de caracteres y error, como en `06-estados-formulario.html`. El error lleva ícono, texto y borde más grueso, no solo color, y queda asociado al campo con `aria-describedby`. Con `required`, la etiqueta suma un `*` oculto para lectores de pantalla, que ya anuncian el campo como obligatorio |
+| `RadioGroupField` | Grupo de opciones con `fieldset` y `legend`. `aria-invalid` y `aria-required` van en el grupo, porque el rol `radio` no los admite |
+| `CheckboxField` | Casilla con una etiqueta que puede llevar enlaces, como la del consentimiento |
+| `FieldError` | El error debajo de un campo: ícono y texto, con la clase `field-error` |
 | `Dialog` | Diálogo propio (`role="dialog"`). Mientras está abierto, el resto de la página queda con `inert`, Tab no sale del diálogo y Escape lo cierra. Al cerrarse, devuelve el foco a donde estaba |
 | `icons.tsx` | Íconos de la maqueta en SVG |
 
 `Button` y `ButtonLink` tienen cuatro variantes: `primary` y `secondary`, y para usar sobre una foto, `light` y `ghost`. El tamaño `small` mide 44 px de alto.
+
+**Errores de los formularios:** todos usan `field-error`, definida en `src/index.css`: 15 px, peso medio y `error-700`, un poco más chicos que el texto del campo (16 px) para no competir con lo que escribe la persona. La usan el sitio y el panel. Un error nuevo se muestra con `FieldError`, no con clases sueltas.
 
 ## Páginas
 
@@ -169,15 +179,40 @@ Teléfonos, mails y WhatsApp salen siempre de la ficha de cada profesional, en `
 
 ### "Dejar un mensaje"
 
-El enlace de cada tarjeta baja a Contacto, elige el área y empieza el mensaje con "Consulta sobre \<servicio\>: ". `HomePage` guarda ese borrador, porque lo comparten las tarjetas y Contacto, y `src/features/contact/contact-draft.ts` decide cómo cambia:
+El enlace de cada tarjeta baja a Contacto, elige el área y empieza el mensaje con "Consulta sobre \<servicio\>: ". `HomePage` se lo pide al formulario con `applyService(area, servicio)`, a través de una ref (`ContactFormHandle`): los valores viven en el formulario, y así no hay dos copias que sincronizar. `src/features/contact/contact-draft.ts` decide cómo cambia el mensaje:
 
 - **Mensaje vacío o precargado sin tocar:** se reemplaza por el del servicio nuevo.
 - **Mensaje ya escrito:** se conserva, y la consulta nueva se suma debajo.
 - **Mismo servicio otra vez:** no se repite.
 
-El formulario tiene solo el área y el mensaje, sin botón de envío. Lo completa el #30. La columna lateral ya está, porque el #16 pide que los datos de contacto cambien también ahí.
+Si se estaba mostrando la confirmación de una consulta enviada, vuelve al formulario vacío y aplica el servicio.
 
-La política de privacidad se abre en una pestaña nueva, para no perder lo escrito. El #30 pasa ese enlace a la casilla de consentimiento.
+### Formulario de contacto
+
+Está en `src/features/contact/ContactForm.tsx` y sigue `06-estados-formulario.html`. Usa react-hook-form con el mismo esquema que valida el Worker, `contactSchema`, de `shared/contact.ts`, así que los mensajes de error son los mismos en los dos lados.
+
+| Campo | Regla |
+|---|---|
+| Nombre y apellido | Obligatorio, hasta 100 caracteres, sin saltos de línea |
+| Email | Obligatorio, válido, hasta 254 caracteres |
+| Teléfono | Opcional. Números, espacios, `+`, `()` y `-`, con 8 a 15 dígitos |
+| Área de consulta | Jurídica o Contable |
+| Mensaje | De 10 a 2000 caracteres |
+| Consentimiento | Obligatorio. Enlaza a la política de privacidad, que se abre en otra pestaña para no perder lo escrito |
+| Verificación antispam | Turnstile. El token llega solo cuando el widget termina |
+
+- **Cuándo valida:** al enviar. Después, cada campo se vuelve a validar mientras se corrige, y el error desaparece en cuanto está bien. El foco va al primer campo con error.
+- **Mientras envía:** el botón dice "Enviando…" y queda deshabilitado. Además, un segundo envío se descarta aunque llegue antes de que el botón se deshabilite.
+- **400 del Worker:** marca cada campo de `fields` y lleva el foco al primero. Si el campo es `turnstileToken`, el error sale debajo del widget.
+- **429, 502 o sin conexión:** un aviso arriba del botón con el mensaje del Worker y un enlace para escribir por WhatsApp a la profesional del área elegida. Lo escrito se conserva.
+- **Después de cualquier intento**, el widget de Turnstile se reinicia, porque cada token sirve una sola vez.
+- **Enviada:** `ContactSuccess` reemplaza al formulario, con el foco en "Recibimos tu consulta", el nombre y el email de la persona, y los teléfonos de las dos áreas. "Enviar otra consulta" vacía todo y deja el foco en el nombre.
+
+**Turnstile:** `src/lib/turnstile.ts` carga el script de Cloudflare una sola vez, en modo explícito, y `TurnstileField` dibuja el widget en español. La clave de sitio es `TURNSTILE_SITE_KEY`, en `src/config.ts`. **Es provisoria**: la de prueba de Cloudflare, que siempre aprueba. Se cambia por la del widget real (ver [implementacion.md](implementacion.md)).
+
+**Para los tests,** `ContactForm` recibe `send` y `loadTurnstile`. Los tests pasan un Turnstile falso que entrega el token al dibujarse, y nunca llaman a Cloudflare.
+
+La columna lateral, con los datos de cada profesional, es `ContactDetails`.
 
 ## Panel de administración
 
@@ -466,6 +501,57 @@ Controles del PUT, en orden:
 
 **En el 413, guiarse por el estado y no por el cuerpo:** el Worker rechaza sin leer todo el envío y, en local, la conexión a veces se corta antes de que llegue el mensaje.
 
+### API de contacto
+
+`POST /api/contact` recibe el formulario del sitio y manda la consulta por mail a la profesional del área elegida. Es pública: no pide sesión. Responde `200 { "ok": true }`, sin caché. No guarda nada: ni en KV ni en los logs.
+
+Controles, en orden:
+
+| Control | Si falla |
+|---|---|
+| `Origin` igual a `ALLOWED_ORIGIN` | 403 |
+| `Content-Type: application/json` | 415 |
+| Cuerpo de hasta 16 KB | 413 |
+| Hasta 5 intentos por minuto por IP (`CONTACT_RATE_LIMITER`) | 429, con un mensaje que sugiere WhatsApp |
+| Datos válidos según `contactSchema` (en el middleware y otra vez en el service) | 400, con el detalle por campo |
+| Token de Turnstile válido, verificado con Cloudflare | 400 en `turnstileToken` |
+| Envío del mail | 502, con un mensaje que sugiere WhatsApp |
+
+- **El límite va antes de validar,** para que un envío inválido también cuente como intento. La clave es la IP (`CF-Connecting-IP`), que no se registra. Cloudflare cuenta por ubicación y en periodos de 60 s: es un freno, no un conteo exacto.
+- **Un reintento no manda dos mails:** el token de Turnstile sirve una sola vez, así que un segundo envío con el mismo token da 400.
+- **Capas:** la ruta (`worker/routes/contact.ts`) suma los middlewares; el controller arma el service con lo que hay en `c.env`; el service (`contact-service.ts`) valida, verifica Turnstile y envía; `turnstile-verifier.ts` y `email-sender.ts` hablan con Cloudflare y con Google; `contact-email.ts` y `mime.ts` arman el mail, sin efectos.
+- **El mail:** asunto "Consulta web – Área jurídica" o "Consulta web – Área contable", con los datos de la persona en texto plano y en HTML. En el HTML se escapa todo lo que escribió. `Reply-To` es el email de la persona, así que "Responder" le contesta directo.
+- **Encabezados:** los acentos van codificados (RFC 2047) y cualquier salto de línea en un encabezado se rechaza antes de armar el mail. El esquema ya rechaza el nombre con saltos de línea; el control del MIME es una segunda barrera.
+- **`EmailSender`:** el tipo que usa el service. Hay dos: `createGmailSender`, el real, y `createFakeSender`, que no manda nada y registra solo el área. El falso se usa en los tests y en local con `DEV_FAKE_EMAIL=true`; con cualquier otro `ENVIRONMENT`, esa variable no tiene efecto.
+
+Cuando el envío falla, además de la línea de la petición se registra una con el id, la ruta y uno de estos códigos, nunca con datos de la consulta:
+
+| `errorCode` | Qué pasó | Qué revisar |
+|---|---|---|
+| `email_config_failed` | Falta alguno de los `GMAIL_*` | Los secretos del entorno |
+| `email_token_failed` | Google rechazó el token de actualización. Lleva el `status` | Que la contraseña del Gmail remitente no haya cambiado y que la app de Google Cloud siga en Producción. Si no, generar otro token ([implementacion.md](implementacion.md)) |
+| `email_send_failed` | Gmail rechazó el mail o no respondió. Lleva el `status` si hubo respuesta | El tope diario de Gmail o una caída de Google |
+| `email_header_rejected` | Un encabezado traía un salto de línea | Nada: el esquema ya debería haberlo frenado |
+| `invalid_contact_emails` | `CONTACT_EMAILS` no es un JSON con un mail válido en `juridica` y en `contable` | El secreto |
+
+### Envío de las consultas
+
+**Decisión del #28:** cada consulta llega al Gmail de la profesional del área y se responde desde ahí. La envía el Worker con la API de Gmail, desde un Gmail dedicado al formulario, con OAuth y solo el permiso `gmail.send`.
+
+Por qué así:
+
+- **El estudio no tiene dominio propio,** y las profesionales usan sus Gmail personales. Sin dominio no se puede usar el envío de mails de Cloudflare, y mandar "desde" un dominio inventado no pasa SPF, DKIM ni DMARC: termina en spam y es suplantación.
+- **Las clientas quieren empezar sin costo.** Un servicio de email transaccional (Brevo y similares) era la opción de la especificación, pero lo descartaron.
+- **No SMTP con contraseña de aplicación:** esa contraseña abre toda la casilla, y en Workers habría que escribir el SMTP a mano sobre sockets. Con OAuth la credencial solo puede enviar, y son dos `fetch`: pedir el token y mandar el mail.
+- **Un Gmail dedicado y no el de una profesional:** si la credencial se filtra, no expone la casilla de nadie, y cambiar de profesional no obliga a generar otra.
+
+Límites y mantenimiento:
+
+- **Gmail admite unos 500 envíos por día.** Para un estudio que recién empieza alcanza de sobra.
+- **El token deja de funcionar** si se cambia la contraseña del Gmail remitente, si se revoca el acceso o si pasan 6 meses sin usarse. Se nota porque el formulario da 502 y el log muestra `email_token_failed`. Se genera otro con [implementacion.md](implementacion.md).
+- **Para cambiar los destinos** (por ejemplo, de las casillas de prueba a las de las profesionales) se actualiza `CONTACT_EMAILS`: no cambia el código.
+- **Si el estudio crece,** el paso natural es Google Workspace con dominio propio. El Worker no cambia: se cargan otras credenciales y otro remitente.
+
 ### Errores
 
 Para cortar una petición se lanza un `AppError` desde cualquier capa, con las funciones de `worker/models/app-error.ts`:
@@ -561,10 +647,15 @@ Wrangler no hereda variables, secretos, KV ni R2 entre entornos: lo que se agreg
 | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` | Variable | Verificar el JWT de Cloudflare Access |
 | `ALLOWED_ORIGIN` | Variable | Origen aceptado por la API del panel |
 | `SUPPORT_CONTACT` | Variable | WhatsApp y mail de la desarrolladora para la Ayuda del panel, en JSON: `{"whatsapp":"549…","email":"…"}`. Lo entrega `GET /api/admin/soporte`. Por ahora tiene valores de ejemplo |
+| `CONTACT_RATE_LIMITER` | Rate limiting | 5 intentos por minuto por IP en `POST /api/contact` |
 | `TURNSTILE_SECRET_KEY` | Secreto | Antispam del formulario |
-| `EMAIL_API_KEY` | Secreto | Envío de las consultas |
+| `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` | Secreto | El cliente OAuth del proyecto de Google Cloud |
+| `GMAIL_REFRESH_TOKEN` | Secreto | El permiso `gmail.send` que dio el Gmail remitente |
+| `GMAIL_SENDER` | Secreto | El Gmail remitente: el mismo que autorizó el token |
+| `CONTACT_EMAILS` | Secreto | Adónde llega cada consulta, en JSON: `{"juridica":"…","contable":"…"}`. Es secreto para que los Gmail personales no queden en el repositorio |
 | `ADMIN_NAMES` | Secreto | Nombre de cada usuaria del panel por mail, en JSON: `{"mail":"Nombre"}`. Es secreto para que los Gmail personales no queden en el repositorio |
 | `DEV_AUTH_BYPASS` | Secreto, solo local | Simular una sesión de Access |
+| `DEV_FAKE_EMAIL` | Secreto, solo local | `true` no manda mails: registra solo el área de cada consulta |
 
 Los ids de KV y R2 y los valores vacíos de producción se completan en el #34 y el #35.
 
@@ -818,6 +909,12 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 - **Dependencias del panel:** `react-router`, para las pantallas y para frenar la salida con cambios sin guardar; `react-hook-form` y `@hookform/resolvers`, para los formularios de cada sección, validados con los mismos esquemas Zod del Worker; y Tiptap (`@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit` y `@tiptap/extension-list`), para el editor de Privacidad. Van solo en el bundle del panel. La revisión de seguridad está en `docs/seguridad.md`.
 - **"Footer" y no "pie":** la sección es `contacto-footer` y el campo, `footer`, también en el panel ("Contacto y footer"). Lo decidió la desarrolladora.
 - **Profesionales por área en todo el modelo:** `profesionales` es `{ juridica, contable }` en el documento, en la sección y en `ejemplo.json`, y no una lista con `area` e `id`. Antes, "una por área" eran dos `refine` y había que buscar la profesional de cada área (`profesionalDeArea`), con un error si faltaba. Con la forma nueva, la regla no se puede romper, cada campo del formulario tiene un nombre fijo (`contable.email`) y un 400 en `data.contable.email` marca ese campo sin adaptar nada. Lo decidió la desarrolladora.
+- **Consultas por la API de Gmail y no por un servicio transaccional:** cambio respecto de la especificación, decidido con las clientas. Ver [Envío de las consultas](#envío-de-las-consultas).
+- **Destinos en `CONTACT_EMAILS` y no en el mail de la ficha de cada profesional:** el mail de la ficha se muestra en el sitio y se edita desde el panel. Si el destino saliera de ahí, quien entrara al panel podría desviar las consultas, y un error de tipeo haría que se perdieran sin aviso. Además, permite probar con casillas propias sin tocar el contenido.
+- **react-hook-form también en el sitio público:** ya era una dependencia del panel, valida con el mismo esquema Zod que el Worker y resuelve el foco en el primer error. Antes iba solo en el bundle del panel, que se carga aparte (`lazy`); ahora también en el del sitio.
+- **Errores de los formularios a 15 px,** con `field-error`. Lo pidió la desarrolladora: al tamaño del texto normal competían con el campo. Se aplicó en el sitio y en el panel.
+- **Cambios respecto de la maqueta en el formulario:** la verificación antispam (Turnstile) va antes del botón, porque la pide la especificación y la maqueta no la tiene; y el enlace a la política de privacidad se abre en otra pestaña, porque ahora es una página aparte y así no se pierde lo escrito.
+- **`area` y `consentimiento` aceptan cualquier texto y cualquier booleano en la entrada,** y recién después exigen el área válida y el `true`: así el formulario puede empezar sin área elegida y con la casilla sin marcar, con tipos que coinciden con los de react-hook-form.
 - **Sin texto de ayuda dentro del editor vacío:** necesitaba otra dependencia (`@tiptap/extension-placeholder`), y la política de privacidad es obligatoria: nunca está vacía.
 - **Versiones que no son la última:**
 

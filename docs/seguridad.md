@@ -55,7 +55,7 @@ Son las tipografías del sitio: archivos de fuentes y CSS, sin dependencias ni s
 
 ### Panel: react-router, react-hook-form y @hookform/resolvers
 
-Las pide el panel (#21 y #22). Se cargan solo en `/admin`: el sitio público no las descarga. Antes de sumarlas (21/12/2026) se revisó que:
+Las pide el panel (#21 y #22). `react-router` se carga solo en `/admin`. Desde el #30, `react-hook-form` y `@hookform/resolvers` también van en el sitio público, para el formulario de contacto: no se sumó ningún paquete ni cambió ninguna versión. Antes de sumarlas (21/12/2026) se revisó que:
 
 - las versiones elegidas tengan más de 7 días de publicadas: `react-router` 8.5.4 (9/12), `react-hook-form` 7.93.0 (5/12) y `@hookform/resolvers` 7.0.17 (14/12);
 - **`react-hook-form` no sea la 7.73.0**, que se publicó con código malicioso en abril de 2026 ([MAL-2026-2853](https://osv.dev/vulnerability/MAL-2026-2853)). La 7.93.0 no figura en ningún aviso;
@@ -87,7 +87,7 @@ Suman tres dependencias indirectas: `@standard-schema/utils`, `@remix-run/route-
 ## Worker
 
 - **Secretos:** `wrangler.jsonc` lista solo los nombres. Los valores van en `.dev.vars` en local y en `wrangler secret put` en producción. Si falta alguno, Wrangler rechaza el despliegue.
-- **`DEV_AUTH_BYPASS` no se declara en producción** y nunca se carga ahí.
+- **`DEV_AUTH_BYPASS` y `DEV_FAKE_EMAIL` no se declaran en producción** y nunca se cargan ahí. Además, solo tienen efecto con `ENVIRONMENT=local`.
 - **Variables vacías en producción:** `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` y `ALLOWED_ORIGIN` no tienen valor hasta el #34 y el #35. Mientras estén vacías, la API del panel rechaza todo: 401 sin las dos primeras y 403 sin la última.
 - **Sin URL de `workers.dev` ni de vista previa en producción:** Cloudflare Access protege solo el dominio del estudio, y esas direcciones quedarían afuera. Hasta tener dominio, el sitio de producción no es accesible.
 
@@ -273,8 +273,33 @@ Decisiones ante ambigüedades del #19:
 - **Si KV falla**, la página se sirve con el SEO del ejemplo, nunca con un 500.
 - **Solo se lee la sección `seo`:** el #62 pedía leer también `portada`, pero las etiquetas no usan ningún dato de ahí. Es una lectura de KV menos por página. Si más adelante hace falta, por ejemplo para precargar la foto de la portada, se suma.
 
+## Formulario de contacto
+
+`POST /api/contact` es la única ruta de la API que escribe sin sesión: cualquiera puede llamarla. Por eso:
+
+| Control | Qué frena |
+|---|---|
+| `Origin` igual a `ALLOWED_ORIGIN` y cuerpo en JSON | Envíos desde otro sitio o desde un formulario HTML ajeno (ver [CSRF](#csrf)) |
+| Cuerpo de hasta 16 KB | Llenar la memoria del Worker. Una consulta con todos los campos al máximo y con acentos entra con margen |
+| 5 intentos por minuto por IP, antes de validar | Que alguien use el formulario para mandar mails en masa, o para gastar el tope diario de Gmail |
+| Turnstile, verificado en el Worker con la IP de quien envía | Bots. El token sirve una sola vez, así que tampoco se puede reenviar una petición capturada |
+| El esquema, en el middleware y otra vez en el service | Lo que el formulario no permite pero una petición armada a mano sí: tipos cambiados, textos larguísimos, un área inexistente. Los campos de más se descartan |
+| HTML del mail escapado | Que el texto de la consulta se convierta en enlaces o formato engañoso en el Gmail de la profesional |
+| Ningún salto de línea en los encabezados | Inyección de encabezados: un nombre con un salto de línea podría sumar destinatarios (`Bcc:`) o cambiar el asunto. Lo rechaza el esquema y, de nuevo, el armado del MIME |
+| Destinos fijos, en el secreto `CONTACT_EMAILS` | El visitante elige el área, nunca la dirección. El formulario no puede mandar mails a terceros |
+
+- **Nada se guarda:** la consulta pasa del formulario al mail y no queda en KV, en R2 ni en los logs. Los logs llevan solo el id, la ruta, el estado y el código de error. La IP se usa para el límite y para Turnstile, y no se registra.
+- **La credencial de Google solo puede enviar:** el token tiene únicamente el permiso `gmail.send`. Si se filtra, no permite leer ni borrar mails. Y es de un Gmail dedicado al formulario, no de una profesional.
+- **Por qué no una contraseña de aplicación:** da acceso completo a la casilla (leer, borrar, configurar reenvíos) y no vence. El acceso por OAuth se revoca desde la cuenta de Google, en "Apps de terceros", sin cambiar la contraseña.
+- **Los mails de las profesionales y las credenciales** van solo en secretos: nunca en el código, en `wrangler.jsonc` ni en el chat con una IA.
+- **Qué no cubre el límite:** Cloudflare cuenta por ubicación, así que alguien con muchas IP o en muchas ciudades puede superarlo. Contra eso está Turnstile. Si el binding de rate limiting no estuviera disponible en el plan Free, Turnstile sigue frenando a los bots; KV no sirve como contador (tarda unos 60 s en verse y admite 1.000 escrituras por día) y Durable Objects no está en la especificación.
+- **Si el envío falla,** la persona ve un 502 con el WhatsApp del área, y lo que escribió queda en el formulario. No hay reintentos automáticos: un reintento podría mandar el mail dos veces.
+
 ## Pendientes antes de producción
 
+- **Envío de las consultas:** crear el Gmail dedicado del estudio, generar su token y cargar en producción `GMAIL_*` y `CONTACT_EMAILS` con los Gmail de las profesionales (ver [implementacion.md](implementacion.md)). Hoy el remitente y los destinos son casillas de prueba de la desarrolladora.
+- **Turnstile:** `TURNSTILE_SITE_KEY`, en `src/config.ts`, es la clave de prueba de Cloudflare, que aprueba siempre. Cambiarla por la del widget real, con el hostname del sitio, y cargar su clave secreta con `wrangler secret put TURNSTILE_SECRET_KEY`.
+- **Rate limiting:** confirmar en el panel de Cloudflare que el binding `CONTACT_RATE_LIMITER` se crea en el plan Free. La documentación no lo aclara.
 - **Mail de la pantalla de error:** `FALLBACK_CONTACT_EMAIL`, en `src/config.ts`, es `contacto@example.com`. Cambiarlo por el mail real del estudio. Se muestra cuando la API no responde, y no puede salir de la API.
 - **Contacto de soporte:** `SUPPORT_CONTACT`, en `wrangler.jsonc`, tiene un WhatsApp y un mail de ejemplo. La pantalla de Ayuda ya los muestra (#21): cargar los reales de la desarrolladora en los dos entornos.
 - **`ADMIN_NAMES` en producción:** cargarlo con `wrangler secret put ADMIN_NAMES`, con el Gmail y el nombre de cada profesional. Sin él, Wrangler rechaza el despliegue.
