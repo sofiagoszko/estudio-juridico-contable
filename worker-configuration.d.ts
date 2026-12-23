@@ -3,6 +3,7 @@
 interface __BaseEnv_Env {
 	CONTENT: KVNamespace;
 	MEDIA: R2Bucket;
+	CONTACT_RATE_LIMITER: RateLimit;
 	ASSETS: Fetcher;
 	ENVIRONMENT: string;
 	ACCESS_TEAM_DOMAIN: string;
@@ -10,9 +11,14 @@ interface __BaseEnv_Env {
 	ALLOWED_ORIGIN: string;
 	SUPPORT_CONTACT: string;
 	TURNSTILE_SECRET_KEY: string;
-	EMAIL_API_KEY: string;
+	GMAIL_CLIENT_ID: string;
+	GMAIL_CLIENT_SECRET: string;
+	GMAIL_REFRESH_TOKEN: string;
+	GMAIL_SENDER: string;
+	CONTACT_EMAILS: string;
 	ADMIN_NAMES: string;
 	DEV_AUTH_BYPASS?: string;
+	DEV_FAKE_EMAIL?: string;
 }
 declare namespace Cloudflare {
 	interface GlobalProps {
@@ -21,6 +27,7 @@ declare namespace Cloudflare {
 	interface ProductionEnv {
 		CONTENT: KVNamespace;
 		MEDIA: R2Bucket;
+		CONTACT_RATE_LIMITER: RateLimit;
 		ASSETS: Fetcher;
 		ENVIRONMENT: string;
 		ACCESS_TEAM_DOMAIN: string;
@@ -28,7 +35,11 @@ declare namespace Cloudflare {
 		ALLOWED_ORIGIN: string;
 		SUPPORT_CONTACT: string;
 		TURNSTILE_SECRET_KEY: string;
-		EMAIL_API_KEY: string;
+		GMAIL_CLIENT_ID: string;
+		GMAIL_CLIENT_SECRET: string;
+		GMAIL_REFRESH_TOKEN: string;
+		GMAIL_SENDER: string;
+		CONTACT_EMAILS: string;
 		ADMIN_NAMES: string;
 	}
 	interface Env extends __BaseEnv_Env {}
@@ -38,7 +49,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "ENVIRONMENT" | "ACCESS_TEAM_DOMAIN" | "ACCESS_AUD" | "ALLOWED_ORIGIN" | "SUPPORT_CONTACT" | "TURNSTILE_SECRET_KEY" | "EMAIL_API_KEY" | "ADMIN_NAMES" | "DEV_AUTH_BYPASS">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "ENVIRONMENT" | "ACCESS_TEAM_DOMAIN" | "ACCESS_AUD" | "ALLOWED_ORIGIN" | "SUPPORT_CONTACT" | "TURNSTILE_SECRET_KEY" | "GMAIL_CLIENT_ID" | "GMAIL_CLIENT_SECRET" | "GMAIL_REFRESH_TOKEN" | "GMAIL_SENDER" | "CONTACT_EMAILS" | "ADMIN_NAMES" | "DEV_AUTH_BYPASS" | "DEV_FAKE_EMAIL">> {}
 }
 declare module "*.txt" {
 	const value: string;

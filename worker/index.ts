@@ -9,6 +9,7 @@ import { securityHeaders } from './middlewares/security-headers';
 import { notFound } from './models/app-error';
 import { admin } from './routes/admin';
 import { assets } from './routes/assets';
+import { contact } from './routes/contact';
 import { content } from './routes/content';
 import { health } from './routes/health';
 import { media } from './routes/media';
@@ -22,6 +23,7 @@ app.use('/api/*', requireAllowedOrigin);
 
 app.route('/api/health', health);
 app.route('/api/content', content);
+app.route('/api/contact', contact);
 app.route('/api/admin', admin);
 
 app.all('/api/*', () => {

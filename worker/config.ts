@@ -17,3 +17,8 @@ export const ADMIN_PATH = '/admin';
 export const NOINDEX = 'noindex, nofollow';
 export const ROBOTS_TXT_PRODUCTION = 'User-agent: *\nDisallow: /admin\nDisallow: /api\n';
 export const ROBOTS_TXT_BLOCK_ALL = 'User-agent: *\nDisallow: /\n';
+
+export const MAX_CONTACT_BYTES = 16 * 1024;
+export const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+export const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
+export const GMAIL_SEND_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';

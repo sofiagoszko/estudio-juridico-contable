@@ -19,10 +19,27 @@
     "SUPPORT_CONTACT": "{\"whatsapp\":\"5492215550000\",\"email\":\"soporte@example.com\"}",
   },
   "secrets": {
-    "required": ["TURNSTILE_SECRET_KEY", "EMAIL_API_KEY", "ADMIN_NAMES", "DEV_AUTH_BYPASS"],
+    "required": [
+      "TURNSTILE_SECRET_KEY",
+      "GMAIL_CLIENT_ID",
+      "GMAIL_CLIENT_SECRET",
+      "GMAIL_REFRESH_TOKEN",
+      "GMAIL_SENDER",
+      "CONTACT_EMAILS",
+      "ADMIN_NAMES",
+      "DEV_AUTH_BYPASS",
+      "DEV_FAKE_EMAIL",
+    ],
   },
   "kv_namespaces": [{ "binding": "CONTENT" }],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "estudio-integral-media" }],
+  "ratelimits": [
+    {
+      "name": "CONTACT_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 5, "period": 60 },
+    },
+  ],
 
   "env": {
     "production": {
@@ -36,10 +53,25 @@
         "SUPPORT_CONTACT": "{\"whatsapp\":\"5492215550000\",\"email\":\"soporte@example.com\"}",
       },
       "secrets": {
-        "required": ["TURNSTILE_SECRET_KEY", "EMAIL_API_KEY", "ADMIN_NAMES"],
+        "required": [
+          "TURNSTILE_SECRET_KEY",
+          "GMAIL_CLIENT_ID",
+          "GMAIL_CLIENT_SECRET",
+          "GMAIL_REFRESH_TOKEN",
+          "GMAIL_SENDER",
+          "CONTACT_EMAILS",
+          "ADMIN_NAMES",
+        ],
       },
       "kv_namespaces": [{ "binding": "CONTENT" }],
       "r2_buckets": [{ "binding": "MEDIA" }],
+      "ratelimits": [
+        {
+          "name": "CONTACT_RATE_LIMITER",
+          "namespace_id": "1001",
+          "simple": { "limit": 5, "period": 60 },
+        },
+      ],
     },
   },
 }

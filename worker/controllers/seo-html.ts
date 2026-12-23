@@ -1,16 +1,6 @@
 import { NOINDEX } from '../config';
+import { escapeHtml } from '../models/html';
 import type { PageSeo } from '../services/seo-service';
-
-const HTML_ENTITIES: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-};
-
-const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, (char) => HTML_ENTITIES[char] ?? char);
 
 const meta = (attribute: 'name' | 'property', key: string, value: string) =>
   `<meta ${attribute}="${key}" content="${escapeHtml(value)}">`;
