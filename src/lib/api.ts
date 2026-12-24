@@ -1,4 +1,6 @@
 import * as z from 'zod';
+import { REQUEST_TIMEOUTS_MS } from '@/config';
+import { withTimeout } from '@/lib/timeout';
 
 export type ApiErrorKind =
   | 'validation'
@@ -55,23 +57,34 @@ interface RequestOptions {
   method?: 'GET' | 'PUT' | 'POST';
   body?: unknown;
   signal?: AbortSignal;
+  timeoutMs?: number;
   fetchFn?: typeof fetch;
 }
 
 export async function apiRequest<Schema extends z.ZodType>(
   path: string,
   schema: Schema,
-  { method = 'GET', body, signal, fetchFn = fetch }: RequestOptions = {},
+  {
+    method = 'GET',
+    body,
+    signal,
+    timeoutMs = REQUEST_TIMEOUTS_MS.read,
+    fetchFn = fetch,
+  }: RequestOptions = {},
 ): Promise<z.output<Schema>> {
   let response: Response;
+  let text: string;
   try {
-    response = await fetchFn(path, {
-      method,
-      signal,
-      redirect: 'manual',
-      credentials: 'same-origin',
-      headers: { Accept: 'application/json', ...contentTypeOf(body) },
-      body: bodyOf(body),
+    [response, text] = await withTimeout(timeoutMs, signal, async (requestSignal) => {
+      const received = await fetchFn(path, {
+        method,
+        signal: requestSignal,
+        redirect: 'manual',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json', ...contentTypeOf(body) },
+        body: bodyOf(body),
+      });
+      return [received, await received.text()];
     });
   } catch (error) {
     if (signal?.aborted) throw error;
@@ -82,10 +95,10 @@ export async function apiRequest<Schema extends z.ZodType>(
     throw new ApiError('session', SESSION_MESSAGE);
   }
   if (!response.ok) {
-    throw await errorFrom(response);
+    throw errorFrom(response.status, text);
   }
 
-  const parsed = schema.safeParse(await readJson(response));
+  const parsed = schema.safeParse(parseJson(text));
   if (!parsed.success) {
     throw new ApiError('server', FALLBACK_MESSAGE);
   }
@@ -100,9 +113,9 @@ function contentTypeOf(body: unknown): Record<string, string> {
 const bodyOf = (body: unknown) =>
   body === undefined || body instanceof Blob ? body : JSON.stringify(body);
 
-async function errorFrom(response: Response): Promise<ApiError> {
-  const kind = KIND_BY_STATUS[response.status] ?? 'server';
-  const body = errorBodySchema.safeParse(await readJson(response));
+function errorFrom(status: number, text: string): ApiError {
+  const kind = KIND_BY_STATUS[status] ?? 'server';
+  const body = errorBodySchema.safeParse(parseJson(text));
 
   if (!body.success) {
     return new ApiError(kind, kind === 'session' ? SESSION_MESSAGE : FALLBACK_MESSAGE);
@@ -110,9 +123,9 @@ async function errorFrom(response: Response): Promise<ApiError> {
   return new ApiError(kind, body.data.error.message, body.data.error.fields);
 }
 
-async function readJson(response: Response): Promise<unknown> {
+function parseJson(text: string): unknown {
   try {
-    return (await response.json()) as unknown;
+    return JSON.parse(text);
   } catch {
     return undefined;
   }

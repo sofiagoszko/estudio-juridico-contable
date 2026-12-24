@@ -25,6 +25,8 @@ export const CONTACT_MESSAGES = {
   turnstile: 'No pudimos verificar que no sos un robot. Esperá unos segundos y volvé a intentar.',
   demasiadosIntentos:
     'Recibimos muchos intentos seguidos. Esperá un minuto y volvé a intentar, o escribinos por WhatsApp.',
+  envioSinConfirmar:
+    'No pudimos confirmar si tu consulta llegó. Revisá tu conexión y probá de nuevo, o escribinos por WhatsApp.',
   envioFallido:
     'No pudimos enviar tu consulta. Probá de nuevo en unos minutos o escribinos por WhatsApp.',
 };

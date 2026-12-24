@@ -4,6 +4,14 @@ import type { UsoImagen } from '@shared/media';
 export const CONTENT_API_PATH = '/api/content';
 export const FALLBACK_CONTACT_EMAIL = 'contacto@example.com';
 
+export const REQUEST_TIMEOUTS_MS = {
+  read: 15_000,
+  save: 30_000,
+  contact: 45_000,
+  upload: 60_000,
+};
+export const TURNSTILE_LOAD_TIMEOUT_MS = 15_000;
+
 export const HEADER_SOLID_AFTER_PX = 24;
 
 export const DESKTOP_MEDIA_QUERY = '(min-width: 61.3125rem)';

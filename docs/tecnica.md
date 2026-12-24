@@ -151,11 +151,25 @@ Las páginas se dibujan con el contenido de `GET /api/content`. Lo pide `fetchCo
 | Listo | La página |
 
 - **Siempre esqueleto, nunca un spinner.** Ocupa lo mismo que la página para que nada salte al aparecer el contenido: la portada y su esqueleto comparten las medidas en `HERO_FRAME`, de `Hero.tsx`. Las barras laten con un cambio de color (`skeleton` y `skeleton-on-night`, en `src/index.css`) y quedan quietas con `prefers-reduced-motion`. Los lectores de pantalla escuchan "Cargando…".
+- **Sin respuesta en 15 segundos,** cuenta como error y aparece "Reintentar". Ver [Tiempos de espera](#tiempos-de-espera).
 - **"Reintentar"** vuelve a pedir el contenido. No hay reintentos automáticos ni un límite.
 - **El mail de la pantalla de error** está en `FALLBACK_CONTACT_EMAIL`, en `src/config.ts`, y no sale de la API: si la API falla, es lo único que tiene quien quería consultar. **Es provisorio**: hay que cambiarlo por el real antes de publicar.
 - **`App` recibe la función de carga** (`loadContent`). En la página usa `fetchContent`; los tests le pasan una propia.
 
-**Para sumar una página al sitio público:** agregar su dirección en `navigation.ts` y su caso en `src/app/PublicSite.tsx`. El Worker no cambia, porque ya responde con `index.html`.
+### Tiempos de espera
+
+Con mala conexión, un pedido puede quedar abierto varios minutos sin responder. `apiRequest` (`src/lib/api.ts`) corta cada uno a un tiempo fijo, incluida la lectura de la respuesta, y lo trata como un error de red. Los valores están en `REQUEST_TIMEOUTS_MS`, en `src/config.ts`:
+
+| Pedido | Tiempo |
+|---|---|
+| Lecturas | 15 s |
+| Guardar una sección | 30 s |
+| Enviar una consulta | 45 s. Tiene que superar lo que tarda el Worker en hablar con Turnstile y con Gmail |
+| Subir una foto | 60 s |
+
+Se usa `withTimeout`, de `src/lib/timeout.ts`, y no `AbortSignal.any`: esa función no existe en los iPhone con iOS anterior a 17.4, y ahí no cargaría el sitio.
+
+**Para sumar una página al sitio público:** agregar su dirección en `navigation.ts`, su caso en `src/app/PublicSite.tsx` y su ruta en `INDEXABLE_PATHS` (`worker/config.ts`).
 
 ## Encabezado y navegación
 
@@ -207,10 +221,13 @@ Está en `src/features/contact/ContactForm.tsx` y sigue `06-estados-formulario.h
 - **Mientras envía:** el botón dice "Enviando…" y queda deshabilitado. Además, un segundo envío se descarta aunque llegue antes de que el botón se deshabilite.
 - **400 del Worker:** marca cada campo de `fields` y lleva el foco al primero. Si el campo es `turnstileToken`, el error sale debajo del widget.
 - **429, 502 o sin conexión:** un aviso arriba del botón con el mensaje del Worker y un enlace para escribir por WhatsApp a la profesional del área elegida. Lo escrito se conserva.
+- **Si se corta la conexión,** el aviso dice que no se pudo confirmar si la consulta llegó: el navegador no puede saber si se perdió el envío o solo la respuesta.
 - **Después de cualquier intento**, el widget de Turnstile se reinicia, porque cada token sirve una sola vez.
 - **Enviada:** `ContactSuccess` reemplaza al formulario, con el foco en "Recibimos tu consulta", el nombre y el email de la persona, y los teléfonos de las dos áreas. "Enviar otra consulta" vacía todo y deja el foco en el nombre.
 
 **Turnstile:** `src/lib/turnstile.ts` carga el script de Cloudflare una sola vez, en modo explícito, y `TurnstileField` dibuja el widget en español. La clave de sitio es `TURNSTILE_SITE_KEY`, en `src/config.ts`. **Es provisoria**: la de prueba de Cloudflare, que siempre aprueba. Se cambia por la del widget real (ver [implementacion.md](implementacion.md)).
+
+Si el script no carga, o no llega en 15 segundos, aparece un aviso con "Reintentar", que lo vuelve a pedir sin tocar lo escrito en el formulario.
 
 **Para los tests,** `ContactForm` recibe `send` y `loadTurnstile`. Los tests pasan un Turnstile falso que entrega el token al dibujarse, y nunca llaman a Cloudflare.
 
@@ -271,6 +288,7 @@ Cada sección se edita con `SectionEditor`, de `src/features/admin/sections/`. L
 - **Carga:** al entrar, pide `GET /api/admin/content/:seccion`, que devuelve `data` y `hash`. Mientras tanto muestra un esqueleto; si falla, el mensaje y "Reintentar".
 - **Formulario:** react-hook-form, validado con el esquema Zod de esa sección, el mismo que usa el Worker. Los campos lo leen con `useFormContext`. El formulario se valida al guardar, y después de un error, a medida que se corrige.
 - **Guardar** (`useSectionSave`): manda `PUT /api/admin/content/:seccion` con `{ hash, data }`, solo de esa sección. Si sale bien, guarda el `hash` nuevo para el próximo guardado, toma lo guardado como punto de partida y actualiza el resumen del inicio.
+- **Cambios durante el guardado:** los campos no se bloquean. Si algo cambió mientras el pedido estaba en curso (un texto o una foto que terminó de subir), se conserva y queda como cambio sin guardar, sin mover el foco. Si en ese momento se tocó **Cancelar**, al terminar se muestra lo publicado.
 - **Botones al final del formulario:** **Cancelar** y **Guardar**, sin una franja fija. Al lado se ve "Guardando…", "Listo, ya está publicado…" o el error, solo cuando hay algo que decir. Que haya cambios sin guardar ya lo indica el punto de la barra lateral. Lo decidió la desarrolladora.
   - **Guardar** se deshabilita sin cambios y mientras guarda, y en ese momento dice "Guardando…". No pide confirmación: es lo que más se hace, y si se pidiera siempre, se terminaría aceptando sin leer. Lo decidió la desarrolladora.
   - **Cancelar** está siempre disponible. Vuelve el formulario a lo último publicado (`form.reset()`) y borra el aviso del último guardado. Si la sección tiene `scope` y se está en una página interna, vuelve a la ruta base; si no, el foco va al `h1`. No pide confirmación.
@@ -531,7 +549,7 @@ Controles, en orden:
 | Envío del mail | 502, con un mensaje que sugiere WhatsApp |
 
 - **El límite va antes de validar,** para que un envío inválido también cuente como intento. La clave es la IP (`CF-Connecting-IP`), que no se registra. Cloudflare cuenta por ubicación y en periodos de 60 s: es un freno, no un conteo exacto.
-- **Un reintento no manda dos mails:** el token de Turnstile sirve una sola vez, así que un segundo envío con el mismo token da 400.
+- **La misma petición no manda dos mails:** el token de Turnstile sirve una sola vez, así que repetirla da 400. **Un reintento a mano sí puede duplicar:** después de cada intento el widget entrega un token nuevo, y si lo que se perdió fue la respuesta, el primer mail ya había salido. Se acepta: es mejor recibir una consulta dos veces que perderla.
 - **Capas:** la ruta (`worker/routes/contact.ts`) suma los middlewares; el controller arma el service con lo que hay en `c.env`; el service (`contact-service.ts`) valida, verifica Turnstile y envía; `turnstile-verifier.ts` y `email-sender.ts` hablan con Cloudflare y con Google; `contact-email.ts` y `mime.ts` arman el mail, sin efectos.
 - **El mail:** asunto "Consulta web – Área jurídica" o "Consulta web – Área contable", con los datos de la persona en texto plano y en HTML. En el HTML se escapa todo lo que escribió. `Reply-To` es el email de la persona, así que "Responder" le contesta directo.
 - **Encabezados:** los acentos van codificados (RFC 2047) y cualquier salto de línea en un encabezado se rechaza antes de armar el mail. El esquema ya rechaza el nombre con saltos de línea; el control del MIME es una segunda barrera.

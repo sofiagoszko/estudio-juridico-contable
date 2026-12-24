@@ -39,7 +39,7 @@ export function SectionForm<Values extends FieldValues>({
   const { summary, markDirty } = useAdminContext();
   const form = useForm<Values, unknown, Values>({ resolver: zodResolver(schema), values: initial });
   const { isDirty } = form.formState;
-  const { status, save, clear } = useSectionSave({
+  const { status, save, cancel } = useSectionSave({
     seccion,
     hash,
     form,
@@ -63,9 +63,8 @@ export function SectionForm<Values extends FieldValues>({
     if (focusesMessage(await save())) focusMessage();
   };
 
-  const cancel = () => {
-    form.reset();
-    clear();
+  const cancelAndExit = () => {
+    cancel();
     if (scope !== undefined && pathname !== scope) void navigate(scope);
     else onCancel();
   };
@@ -97,7 +96,7 @@ export function SectionForm<Values extends FieldValues>({
           dirty={isDirty}
           focusRequest={focusRequest}
           onSave={() => void saveFromBar()}
-          onCancel={cancel}
+          onCancel={cancelAndExit}
           onReload={onReload}
         />
       </form>
@@ -120,4 +119,5 @@ function staysInside(next: string, current: string, scope: string | undefined) {
 }
 
 const focusesMessage = (result: SaveStatus) =>
-  result.kind === 'saved' || (result.kind === 'error' && result.error.kind !== 'validation');
+  (result.kind === 'saved' && !result.edited) ||
+  (result.kind === 'error' && result.error.kind !== 'validation');

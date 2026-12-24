@@ -166,6 +166,66 @@ describe('guardar', () => {
     );
   });
 
+  describe('mientras el guardado está en curso', () => {
+    async function saveSlowly() {
+      let answer: (response: Response) => void = () => {};
+      const api = await openSeo({
+        put: () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+      });
+      edit(api.titulo, 'Enviado');
+      fireEvent.click(await screen.findByRole('button', { name: 'Guardar' }));
+      await waitFor(() => expect(api.putBodies()).toHaveLength(1));
+      return { ...api, answer: () => answer(Response.json({ hash: NEW_HASH })) };
+    }
+
+    test('lo que se escribe no se pierde ni pierde el foco, y queda para guardar', async () => {
+      const { titulo, putBodies, answer } = await saveSlowly();
+      titulo.focus();
+      edit(titulo, 'Escrito después');
+
+      answer();
+
+      await waitFor(() => expect(saveButton()).toBeEnabled());
+      expect(titulo).toHaveValue('Escrito después');
+      expect(titulo).toHaveFocus();
+      expect(screen.queryByText(SAVED_MESSAGE)).not.toBeInTheDocument();
+      expect(
+        sidebar().getByRole('link', { name: 'SEO (con cambios sin guardar)' }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(saveButton());
+      await waitFor(() => expect(putBodies()).toHaveLength(2));
+      expect(putBodies()[1]).toEqual([
+        SECTION_PATH,
+        { hash: NEW_HASH, data: { ...SEO, titulo: 'Escrito después' } },
+      ]);
+    });
+
+    test('volver al valor anterior también cuenta como cambio', async () => {
+      const { titulo, answer } = await saveSlowly();
+      edit(titulo, SEO.titulo);
+
+      answer();
+
+      await waitFor(() => expect(saveButton()).toBeEnabled());
+      expect(titulo).toHaveValue(SEO.titulo);
+    });
+
+    test('si se cancela, al terminar muestra lo que quedó publicado', async () => {
+      const { titulo, answer } = await saveSlowly();
+      fireEvent.click(cancelButton());
+      expect(titulo).toHaveValue(SEO.titulo);
+
+      answer();
+
+      await waitFor(() => expect(titulo).toHaveValue('Enviado'));
+      expect(saveButton()).toBeDisabled();
+    });
+  });
+
   test('el siguiente guardado usa el hash nuevo', async () => {
     const { titulo, putBodies } = await openSeo();
 

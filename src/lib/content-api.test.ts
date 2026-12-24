@@ -11,31 +11,28 @@ test('pide /api/content y devuelve el contenido validado', async () => {
   const content = await fetchContent(signal, fetchFn);
 
   expect(content.portada.titulo).toBe(ejemplo.portada.titulo);
-  expect(fetchFn).toHaveBeenCalledWith('/api/content', expect.objectContaining({ signal }));
+  expect(fetchFn).toHaveBeenCalledWith('/api/content', expect.objectContaining({ method: 'GET' }));
 });
 
 test('un error de la API se trata como error', async () => {
   const fetchFn = respondWith(
-    Response.json({ error: { code: 'internal_error' } }, { status: 500 }),
+    Response.json({ error: { code: 'internal_error', message: 'Falló.' } }, { status: 500 }),
   );
 
-  await expect(fetchContent(signal, fetchFn)).rejects.toThrow('respondió 500');
+  await expect(fetchContent(signal, fetchFn)).rejects.toMatchObject({ kind: 'server' });
 });
 
 test('un error de red se trata como error', async () => {
   const fetchFn = vi.fn<typeof fetch>(() => Promise.reject(new TypeError('Failed to fetch')));
 
-  await expect(fetchContent(signal, fetchFn)).rejects.toThrow('Failed to fetch');
+  await expect(fetchContent(signal, fetchFn)).rejects.toMatchObject({ kind: 'network' });
 });
 
-test('una respuesta que no es JSON se trata como error', async () => {
-  const fetchFn = respondWith(new Response('<!doctype html>', { status: 200 }));
-
-  await expect(fetchContent(signal, fetchFn)).rejects.toThrow();
-});
-
-test('una respuesta que no valida con el esquema se trata como error', async () => {
-  const fetchFn = respondWith(Response.json({ ...ejemplo, profesionales: [] }));
-
-  await expect(fetchContent(signal, fetchFn)).rejects.toThrow('documento inválido');
+test.each([
+  ['no es JSON', new Response('<!doctype html>', { status: 200 })],
+  ['no valida con el esquema', Response.json({ ...ejemplo, profesionales: [] })],
+])('una respuesta que %s se trata como error', async (_caso, response) => {
+  await expect(fetchContent(signal, respondWith(response))).rejects.toMatchObject({
+    kind: 'server',
+  });
 });

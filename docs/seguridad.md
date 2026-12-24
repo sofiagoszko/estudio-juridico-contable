@@ -185,6 +185,7 @@ Dice de dónde puede cargar cosas la página. Si alguien logra inyectar un scrip
 | `frame-ancestors` | Nadie | Que otro sitio no pueda mostrar este adentro y engañar a quien hace clic |
 
 - **Excepción en local:** se suma `'unsafe-inline'` a scripts y estilos, porque Vite y React los insertan en línea al desarrollar. Solo pasa si `ENVIRONMENT` es exactamente `local`; cualquier otro valor, incluso vacío, usa la estricta. Antes de cerrar un cambio visual, conviene mirarlo con `npm run preview`, que usa la de producción.
+- **Zod sin `eval`:** al crear un esquema, Zod prueba si puede generar código con `Function`. La CSP lo bloquea y todo funciona igual, pero cada visita deja un aviso en la consola. `src/lib/zod-config.ts` apaga esa prueba (`jitless`) y tiene que ser el primer import de `src/main.tsx`, porque Zod la hace al crear cada esquema.
 - **Para sumar un origen:** agregarlo en la directiva exacta, con el dominio completo, y anotarlo en esta tabla. Nunca usar `*` ni `'unsafe-inline'` en producción.
 
 ### Las demás

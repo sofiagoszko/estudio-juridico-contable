@@ -9,7 +9,7 @@ import { hasPath } from '@/utils/has-path';
 export type SaveStatus =
   | { kind: 'idle' }
   | { kind: 'saving' }
-  | { kind: 'saved' }
+  | { kind: 'saved'; edited: boolean }
   | { kind: 'error'; error: ApiError; details: string[] };
 
 export const SaveStatusContext = createContext<SaveStatus>({ kind: 'idle' });
@@ -30,6 +30,7 @@ export function useSectionSave<Values extends FieldValues>({
   onSaved,
 }: SectionSaveOptions<Values>) {
   const currentHash = useRef(hash);
+  const sentValues = useRef('');
   const [status, setStatus] = useState<SaveStatus>({ kind: 'idle' });
 
   const finish = (next: SaveStatus) => {
@@ -41,9 +42,10 @@ export function useSectionSave<Values extends FieldValues>({
     setStatus({ kind: 'saving' });
     try {
       currentHash.current = await saveSection(seccion, currentHash.current, data);
-      form.reset(data);
+      const edited = snapshot(form) !== sentValues.current;
+      form.reset(data, { keepValues: edited });
       onSaved();
-      return finish({ kind: 'saved' });
+      return finish({ kind: 'saved', edited });
     } catch (caught) {
       const error = toApiError(caught);
       const details = error.kind === 'validation' ? markFields(form, error.fields) : [];
@@ -53,6 +55,7 @@ export function useSectionSave<Values extends FieldValues>({
 
   const save = () =>
     new Promise<SaveStatus>((resolve) => {
+      sentValues.current = snapshot(form);
       void form.handleSubmit(
         async (data) => resolve(await persist(data)),
         () =>
@@ -66,8 +69,17 @@ export function useSectionSave<Values extends FieldValues>({
       )();
     });
 
-  return { status, save, clear: () => setStatus({ kind: 'idle' }) };
+  const cancel = () => {
+    form.reset();
+    sentValues.current = snapshot(form);
+    setStatus({ kind: 'idle' });
+  };
+
+  return { status, save, cancel };
 }
+
+const snapshot = <Values extends FieldValues>(form: UseFormReturn<Values>) =>
+  JSON.stringify(form.getValues());
 
 function markFields<Values extends FieldValues>(
   form: UseFormReturn<Values>,

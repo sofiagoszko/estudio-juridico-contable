@@ -208,6 +208,24 @@ test('si Turnstile no valida, el error sale junto al widget y el reintento usa e
   expect(send).toHaveBeenLastCalledWith({ ...VALID_CONTACT, turnstileToken: 'token-2' });
 });
 
+test('si Turnstile no carga, "Reintentar" lo vuelve a pedir sin perder lo escrito', async () => {
+  const turnstile = fakeTurnstile();
+  const load = vi
+    .fn(turnstile.load)
+    .mockRejectedValueOnce(new Error('No se pudo cargar Turnstile.'));
+  const send = vi.fn<SendContact>().mockResolvedValue(undefined);
+  render(<ContactForm professionals={professionals} send={send} loadTurnstile={load} />);
+  fillValid();
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
+
+  await waitFor(() => expect(turnstile.api.render).toHaveBeenCalledOnce());
+  expect(screen.queryByText(/No pudimos cargar la verificación/)).not.toBeInTheDocument();
+  expect(document.body).not.toHaveFocus();
+  fireEvent.click(submitButton());
+  await waitFor(() => expect(send).toHaveBeenCalledExactlyOnceWith(VALID_CONTACT));
+});
+
 test.each([
   ['demasiados intentos', new ApiError('server', CONTACT_MESSAGES.demasiadosIntentos)],
   ['el envío falló', new ApiError('server', CONTACT_MESSAGES.envioFallido)],

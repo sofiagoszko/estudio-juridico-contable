@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import * as z from 'zod';
 import { ApiError, apiRequest } from '@/lib/api';
 
@@ -118,10 +118,66 @@ describe('apiRequest', () => {
     });
   });
 
+  describe('tiempo de espera', () => {
+    const untilAborted = (signal?: AbortSignal | null) =>
+      new Promise<never>((_resolve, reject) => {
+        signal?.addEventListener('abort', () => reject(new DOMException('Cortado', 'AbortError')));
+      });
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    test.each<[string, typeof fetch]>([
+      ['el servidor no responde', (_path, init) => untilAborted(init?.signal)],
+      [
+        'la respuesta se corta por la mitad',
+        (_path, init) => {
+          const response = Response.json({ ok: true });
+          vi.spyOn(response, 'text').mockImplementation(() => untilAborted(init?.signal));
+          return Promise.resolve(response);
+        },
+      ],
+    ])('si %s, corta y da un error de red', async (_caso, fetchFn) => {
+      const request = apiRequest('/api/admin/me', okSchema, { fetchFn, timeoutMs: 1000 });
+      const settled = vi.fn();
+      request.catch(settled);
+
+      await vi.advanceTimersByTimeAsync(999);
+      expect(settled).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(request).rejects.toMatchObject({ kind: 'network' });
+    });
+
+    test('una respuesta a tiempo no deja ningún temporizador pendiente', async () => {
+      await apiRequest('/api/admin/me', okSchema, {
+        fetchFn: respond(Response.json({ ok: true })),
+      });
+
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
   test('una respuesta que no valida da un error genérico', async () => {
     const error = await failure(respond(Response.json({ ok: 'no' })));
 
     expect(error).toMatchObject({ kind: 'server' });
+  });
+
+  test('la cancelación de quien pide llega hasta el pedido', () => {
+    const controller = new AbortController();
+    const fetchFn = vi.fn<typeof fetch>(() => new Promise(() => undefined));
+    void apiRequest('/api/admin/me', okSchema, { signal: controller.signal, fetchFn });
+    const sent = fetchFn.mock.calls[0]?.[1]?.signal;
+
+    expect(sent?.aborted).toBe(false);
+    controller.abort();
+    expect(sent?.aborted).toBe(true);
   });
 
   test('si se cancela, deja pasar la cancelación sin convertirla en error de red', async () => {
