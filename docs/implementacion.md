@@ -30,12 +30,22 @@ Se hace una sola vez y es gratis. Conviene crearlo con la cuenta de Google del e
 
 - [ ] Entrar a [console.cloud.google.com](https://console.cloud.google.com), crear un proyecto nuevo (por ejemplo, "Estudio Integral – Formulario") y elegirlo.
 - [ ] En **APIs y servicios → Biblioteca**, buscar **Gmail API** y tocar **Habilitar**.
-- [ ] Entrar a **Google Auth Platform** (antes, "Pantalla de consentimiento de OAuth") y tocar **Comenzar**:
+- [ ] Todavía no tocar **Crear credenciales**: Google no deja crear el cliente sin la pantalla de consentimiento. En el menú de **APIs y servicios**, entrar a **Pantalla de consentimiento de OAuth**, que lleva a **Google Auth Platform**, y tocar **Comenzar**:
   - Nombre de la app: "Formulario del estudio". Mail de asistencia: el tuyo.
   - Público: **Externo**.
   - Datos de contacto: tu mail.
-- [ ] En **Acceso a datos**, tocar **Agregar o quitar permisos** y sumar a mano `https://www.googleapis.com/auth/gmail.send`. Ningún otro.
-- [ ] En **Público**, tocar **Publicar la app** y confirmar: tiene que decir **En producción**. Si queda en prueba, el token deja de funcionar a los 7 días.
+- [ ] En **Información de la marca**, completar la sección **Dominio de la app**. Sin estos datos, Google no deja publicar la app:
+  - **Página principal de la aplicación:** la dirección del sitio.
+  - **Vínculo a la política de privacidad:** la misma dirección con `/privacidad` al final.
+  - **Vínculo a las condiciones del servicio:** vacío, es opcional.
+  - En **Dominios autorizados**, tocar **Agregar dominio** y escribir solo el dominio, sin `https://` ni barra.
+  - **No subir un logo:** con logo, Google exige verificar la app.
+  - Tocar **Guardar**.
+
+  Si el sitio se publica en otra dirección (ver el #34 y el #35), actualizar estos datos.
+- [ ] En **Acceso a los datos**, tocar **Agregar o quitar permisos** y sumar a mano `https://www.googleapis.com/auth/gmail.send`. Ningún otro.
+- [ ] En **Público**, tocar **Publicar app** y confirmar: tiene que decir **En producción**. Si queda en prueba, el token deja de funcionar a los 7 días.
+  - Si el botón está deshabilitado, al pasar el mouse dice qué falta en **Información de la marca**.
   - Google no pide verificar la app para esto: la va a autorizar una sola cuenta, la del remitente.
 - [ ] En **Clientes**, tocar **Crear cliente**:
   - Tipo: **Aplicación web**. Nombre: "Worker del formulario".
@@ -50,7 +60,8 @@ El token es el permiso que da el Gmail remitente para que el Worker mande mails 
 - [ ] Tocar el engranaje (arriba a la derecha), marcar **Use your own OAuth credentials** y pegar el ID y el secreto del cliente.
 - [ ] En **Step 1**, escribir `https://www.googleapis.com/auth/gmail.send` en el cuadro de abajo y tocar **Authorize APIs**.
 - [ ] Entrar con el **Gmail remitente**.
-- [ ] Google avisa que la app no está verificada. Es lo esperado: tocar **Configuración avanzada → Ir a Formulario del estudio** y después **Continuar**.
+- [ ] Google muestra "Google no ha verificado esta aplicación". Es lo esperado: tocar **Ir a Formulario del estudio (no segura)**.
+- [ ] En la pantalla siguiente, comprobar que la cuenta de arriba sea el Gmail remitente y que pida un solo permiso, el de enviar correos en tu nombre. Tocar **Continuar**. Si pide más permisos, en el Step 1 quedó otro además de `gmail.send`: volver a empezar.
 - [ ] En **Step 2**, tocar **Exchange authorization code for tokens** y copiar el **Refresh token**. Va en `GMAIL_REFRESH_TOKEN`.
 - [ ] No tocar **Revoke token**: dejaría de funcionar.
 
@@ -70,14 +81,22 @@ El token es el permiso que da el Gmail remitente para que el Worker mande mails 
   DEV_FAKE_EMAIL=
   ```
 
-- [ ] `npm run dev` y abrir `http://localhost:5173/#contacto`.
+- [ ] `npm run dev` y abrir `http://localhost:5173/#contacto`. Wrangler lee `.dev.vars` solo al arrancar: después de cambiarlo, cortar con Ctrl + C y volver a arrancar.
 - [ ] Mandar una consulta del área jurídica y otra del área contable. Comprobar que:
-  - cada una llega a la casilla de su área;
+  - cada una llega a la casilla de su área en `CONTACT_EMAILS`, no al email que se escribió en el formulario: ese es el de la persona que consulta, y solo se usa para responderle;
   - el remitente es el Gmail remitente, con el nombre del estudio;
   - el asunto es "Consulta web – Área jurídica" o "Consulta web – Área contable";
-  - los acentos se ven bien en el nombre, el asunto y el mensaje;
+  - los acentos se ven bien en el nombre, el asunto y el mensaje (por ejemplo, con "José Núñez");
   - **Responder** le escribe al email que se cargó en el formulario.
-- [ ] Si alguna no llega, mirar Spam y la terminal: el código de error dice qué falló (ver [tecnica.md](tecnica.md#api-de-contacto)).
+
+Si el sitio dice "Recibimos tu consulta" pero el mail no aparece:
+
+- **Revisar `DEV_FAKE_EMAIL`:** con `true` no se manda nada, y la terminal muestra `contact_email_fake`.
+- **Si no es eso, Gmail ya lo aceptó:** el sitio muestra la confirmación solo cuando Gmail responde que lo recibió. Buscarlo en **Enviados** del Gmail remitente y mirar a quién figura en **Para**. Si no está ahí, el token es de otra cuenta: buscarlo en Enviados de esa cuenta o repetir el paso 3.
+- **En la casilla de destino,** buscar "Consulta web" en Spam y en **Todos**.
+- **Si el remitente es también una de las casillas de destino,** el mail puede quedar solo en Enviados. Para probar, usar en `CONTACT_EMAILS` casillas distintas del remitente.
+
+Si el sitio muestra el aviso con el enlace de WhatsApp, el envío falló: la terminal tiene una línea con `errorCode` que dice qué pasó (ver [Si deja de funcionar](#si-deja-de-funcionar)).
 
 Para trabajar sin mandar mails, poner `DEV_FAKE_EMAIL=true` y reiniciar `npm run dev`.
 
