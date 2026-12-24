@@ -89,10 +89,11 @@ export function ImageField({
   const frame = aspect < 1 ? 'max-w-80' : 'max-w-3xl';
 
   useEffect(() => {
-    const next = pendingFocus.current;
+    if (!pendingFocus.current) return;
+    const target = pendingFocus.current === 'crop' ? cropTitleRef.current : changeRef.current;
+    if (!target) return;
     pendingFocus.current = null;
-    if (next === 'change') changeRef.current?.focus();
-    if (next === 'crop') cropTitleRef.current?.focus();
+    target.focus();
   });
 
   // La foto decodificada ocupa mucha memoria y el navegador no la libera solo.
