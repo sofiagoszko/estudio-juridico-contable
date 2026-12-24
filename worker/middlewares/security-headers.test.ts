@@ -21,6 +21,7 @@ test.each(['production', '', 'Local'])(
       "font-src 'self'",
       "connect-src 'self' https://cloudflareinsights.com",
       'frame-src https://challenges.cloudflare.com',
+      "manifest-src 'self'",
       "form-action 'self'",
       "base-uri 'none'",
       "frame-ancestors 'none'",

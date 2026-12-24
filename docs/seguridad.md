@@ -180,6 +180,7 @@ Dice de dónde puede cargar cosas la página. Si alguien logra inyectar un scrip
 | `style-src`, `img-src`, `font-src` | El sitio | Estilos, imágenes y tipografías propias, sin Google Fonts |
 | `connect-src` | El sitio y `cloudflareinsights.com` | La API y el envío de datos de Web Analytics |
 | `frame-src` | `challenges.cloudflare.com` | El recuadro de Turnstile |
+| `manifest-src` | El sitio | Los íconos y el nombre para el acceso directo en Android |
 | `form-action` | El sitio | Que un formulario no envíe datos a otro lado |
 | `base-uri` | Nada | Que nadie cambie a dónde apuntan los enlaces relativos |
 | `frame-ancestors` | Nadie | Que otro sitio no pueda mostrar este adentro y engañar a quien hace clic |

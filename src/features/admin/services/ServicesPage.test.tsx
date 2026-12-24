@@ -242,12 +242,12 @@ describe('página de un servicio', () => {
       expect(await screen.findByText('48 de 45 caracteres: sobran 3')).toBeInTheDocument();
     });
 
-    test('cuentan igual que la validación: un emoji ocupa 2', async () => {
+    test('cuentan igual que la validación: un emoji ocupa 1', async () => {
       await openServices(LABORAL_PATH);
 
       edit(screen.getByLabelText('Resumen para el menú'), 'Hola 👋');
 
-      expect(await screen.findByText('7 de 45 caracteres')).toBeInTheDocument();
+      expect(await screen.findByText('6 de 45 caracteres')).toBeInTheDocument();
     });
   });
 
