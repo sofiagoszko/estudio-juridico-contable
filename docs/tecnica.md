@@ -225,7 +225,7 @@ Está en `src/features/contact/ContactForm.tsx` y sigue `06-estados-formulario.h
 - **Después de cualquier intento**, el widget de Turnstile se reinicia, porque cada token sirve una sola vez.
 - **Enviada:** `ContactSuccess` reemplaza al formulario, con el foco en "Recibimos tu consulta", el nombre y el email de la persona, y los teléfonos de las dos áreas. "Enviar otra consulta" vacía todo y deja el foco en el nombre.
 
-**Turnstile:** `src/lib/turnstile.ts` carga el script de Cloudflare una sola vez, en modo explícito, y `TurnstileField` dibuja el widget en español. La clave de sitio es `TURNSTILE_SITE_KEY`, en `src/config.ts`. **Es provisoria**: la de prueba de Cloudflare, que siempre aprueba. Se cambia por la del widget real (ver [implementacion.md](implementacion.md)).
+**Turnstile:** `src/lib/turnstile.ts` carga el script de Cloudflare una sola vez, en modo explícito, y `TurnstileField` dibuja el widget en español. Se carga recién [al acercarse al formulario](#velocidad-de-carga), y su alto queda reservado para que el botón no salte. La clave de sitio es `TURNSTILE_SITE_KEY`, en `src/config.ts`. **Es provisoria**: la de prueba de Cloudflare, que siempre aprueba. Se cambia por la del widget real (ver [implementacion.md](implementacion.md)).
 
 Si el script no carga, o no llega en 15 segundos, aparece un aviso con "Reintentar", que lo vuelve a pedir sin tocar lo escrito en el formulario.
 
@@ -468,7 +468,7 @@ Todas las peticiones pasan primero por el Worker (`run_worker_first`), para que 
 
 ### SEO e indexación
 
-Google y la vista previa de WhatsApp leen el HTML sin ejecutar JavaScript, así que los datos tienen que estar en el `index.html` que llega. `worker/controllers/page-controller.ts` los agrega con HTMLRewriter, a partir de la sección `seo`. Es la única clave de KV que lee: `content:seo:current`.
+Google y la vista previa de WhatsApp leen el HTML sin ejecutar JavaScript, así que los datos tienen que estar en el `index.html` que llega. `worker/controllers/page-controller.ts` los agrega con HTMLRewriter, a partir de la sección `seo`.
 
 | Etiqueta | Valor |
 |---|---|
@@ -660,6 +660,23 @@ En producción, `GET /api/content` pasa por `worker/middlewares/edge-cache.ts`, 
 - **Necesita dominio propio:** en una dirección `workers.dev` la Cache API no guarda nada, y el sitio funciona igual, sin caché.
 - **El panel no la usa:** siempre lee lo último de KV.
 
+### Velocidad de carga
+
+- **Archivos del build (`/assets/`):** se guardan un año en el navegador (`immutable`). Su nombre cambia cuando cambia su contenido, así que nunca queda uno viejo. Los de `public/`, que conservan el nombre, se revalidan en cada visita.
+- **Foto de la portada:** el Worker agrega al HTML de `/` un `preload` para cada tamaño (`worker/controllers/preload-html.ts`), y el navegador baja solo el que le corresponde. Sin eso, la foto recién se pide después de bajar el JavaScript y el contenido. Cuesta una lectura más de KV por visita. Si esa lectura falla, la página sale igual, sin precarga.
+- **El corte entre celular y escritorio** es `PORTADA_MOVIL_MEDIA`, en `shared/media.ts`: lo usan la precarga y `Hero.tsx`. Si fueran distintos, se bajarían las dos fotos.
+- **El `<img>` de la portada no lleva `src`, a propósito:** las dos fotos van en `<source>`. React crea el `<img>` antes de ponerlo en el `<picture>`, y con `src` Safari bajaba también la foto de escritorio en el celular.
+- **El contenido no se precarga.** Se probó: no mejoraba los tiempos, y WebKit, el motor de Safari, pedía `/api/content` dos veces en las pruebas.
+- **Turnstile se carga al acercarse al formulario** (`useNearScreen`, a 1000 px). Es más de la mitad de lo que bajaba cada visita: 328 KB de 571.
+
+Medido con Lighthouse en modo celular, sobre `npm run preview` con compresión (diciembre de 2026):
+
+| | Antes | Después |
+|---|---|---|
+| Rendimiento | 94 a 99 | 99 a 100 |
+| Aparece la foto de portada (LCP) | 2,2 a 2,7 s | 1,7 a 1,9 s |
+| Descarga inicial | 571 KB | 243 KB |
+
 ### Respaldo diario
 
 Una tarea programada ([Cron Trigger](https://developers.cloudflare.com/workers/configuration/cron-triggers/)) corre en el mismo Worker todos los días a las 06:00 UTC, las 3 de la mañana en Argentina. Está solo en `env.production`. Entra por `scheduled` en `worker/index.ts` y sigue las capas de siempre: `backup-controller.ts`, `backup-service.ts` y los repositorios.
@@ -688,8 +705,8 @@ Cada archivo que pide el navegador cuenta como una petición. El [plan gratuito]
 
 KV también tiene su cuota en el [plan gratuito](https://developers.cloudflare.com/kv/platform/pricing/): 100.000 lecturas y 1.000 escrituras por día.
 
-- **Las lecturas las gastan los visitantes del sitio**, no el panel: sin la [caché](#caché-del-contenido), cada visita hace 9, una del HTML (`seo`) y 8 de `GET /api/content`, una por sección. Si falta alguna sección, se suma una más, la de la [clave vieja](#migración-desde-el-documento-único).
-- **El techo, sin contar la caché, es de unas 11.000 visitas por día.** No es lo que se espera recibir, sino el máximo antes de que KV empiece a fallar. Como el límite de peticiones llega antes, en 8.000, no es lo primero que se agota.
+- **Las lecturas las gastan los visitantes del sitio**, no el panel: sin la [caché](#caché-del-contenido), cada visita hace 10, dos del HTML (`seo` y `portada`) y 8 de `GET /api/content`, una por sección. Si falta alguna sección, se suma una más, la de la [clave vieja](#migración-desde-el-documento-único).
+- **El techo, sin contar la caché, es de unas 10.000 visitas por día.** No es lo que se espera recibir, sino el máximo antes de que KV empiece a fallar. Como el límite de peticiones llega antes, en 8.000, no es lo primero que se agota.
 - **El panel casi no gasta:** guardar una sección son dos escrituras, más los borrados de versiones viejas.
 
 Si el sitio crece, en este orden:
@@ -794,7 +811,7 @@ Qué pasa si algo falla:
 
 Una sección que todavía no se guardó se sirve con su parte de `ejemplo.json`.
 
-**Lecturas:** `GET /api/content` lee las 8 claves en paralelo y arma el documento. El HTML de `/` y `/privacidad` lee solo `content:seo:current`.
+**Lecturas:** `GET /api/content` lee las 8 claves en paralelo y arma el documento. El HTML de `/privacidad` lee solo `content:seo:current`, y el de `/`, también `content:portada:current`, para [precargar la foto](#velocidad-de-carga).
 
 **Demora:** KV tiene consistencia eventual. Un cambio puede tardar alrededor de un minuto en verse en todas las ubicaciones de Cloudflare, más hasta 30 segundos de la caché de Cloudflare y 30 de la del navegador. Por eso, al guardar, el panel dice "Listo, ya está publicado. Suele verse en segundos, en algunos casos puede tardar hasta dos minutos." Se evaluó pasar a D1 para que se viera al instante, y la desarrolladora decidió seguir con KV: el sitio se lee mucho más de lo que se edita, y KV está pensado para ese uso.
 

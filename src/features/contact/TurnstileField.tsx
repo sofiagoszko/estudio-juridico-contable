@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Button } from '@/components/Button';
 import { FieldError } from '@/components/FieldError';
-import { TURNSTILE_SITE_KEY } from '@/config';
+import { TURNSTILE_LOAD_MARGIN, TURNSTILE_SITE_KEY } from '@/config';
+import { useNearScreen } from '@/hooks/useNearScreen';
 import type { LoadTurnstile, TurnstileApi } from '@/lib/turnstile';
 
 const LOAD_ERROR =
@@ -20,6 +21,7 @@ export function TurnstileField({ loadTurnstile, onToken, resetKey, error }: Turn
   const field = useRef<HTMLDivElement>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const near = useNearScreen(field, TURNSTILE_LOAD_MARGIN);
   const handleToken = useEffectEvent(onToken);
 
   const retry = () => {
@@ -29,6 +31,7 @@ export function TurnstileField({ loadTurnstile, onToken, resetKey, error }: Turn
   };
 
   useEffect(() => {
+    if (!near) return;
     let cancelled = false;
 
     loadTurnstile().then(
@@ -58,7 +61,7 @@ export function TurnstileField({ loadTurnstile, onToken, resetKey, error }: Turn
         widget.current = null;
       }
     };
-  }, [loadTurnstile, attempt]);
+  }, [loadTurnstile, attempt, near]);
 
   // El token se usa una sola vez: después de cada intento hay que pedir otro.
   useEffect(() => {
@@ -69,7 +72,7 @@ export function TurnstileField({ loadTurnstile, onToken, resetKey, error }: Turn
 
   return (
     <div ref={field} tabIndex={-1} className="flex flex-col items-start gap-2 outline-none">
-      <div ref={container} className="w-full" />
+      <div ref={container} className={`w-full ${loadFailed ? '' : 'min-h-18.5'}`} />
       <div aria-live="polite">
         {loadFailed && <FieldError>{LOAD_ERROR}</FieldError>}
         {error && !loadFailed && <FieldError>{error}</FieldError>}

@@ -31,6 +31,15 @@ export function createContentService(repository: ContentRepository, nameFor: Nam
       }
     },
 
+    async getPortadaOrNull(): Promise<Content['portada'] | null> {
+      try {
+        const { data } = await repository.getSection('portada');
+        return seccionSchemas.portada.safeParse(data).data ?? null;
+      } catch {
+        return null;
+      }
+    },
+
     async getAdminSections() {
       const all = await repository.getAll();
       return SECCIONES.map((seccion) => ({

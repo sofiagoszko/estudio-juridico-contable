@@ -50,6 +50,73 @@ async function saveSeo(seo: Partial<typeof example.seo>) {
   return repository.saveSection('seo', { ...example.seo, ...seo }, hash, 'editora@example.com');
 }
 
+async function saveImages(imagen: string, imagenMovil: string) {
+  const repository = createContentRepository(env.CONTENT);
+  const { hash } = await repository.getSection('portada');
+  const portada = { ...example.portada, imagen, imagenMovil };
+  return repository.saveSection('portada', portada, hash, 'editora@example.com');
+}
+
+describe('Precarga', () => {
+  test('el inicio precarga la foto de portada de cada tamaño', async () => {
+    await saveImages('portada/a.webp', 'portada-movil/b.webp');
+
+    const { html } = await request('/');
+
+    expect(html).toContain('href="/media/portada-movil/b.webp" media="(max-width: 45rem)"');
+    expect(html).toContain('href="/media/portada/a.webp" media="not all and (max-width: 45rem)"');
+  });
+
+  test.each(['/privacidad', '/admin', '/no-existe'])('%s no precarga nada', async (path) => {
+    const { html } = await request(path);
+
+    expect(html).not.toContain('rel="preload"');
+  });
+
+  test('con KV caído, el inicio se sirve sin precargar la foto', async () => {
+    const { response, html } = await request('/', {
+      CONTENT: kvWith({ get: () => Promise.reject(new Error('KV caído')) }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(html).not.toContain('as="image"');
+  });
+});
+
+describe('Caché de los archivos', () => {
+  const serving = (response: () => Response) => ({
+    ASSETS: {
+      fetch: () => Promise.resolve(response()),
+      connect: () => {
+        throw new Error('Los archivos estáticos no usan connect');
+      },
+    },
+  });
+  const file = () =>
+    new Response('archivo', { headers: { 'Cache-Control': 'public, max-age=0, must-revalidate' } });
+
+  test('los del build se guardan un año: su nombre cambia con el contenido', async () => {
+    const { response } = await request('/assets/index-abc123.js', serving(file));
+
+    expect(response.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable');
+  });
+
+  test('los demás conservan la caché de Cloudflare', async () => {
+    const { response } = await request('/logo.webp', serving(file));
+
+    expect(response.headers.get('Cache-Control')).toBe('public, max-age=0, must-revalidate');
+  });
+
+  test('un error al servir un archivo del build no se guarda', async () => {
+    const { response } = await request(
+      '/assets/index-abc123.js',
+      serving(() => new Response('error', { status: 500 })),
+    );
+
+    expect(response.headers.get('Cache-Control')).toBeNull();
+  });
+});
+
 describe('SEO del HTML', () => {
   test('la portada lleva título, descripción, Open Graph, Twitter y canonical del contenido', async () => {
     await saveSeo({
@@ -133,14 +200,17 @@ describe('SEO del HTML', () => {
     expect(html).toContain(`<title>${example.seo.titulo}</title>`);
   });
 
-  test('lee solo la clave de la sección seo', async () => {
+  test('lee de KV solo lo que usa cada página', async () => {
     await saveSeo({ titulo: 'Estudio Pérez' });
-    const { kv, reads } = kvRecordingReads();
+    await saveImages('portada/a.webp', 'portada-movil/a.webp');
+    const home = kvRecordingReads();
+    const privacy = kvRecordingReads();
 
-    const { html } = await request('/', { CONTENT: kv });
+    await request('/', { CONTENT: home.kv });
+    await request('/privacidad', { CONTENT: privacy.kv });
 
-    expect(html).toContain('<title>Estudio Pérez</title>');
-    expect(reads).toEqual(['content:seo:current']);
+    expect(home.reads.sort()).toEqual(['content:portada:current', 'content:seo:current']);
+    expect(privacy.reads).toEqual(['content:seo:current']);
   });
 
   test('pide index.html sin condiciones y responde sin ETag, para no servir metas viejas', async () => {

@@ -5,8 +5,9 @@ import type { PageSeo } from '../services/seo-service';
 const meta = (attribute: 'name' | 'property', key: string, value: string) =>
   `<meta ${attribute}="${key}" content="${escapeHtml(value)}">`;
 
-export function withSeo(response: Response, seo: PageSeo): Response {
+export function withSeo(response: Response, seo: PageSeo, extraTags: string): Response {
   const tags = [
+    extraTags,
     meta('name', 'description', seo.description),
     meta('property', 'og:type', 'website'),
     meta('property', 'og:locale', 'es_AR'),

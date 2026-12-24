@@ -19,13 +19,17 @@ const message = () => screen.getByRole('textbox', { name: 'Mensaje' });
 test('la portada usa una foto para escritorio y otra para el celular', () => {
   const photo = container.querySelector('#inicio img');
 
-  expect(photo).toHaveAttribute('src', '/media/hero-luz.webp');
   expect(photo).toHaveAttribute('alt', '');
   expect(photo).toHaveAttribute('fetchpriority', 'high');
-  expect(container.querySelector('#inicio source')).toHaveAttribute(
-    'srcset',
-    '/media/hero-luz-movil.webp',
-  );
+  expect(
+    [...container.querySelectorAll('#inicio source')].map((source) =>
+      source.getAttribute('srcset'),
+    ),
+  ).toEqual(['/media/hero-luz-movil.webp', '/media/hero-luz.webp']);
+});
+
+test('la foto de la portada no lleva src: Safari bajaría también la de escritorio', () => {
+  expect(container.querySelector('#inicio img')).not.toHaveAttribute('src');
 });
 
 test('los botones de la portada llevan al contacto y a los servicios', () => {

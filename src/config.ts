@@ -11,6 +11,7 @@ export const REQUEST_TIMEOUTS_MS = {
   upload: 60_000,
 };
 export const TURNSTILE_LOAD_TIMEOUT_MS = 15_000;
+export const TURNSTILE_LOAD_MARGIN = '1000px 0px';
 
 export const HEADER_SOLID_AFTER_PX = 24;
 

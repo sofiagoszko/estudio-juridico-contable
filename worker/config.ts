@@ -9,7 +9,7 @@ export const MEDIA_TYPES = new Map([
   ['png', 'image/png'],
 ]);
 
-export const MEDIA_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+export const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
 export const BACKUP_CONTENT_PREFIX = 'contenido/';
 export const BACKUP_MEDIA_PREFIX = 'media/';

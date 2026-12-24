@@ -208,6 +208,29 @@ test('si Turnstile no valida, el error sale junto al widget y el reintento usa e
   expect(send).toHaveBeenLastCalledWith({ ...VALID_CONTACT, turnstileToken: 'token-2' });
 });
 
+test('Turnstile se pide recién al acercarse al formulario', async () => {
+  let approach = () => undefined as void;
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(notify: (entries: { isIntersecting: boolean }[]) => void) {
+        approach = () => notify([{ isIntersecting: true }]);
+      }
+      observe = () => undefined;
+      disconnect = () => undefined;
+    },
+  );
+  const turnstile = fakeTurnstile();
+  const load = vi.fn(turnstile.load);
+
+  render(<ContactForm professionals={professionals} send={vi.fn()} loadTurnstile={load} />);
+  expect(load).not.toHaveBeenCalled();
+  act(() => approach());
+
+  await waitFor(() => expect(turnstile.api.render).toHaveBeenCalledOnce());
+  vi.unstubAllGlobals();
+});
+
 test('si Turnstile no carga, "Reintentar" lo vuelve a pedir sin perder lo escrito', async () => {
   const turnstile = fakeTurnstile();
   const load = vi
