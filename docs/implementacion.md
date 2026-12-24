@@ -2,6 +2,8 @@
 
 Pasos para que el formulario mande mails de verdad: primero en local, con casillas de prueba, y después en producción, con los Gmail de las profesionales. Por qué se hace así: [tecnica.md](tecnica.md#envío-de-las-consultas).
 
+Al final está cómo activar el respaldo diario y [cómo restaurarlo](#respaldo-y-restauración).
+
 **Ningún valor de esta guía va en el código, en `wrangler.jsonc`, en un issue ni en un chat.** Las claves y los tokens van solo en `.dev.vars` (local) o con `wrangler secret put` (producción). Si alguno se filtra, se revoca y se genera otro.
 
 Vas a necesitar:
@@ -132,3 +134,55 @@ El formulario muestra "No pudimos enviar tu consulta" y el log del Worker dice:
 - **`email_send_failed`:** Gmail rechazó el envío. Puede ser el tope de unos 500 mails por día o una caída de Google.
 
 Para cambiar adónde llegan las consultas, alcanza con volver a cargar `CONTACT_EMAILS`. Para cambiar el remitente, repetir el paso 3 con el Gmail nuevo y actualizar `GMAIL_REFRESH_TOKEN` y `GMAIL_SENDER`.
+
+## Respaldo y restauración
+
+Todos los días a las 3 de la mañana (hora argentina), el Worker copia el contenido y las imágenes nuevas a un bucket de R2 aparte. Cómo funciona: [tecnica.md](tecnica.md#respaldo-diario).
+
+### Activarlo en producción
+
+- [ ] Crear el bucket: `npx wrangler r2 bucket create estudio-integral-respaldos`. **No habilitarle acceso público.**
+- [ ] En `wrangler.jsonc`, dentro de `env.production`, agregar `"bucket_name": "estudio-integral-respaldos"` al binding `BACKUPS`.
+- [ ] Publicar. La tarea programada se crea sola, con el horario de `triggers`.
+- [ ] Al día siguiente, comprobar que en el bucket exista `contenido/<fecha>.json` y que el log diga `"event":"backup"` con la cantidad de secciones guardadas.
+- [ ] Una vez por mes, mirar que haya un archivo reciente: si el respaldo falla, nadie recibe un aviso.
+
+### Restaurar el contenido
+
+Reemplaza lo publicado por lo que había ese día. Los comandos van desde la carpeta del proyecto.
+
+1. Elegir la fecha en el bucket y bajar el archivo:
+
+   ```bash
+   npx wrangler r2 object get estudio-integral-respaldos/contenido/2026-12-24.json --file ../respaldo.json --remote
+   ```
+
+2. Abrirlo y revisarlo. Es una lista con una entrada por sección (`key` y `value`). Si falta alguna sección que estaba guardada, probar con un día anterior.
+3. **Para restaurar una sola sección,** borrar del archivo las demás entradas. Las que no están en el archivo no se tocan.
+4. Cargarlo:
+
+   ```bash
+   npx wrangler kv bulk put ../respaldo.json --binding CONTENT --env production --remote
+   ```
+
+5. Esperar hasta dos minutos y revisar el sitio. Quien tenga el panel abierto tiene que recargarlo.
+6. Borrar `respaldo.json` de la computadora: tiene los mails de las profesionales. Por eso los comandos lo guardan fuera de la carpeta del proyecto (`../`), donde no se puede commitear.
+
+### Restaurar una imagen
+
+En el bucket de respaldo, la clave es la misma con `media/` adelante:
+
+```bash
+npx wrangler r2 object get estudio-integral-respaldos/media/portada/<archivo>.webp --file imagen.webp --remote
+npx wrangler r2 object put <bucket de imágenes>/portada/<archivo>.webp --file imagen.webp --content-type image/webp --remote
+```
+
+### Probarlo en local
+
+Con `npm run dev` andando y alguna sección guardada desde el panel, abrir `http://localhost:5173/cdn-cgi/handler/scheduled`: hace un respaldo en el momento. Después, los mismos comandos con `--local` en lugar de `--remote` y sin `--env production`.
+
+### Si el respaldo falla
+
+- **`backup_content_failed`:** ese día no hay respaldo del contenido. No se pudo leer o escribir, o no hay ninguna sección guardada. No se borró nada.
+- **`backup_media_failed`:** el contenido se guardó, pero faltó copiar alguna imagen. Se completa solo al día siguiente.
+- **`backup_cleanup_failed`:** el respaldo está completo y faltó borrar los viejos. Se completa solo al día siguiente.

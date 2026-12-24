@@ -32,7 +32,10 @@
     ],
   },
   "kv_namespaces": [{ "binding": "CONTENT" }],
-  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "estudio-integral-media" }],
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "estudio-integral-media" },
+    { "binding": "BACKUPS", "bucket_name": "estudio-integral-respaldos" },
+  ],
   "ratelimits": [
     {
       "name": "CONTACT_RATE_LIMITER",
@@ -49,6 +52,7 @@
         "redact_query_string": true,
         "logs": { "enabled": true, "invocation_logs": false },
       },
+      "triggers": { "crons": ["0 6 * * *"] },
       "vars": {
         "ENVIRONMENT": "production",
         "ACCESS_TEAM_DOMAIN": "",
@@ -68,7 +72,7 @@
         ],
       },
       "kv_namespaces": [{ "binding": "CONTENT" }],
-      "r2_buckets": [{ "binding": "MEDIA" }],
+      "r2_buckets": [{ "binding": "MEDIA" }, { "binding": "BACKUPS" }],
       "ratelimits": [
         {
           "name": "CONTACT_RATE_LIMITER",

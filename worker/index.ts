@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { AppEnv } from './app-env';
 import { SITEMAP_PATH } from './config';
+import { runDailyBackup } from './controllers/backup-controller';
 import { requireAllowedOrigin } from './middlewares/csrf';
 import { errorHandler } from './middlewares/error-handler';
 import { requestId } from './middlewares/request-id';
@@ -36,4 +37,4 @@ app.route('/robots.txt', robots);
 app.route(SITEMAP_PATH, sitemap);
 app.route('/', assets);
 
-export default app;
+export default Object.assign(app, { scheduled: runDailyBackup });

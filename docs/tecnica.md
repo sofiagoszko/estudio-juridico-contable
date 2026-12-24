@@ -69,7 +69,7 @@ Para el formulario de contacto, hay dos formas:
 │   ├── utils/         Funciones puras
 │   └── test/          Configuración común de los tests
 └── worker/            API
-    ├── index.ts       Arma la aplicación y monta las rutas
+    ├── index.ts       Arma la aplicación, monta las rutas y conecta el respaldo diario
     ├── app-env.ts     Tipos del contexto de Hono: bindings y variables de la petición
     ├── config.ts      Valores fijos: límites y usuario simulado de local
     ├── routes/        Rutas y los middlewares que lleva cada una
@@ -660,6 +660,28 @@ En producción, `GET /api/content` pasa por `worker/middlewares/edge-cache.ts`, 
 - **Necesita dominio propio:** en una dirección `workers.dev` la Cache API no guarda nada, y el sitio funciona igual, sin caché.
 - **El panel no la usa:** siempre lee lo último de KV.
 
+### Respaldo diario
+
+Una tarea programada ([Cron Trigger](https://developers.cloudflare.com/workers/configuration/cron-triggers/)) corre en el mismo Worker todos los días a las 06:00 UTC, las 3 de la mañana en Argentina. Está solo en `env.production`. Entra por `scheduled` en `worker/index.ts` y sigue las capas de siempre: `backup-controller.ts`, `backup-service.ts` y los repositorios.
+
+**No está en la especificación.** Se agregó porque las 5 versiones por sección viven en el mismo KV que el contenido: si se borra ese KV, se pierden juntas.
+
+Qué guarda en el bucket `BACKUPS`, separado del de las imágenes:
+
+- **`contenido/<fecha>.json`:** las secciones guardadas, una entrada por clave de KV. Es el formato de `wrangler kv bulk put`, así que se restaura con un comando, sin un script. Una sección que nunca se guardó no aparece.
+- **`media/<clave>`:** las imágenes. Se copian solo las que faltan, y nunca se borran.
+
+Qué garantiza:
+
+1. **Primero el contenido, después las imágenes y al final la limpieza.** Si falla un paso, los siguientes no corren. Un fallo nunca borra respaldos.
+2. **Con KV vacío no escribe nada:** es una señal de que algo se borró, y se registra como error.
+3. **Conserva los 30 más nuevos** (`MAX_BACKUPS`), por cantidad y no por antigüedad: si la tarea deja de correr, los que hay no se vencen.
+4. **Se puede repetir:** dos veces el mismo día actualizan el mismo archivo.
+
+**Límites:** si se pierden algunas secciones y no todas, el respaldo de ese día sale incompleto; los de los días anteriores siguen enteros. Y como el bucket está en la misma cuenta de Cloudflare, no protege si se pierde la cuenta: para eso, cada tanto conviene bajar una copia.
+
+Registra una línea por día: `{"event":"backup","sections":8,"images":0}`, donde `images` son las nuevas, o un `errorCode`. Los códigos y los pasos para restaurar: [implementacion.md](implementacion.md#respaldo-y-restauración).
+
 ### Cuota
 
 Cada archivo que pide el navegador cuenta como una petición. El [plan gratuito](https://developers.cloudflare.com/workers/platform/pricing/) incluye 100.000 por día: unas 8.000 visitas, estimando 12 archivos por visita. Si se supera, el sitio da error hasta el día siguiente (00:00 UTC).
@@ -692,6 +714,7 @@ Wrangler no hereda variables, secretos, KV ni R2 entre entornos: lo que se agreg
 |---|---|---|
 | `CONTENT` | KV | Contenido del sitio |
 | `MEDIA` | R2 | Imágenes. En local, el bucket se llama `estudio-integral-media` |
+| `BACKUPS` | R2 | [Respaldo diario](#respaldo-diario). En local, el bucket se llama `estudio-integral-respaldos` |
 | `ASSETS` | Archivos estáticos | Archivos del build. No existe en los tests: se pasa uno falso |
 | `ENVIRONMENT` | Variable | `local` o `production` |
 | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` | Variable | Verificar el JWT de Cloudflare Access |

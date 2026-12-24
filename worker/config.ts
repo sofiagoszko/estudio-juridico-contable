@@ -11,6 +11,10 @@ export const MEDIA_TYPES = new Map([
 
 export const MEDIA_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
+export const BACKUP_CONTENT_PREFIX = 'contenido/';
+export const BACKUP_MEDIA_PREFIX = 'media/';
+export const MAX_BACKUPS = 30;
+
 export const PRIVACY_PATH = '/privacidad';
 export const INDEXABLE_PATHS = ['/', PRIVACY_PATH];
 export const ADMIN_PATH = '/admin';

@@ -300,8 +300,15 @@ Decisiones ante ambigüedades del #19:
 - **Qué no cubre el límite:** Cloudflare cuenta por ubicación, así que alguien con muchas IP o en muchas ciudades puede superarlo. Contra eso está Turnstile. Si el binding de rate limiting no estuviera disponible en el plan Free, Turnstile sigue frenando a los bots; KV no sirve como contador (tarda unos 60 s en verse y admite 1.000 escrituras por día) y Durable Objects no está en la especificación.
 - **Si el envío falla,** la persona ve un 502 con el WhatsApp del área, y lo que escribió queda en el formulario. No hay reintentos automáticos: un reintento podría mandar el mail dos veces.
 
+## Respaldo
+
+- **Bucket aparte y privado:** `/media` lee solo de `MEDIA`, así que ningún respaldo se puede pedir desde el sitio. No hay ruta que lo lea ni que lo dispare. Hay un test. No habilitarle acceso público al bucket.
+- **Qué datos personales tiene:** el mail de quien guardó cada sección, igual que en KV. Las consultas del formulario no están: no se guardan en ningún lado.
+- **El log no lleva el detalle del error.** Lo que lanza una tarea programada queda registrado en Cloudflare, así que se lanza solo el código (`backup_content_failed`). El detalle se ve únicamente en local.
+
 ## Pendientes antes de producción
 
+- **Respaldo:** crear el bucket y comprobar el primer archivo (ver [implementacion.md](implementacion.md#respaldo-y-restauración)).
 - **Envío de las consultas:** crear el Gmail dedicado del estudio, generar su token y cargar en producción `GMAIL_*` y `CONTACT_EMAILS` con los Gmail de las profesionales (ver [implementacion.md](implementacion.md)). Hoy el remitente y los destinos son casillas de prueba de la desarrolladora.
 - **Turnstile:** `TURNSTILE_SITE_KEY`, en `src/config.ts`, es la clave de prueba de Cloudflare, que aprueba siempre. Cambiarla por la del widget real, con el hostname del sitio, y cargar su clave secreta con `wrangler secret put TURNSTILE_SECRET_KEY`.
 - **Rate limiting:** confirmar en el panel de Cloudflare que el binding `CONTACT_RATE_LIMITER` se crea en el plan Free. La documentación no lo aclara.

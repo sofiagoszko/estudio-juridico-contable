@@ -33,6 +33,11 @@ interface RepositoryDeps {
   defaults?: DatosSecciones;
 }
 
+interface KeyValue {
+  key: string;
+  value: string;
+}
+
 export type ContentRepository = ReturnType<typeof createContentRepository>;
 
 export function createContentRepository(
@@ -193,7 +198,17 @@ export function createContentRepository(
     return SECCIONES.map((seccion) => ({ seccion, meta: all[seccion].meta }));
   }
 
-  return { getSection, getAll, saveSection, listVersions, getSummary };
+  async function exportSections(): Promise<KeyValue[]> {
+    const all = await getAll();
+    return SECCIONES.flatMap((seccion) => {
+      const { data, hash, meta } = all[seccion];
+      return meta
+        ? [{ key: currentKey(seccion), value: JSON.stringify({ ...meta, hash, data }) }]
+        : [];
+    });
+  }
+
+  return { getSection, getAll, saveSection, listVersions, getSummary, exportSections };
 }
 
 function metadataOf({
