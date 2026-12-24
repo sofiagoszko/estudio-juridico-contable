@@ -14,8 +14,13 @@ export const MEDIA_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 export const PRIVACY_PATH = '/privacidad';
 export const INDEXABLE_PATHS = ['/', PRIVACY_PATH];
 export const ADMIN_PATH = '/admin';
+export const API_PREFIX = '/api/';
+export const BUILD_ASSETS_PREFIX = '/assets/';
+export const SITEMAP_PATH = '/sitemap.xml';
+export const NOT_FOUND_TITLE = 'Página no encontrada';
 export const NOINDEX = 'noindex, nofollow';
-export const ROBOTS_TXT_PRODUCTION = 'User-agent: *\nDisallow: /admin\nDisallow: /api\n';
+export const ROBOTS_TXT_PRODUCTION =
+  'User-agent: *\nAllow: /api/content\nDisallow: /admin\nDisallow: /api\n';
 export const ROBOTS_TXT_BLOCK_ALL = 'User-agent: *\nDisallow: /\n';
 
 export const MAX_CONTACT_BYTES = 16 * 1024;

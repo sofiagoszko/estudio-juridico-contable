@@ -19,28 +19,34 @@ export function withSeo(response: Response, seo: PageSeo): Response {
     meta('name', 'twitter:description', seo.description),
     meta('name', 'twitter:image', seo.image),
     `<link rel="canonical" href="${escapeHtml(seo.url)}">`,
+    seo.structuredData ? jsonLd(seo.structuredData) : '',
   ].join('');
 
-  return new HTMLRewriter()
-    .on('title', {
-      element: (title) => {
-        title.setInnerContent(seo.title, { html: false });
-      },
-    })
-    .on('head', {
-      element: (head) => {
-        head.append(tags, { html: true });
-      },
-    })
-    .transform(response);
+  return rewriteHead(response, tags, seo.title);
 }
 
-export function withNoindex(response: Response): Response {
-  return new HTMLRewriter()
-    .on('head', {
-      element: (head) => {
-        head.append(meta('name', 'robots', NOINDEX), { html: true });
+export function withNoindex(response: Response, title?: string): Response {
+  return rewriteHead(response, meta('name', 'robots', NOINDEX), title);
+}
+
+// Dentro de <script> no valen las entidades de HTML: "<" se escapa como JSON para que ningún
+// texto pueda cerrar la etiqueta.
+const jsonLd = (data: Record<string, string>) =>
+  `<script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`;
+
+function rewriteHead(response: Response, tags: string, title?: string): Response {
+  const rewriter = new HTMLRewriter().on('head', {
+    element: (head) => {
+      head.append(tags, { html: true });
+    },
+  });
+
+  if (title !== undefined) {
+    rewriter.on('title', {
+      element: (element) => {
+        element.setInnerContent(title, { html: false });
       },
-    })
-    .transform(response);
+    });
+  }
+  return rewriter.transform(response);
 }

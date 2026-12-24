@@ -23,7 +23,8 @@ test.each([
   ['/', ejemplo.portada.titulo],
   ['/privacidad', 'Política de privacidad'],
   ['/privacidad/', 'Política de privacidad'],
-  ['/no-existe', ejemplo.portada.titulo],
+  ['/no-existe', 'No encontramos esta página'],
+  ['/privacidad/vieja', 'No encontramos esta página'],
 ])('en %s, el único título principal es "%s"', async (url, title) => {
   await visit(url);
 
@@ -84,11 +85,26 @@ test('la política de privacidad muestra el texto del contenido y cómo volver',
   expect(main.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute('href', '/');
 });
 
-test('el encabezado de la política de privacidad es azul desde el principio', async () => {
-  await visit('/privacidad');
+test('la página 404 ofrece volver al inicio, a los servicios y al contacto', async () => {
+  await visit('/no-existe');
+  const links = within(screen.getByRole('main')).getAllByRole('link');
 
-  expect(screen.getByRole('banner')).toHaveClass('bg-night-900');
+  expect(links.map((link) => link.getAttribute('href'))).toEqual([
+    '/',
+    '/#juridicos',
+    '/#contables',
+    '/#contacto',
+  ]);
 });
+
+test.each(['/privacidad', '/no-existe'])(
+  'en %s, el encabezado es azul desde el principio',
+  async (url) => {
+    await visit(url);
+
+    expect(screen.getByRole('banner')).toHaveClass('bg-night-900');
+  },
+);
 
 test('desde la política de privacidad, la navegación vuelve a las secciones del inicio', async () => {
   const { container } = await visit('/privacidad');

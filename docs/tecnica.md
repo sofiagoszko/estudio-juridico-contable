@@ -138,6 +138,8 @@ En el sitio público, pasar de una página a otra es una carga normal del navega
 
 ### Carga del contenido
 
+**Si algo falla al dibujar,** `ErrorBoundary` (`src/app/`) muestra un aviso con el botón "Recargar" en lugar de una pantalla en blanco. Cubre también el caso de que no cargue el archivo del panel, que se baja aparte.
+
 Las páginas se dibujan con el contenido de `GET /api/content`. Lo pide `fetchContent`, de `src/lib/content-api.ts`, y lo valida con el esquema compartido: una respuesta que no valida cuenta como error, igual que un error de red o de la API.
 
 `useContent`, de `src/hooks/`, tiene tres estados:
@@ -425,10 +427,17 @@ Todas las peticiones pasan primero por el Worker (`run_worker_first`), para que 
 |---|---|
 | `/api/*` | La ruta de la API. Si no existe, 404 en JSON, nunca el `index.html` |
 | `/media/<clave>` | Una imagen de R2. Ver [Imágenes](#imágenes) |
-| `/robots.txt` | Según el entorno. Ver [SEO e indexación](#seo-e-indexación) |
-| Un archivo del build | Ese archivo, que el Worker pide al binding `ASSETS` |
+| `/robots.txt` y `/sitemap.xml` | Según el entorno. Ver [SEO e indexación](#seo-e-indexación) |
 | `/` y `/privacidad` | `index.html` con los datos para buscadores y vistas previas |
-| Cualquier otra, como `/admin` | `index.html` con `noindex`, y React decide qué mostrar |
+| `/admin` y lo que cuelga de ahí | `index.html` con `noindex`, y React decide qué mostrar |
+| Un archivo del build | Ese archivo, que el Worker pide al binding `ASSETS` |
+| Un archivo de `/assets/` que no existe | 404 en JSON, nunca HTML |
+| Cualquier otra dirección | 404 con `index.html`, `noindex` y el título "Página no encontrada". React dibuja la página 404 |
+| Todo lo que no sea `GET` o `HEAD` fuera de `/api` | 404 en JSON |
+
+**Por qué `not_found_handling` es `none`:** con `single-page-application`, Cloudflare respondía cualquier dirección con el inicio y un 200. Los enlaces rotos no se notaban, y una pestaña abierta antes de publicar recibía HTML cuando pedía un archivo de JavaScript viejo. Ahora lo decide `worker/controllers/page-controller.ts`.
+
+**Si se suma una página pública,** hay que agregarla en `INDEXABLE_PATHS` (`worker/config.ts`) y en `src/app/PublicSite.tsx`. Si falta en la primera, responde 404.
 
 ### Orden en `worker/index.ts`
 
@@ -436,7 +445,7 @@ Todas las peticiones pasan primero por el Worker (`run_worker_first`), para que 
 2. Control de origen en `/api/*`.
 3. Rutas de la API. **Las nuevas van acá**: después del 404 nunca se ejecutarían.
 4. 404 de `/api/*`.
-5. `/media` y `/robots.txt`.
+5. `/media`, `/robots.txt` y `/sitemap.xml`.
 6. Archivos del sitio.
 
 ### SEO e indexación
@@ -453,15 +462,19 @@ Google y la vista previa de WhatsApp leen el HTML sin ejecutar JavaScript, así 
 
 - **Origen:** `ALLOWED_ORIGIN`, el mismo de la API del panel. Hasta el #35 está vacío en producción, así que en `npm run preview` las direcciones salen sin dominio.
 - **Si KV falla o el SEO guardado no valida**, se usa el de `ejemplo.json`. El visitante nunca ve un error por esto.
-- **Sin `ETag` en esas dos páginas:** el de `index.html` no cambia cuando se edita el SEO, y con un 304 el navegador o un buscador se quedarían con los datos viejos. Por eso el Worker pide el archivo sin condiciones y responde siempre completo.
-- **El resto del HTML** (`/admin` y direcciones que no existen, que muestran el inicio) lleva `<meta name="robots" content="noindex, nofollow">` y ningún dato de SEO.
+- **HTML sin `ETag`:** el de `index.html` no cambia cuando se edita el SEO, y con un 304 el navegador o un buscador se quedarían con los datos viejos. Por eso el Worker pide el archivo sin las cabeceras del visitante y responde siempre completo.
+- **El resto del HTML** (`/admin` y la página 404) lleva `<meta name="robots" content="noindex, nofollow">` y ningún dato de SEO.
+- **Datos estructurados:** `/` lleva además un JSON-LD de tipo `ProfessionalService`, con el nombre del estudio, la descripción, la dirección del sitio y la imagen del SEO. No tiene domicilio ni teléfonos: el estudio no publica un domicilio, y los teléfonos están en otra sección, que costaría una lectura más de KV por visita.
+- **`/sitemap.xml`:** las dos páginas, cada una con la fecha del último guardado de sus secciones. Existe solo en producción y con `ALLOWED_ORIGIN` cargado.
 
 **Indexación por entorno:**
 
 | | Producción | Cualquier otro entorno |
 |---|---|---|
-| `X-Robots-Tag: noindex, nofollow` | Solo `/admin` | Todas las respuestas |
-| `robots.txt` | Todo, salvo `/admin` y `/api` | Nada |
+| `X-Robots-Tag: noindex, nofollow` | `/admin` y `/api` | Todas las respuestas |
+| `robots.txt` | Todo, salvo `/admin` y `/api`, con `/api/content` permitido | Nada |
+
+**Por qué `robots.txt` permite `/api/content`:** Google ejecuta el JavaScript de la página, pero no pide lo que `robots.txt` le bloquea. Sin ese permiso vería "No pudimos cargar el sitio" en lugar del contenido. El JSON no aparece en los resultados porque lleva `noindex`.
 
 Se compara `ENVIRONMENT` con `production` exacto: vacío o mal escrito también bloquea. No hay `robots.txt` ni `_headers` en `public/`: los de la maqueta bloqueaban todo, siempre.
 

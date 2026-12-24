@@ -22,8 +22,10 @@ afterEach(async () => {
 });
 
 async function request(path: string, vars: Partial<Env> = {}, init?: RequestInit) {
-  const fetchAsset = vi.fn<(request: Request) => Promise<Response>>(() =>
-    Promise.resolve(indexHtml()),
+  const fetchAsset = vi.fn<(request: Request) => Promise<Response>>(({ url }) =>
+    Promise.resolve(
+      new URL(url).pathname === '/' ? indexHtml() : new Response(null, { status: 404 }),
+    ),
   );
   const ASSETS = {
     fetch: fetchAsset,
@@ -153,6 +155,102 @@ describe('SEO del HTML', () => {
   });
 });
 
+describe('Datos estructurados', () => {
+  const JSON_LD = /<script type="application\/ld\+json">(.*?)<\/script>/s;
+
+  test('la portada describe al estudio con los datos del SEO', async () => {
+    const { html } = await request('/');
+
+    expect(JSON.parse(JSON_LD.exec(html)?.[1] ?? '')).toEqual({
+      '@context': 'https://schema.org',
+      '@type': 'ProfessionalService',
+      name: 'Estudio Integral Jurídico-Contable',
+      description: example.seo.descripcion,
+      url: `${ORIGIN}/`,
+      image: `${ORIGIN}/media/${example.seo.imagen}`,
+    });
+  });
+
+  test('una descripción con </script> no puede cerrar la etiqueta', async () => {
+    const descripcion = 'Estudio </script><script>alert(1)</script><!-- fin';
+    await saveSeo({ descripcion });
+
+    const { html } = await request('/');
+    const json = JSON_LD.exec(html)?.[1] ?? '';
+
+    expect(json).not.toContain('<');
+    expect(JSON.parse(json)).toMatchObject({ description: descripcion });
+    expect(html).not.toContain('<script>');
+  });
+
+  test.each(['/privacidad', '/admin', '/no-existe'])('%s no los lleva', async (path) => {
+    const { html } = await request(path);
+
+    expect(html).not.toContain('ld+json');
+  });
+});
+
+describe('Direcciones que no existen', () => {
+  test.each(['/no-existe', '/privacidad/vieja', '/administracion', '/foto.png'])(
+    '%s responde 404 con la página del sitio y su propio título',
+    async (path) => {
+      const { response, html } = await request(path);
+
+      expect(response.status).toBe(404);
+      expect(html).toContain('<title>Página no encontrada</title>');
+      expect(html).toContain('<div id="root">');
+    },
+  );
+
+  test('un archivo del build que ya no está responde 404 en JSON, nunca HTML', async () => {
+    const { response, html } = await request('/assets/AdminApp-viejo.js');
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get('Content-Type')).toContain('application/json');
+    expect(html).toContain('"code":"not_found"');
+  });
+
+  test.each(['/', '/no-existe'])('un POST a %s responde 404 en JSON', async (path) => {
+    const { response, fetchAsset } = await request(path, {}, { method: 'POST' });
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get('Content-Type')).toContain('application/json');
+    expect(fetchAsset).not.toHaveBeenCalled();
+  });
+
+  test.each(['/admin', '/admin/servicios-juridicos'])('%s responde 200', async (path) => {
+    const { response } = await request(path);
+
+    expect(response.status).toBe(200);
+  });
+});
+
+describe('Sitemap', () => {
+  test('lista las dos páginas, cada una con la fecha de su último cambio', async () => {
+    await saveSeo({ titulo: 'Estudio Pérez' });
+    const [stored] = await createContentRepository(env.CONTENT).listVersions('seo', 1);
+
+    const { response, html } = await request('/sitemap.xml');
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Type')).toContain('application/xml');
+    expect(html).toContain(
+      `<url><loc>${ORIGIN}/</loc><lastmod>${stored?.updatedAt}</lastmod></url>`,
+    );
+    expect(html).toContain(`<url><loc>${ORIGIN}/privacidad</loc></url>`);
+    expect(html).not.toContain('editora@example.com');
+  });
+
+  test.each([{ ENVIRONMENT: 'local' }, { ALLOWED_ORIGIN: '' }])(
+    'con %o no existe',
+    async (vars) => {
+      const { response } = await request('/sitemap.xml', vars);
+
+      expect(response.status).toBe(404);
+    },
+  );
+});
+
 describe('Indexación', () => {
   test.each(['/admin', '/admin/servicios', '/no-existe'])(
     '%s lleva noindex y ningún dato de SEO, también en producción',
@@ -165,11 +263,14 @@ describe('Indexación', () => {
     },
   );
 
-  test('/admin lleva X-Robots-Tag también en producción', async () => {
-    const { response } = await request('/admin');
+  test.each(['/admin', '/api/content'])(
+    '%s lleva X-Robots-Tag también en producción',
+    async (path) => {
+      const { response } = await request(path);
 
-    expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
-  });
+      expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+    },
+  );
 
   test.each(['/', '/privacidad', '/api/health', '/api/inexistente', '/media/no-existe.webp'])(
     'fuera de producción, %s lleva X-Robots-Tag',
@@ -186,11 +287,19 @@ describe('Indexación', () => {
     expect(response.headers.get('X-Robots-Tag')).toBeNull();
   });
 
-  test('en producción, robots.txt permite indexar salvo el panel y la API', async () => {
+  const ROBOTS = 'User-agent: *\nAllow: /api/content\nDisallow: /admin\nDisallow: /api\n';
+
+  test('en producción, robots.txt bloquea el panel y la API, salvo el contenido, y anuncia el sitemap', async () => {
     const { response, html } = await request('/robots.txt');
 
     expect(response.headers.get('Content-Type')).toContain('text/plain');
-    expect(html).toBe('User-agent: *\nDisallow: /admin\nDisallow: /api\n');
+    expect(html).toBe(`${ROBOTS}\nSitemap: ${ORIGIN}/sitemap.xml\n`);
+  });
+
+  test('sin dominio configurado, robots.txt no anuncia el sitemap', async () => {
+    const { html } = await request('/robots.txt', { ALLOWED_ORIGIN: '' });
+
+    expect(html).toBe(ROBOTS);
   });
 
   test.each(['local', '', 'produccion'])(

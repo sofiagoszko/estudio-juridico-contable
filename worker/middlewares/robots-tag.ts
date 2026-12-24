@@ -1,13 +1,14 @@
 import { defineMiddleware } from 'hono/handler';
 import type { AppEnv } from '../app-env';
-import { ADMIN_PATH, NOINDEX } from '../config';
+import { API_PREFIX, NOINDEX } from '../config';
+import { isAdminPath } from '../models/page-path';
 
-const isAdmin = (path: string) => path === ADMIN_PATH || path.startsWith(`${ADMIN_PATH}/`);
+const isPrivate = (path: string) => isAdminPath(path) || path.startsWith(API_PREFIX);
 
 export const robotsTag = defineMiddleware<AppEnv>(async (c, next) => {
   await next();
 
-  if (c.env.ENVIRONMENT !== 'production' || isAdmin(c.req.path)) {
+  if (c.env.ENVIRONMENT !== 'production' || isPrivate(c.req.path)) {
     c.header('X-Robots-Tag', NOINDEX);
   }
 });

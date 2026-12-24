@@ -265,9 +265,12 @@ Qué admite el formato y por qué se eligió Tiptap: [tecnica.md](tecnica.md#tex
 
 **Escape:** los valores del contenido que van al HTML (título, descripción e imagen) pasan por un `escapeHtml` propio antes de insertarse, y el `<title>` se reemplaza como texto, no como HTML. Un título con `<script>` llega como texto. Hay tests que lo demuestran.
 
+**Datos estructurados (JSON-LD):** van dentro de una etiqueta `<script>`, donde las entidades de HTML no se interpretan. Por eso no se usa `escapeHtml`: se arma con `JSON.stringify` y cada `<` se escribe `\u003c`, así ningún texto puede cerrar la etiqueta. La CSP no cambia, porque el navegador no ejecuta ese bloque.
+
 Decisiones ante ambigüedades del #19:
 
-- **`noindex` en todo HTML que no sea `/` ni `/privacidad`:** el issue lo pide para `/admin`. Se extiende a las direcciones que no existen, porque el sitio responde con el inicio y un buscador las guardaría como copias.
+- **`noindex` en todo HTML que no sea `/` ni `/privacidad`:** el issue lo pide para `/admin`. Se extiende a la página 404.
+- **`/api/content` permitido en `robots.txt`:** los buscadores lo necesitan para dibujar la página. Solo tiene lo que el sitio ya muestra. Toda la API lleva `X-Robots-Tag: noindex`, para que el JSON no aparezca en los resultados.
 - **Fuera de producción no se indexa nada,** y "producción" es `ENVIRONMENT` exactamente igual a `production`. Un entorno mal configurado queda bloqueado, nunca expuesto.
 - **El canonical usa `ALLOWED_ORIGIN`** y no la dirección por la que se entró: si el sitio respondiera en otro dominio, los buscadores siguen apuntando al real.
 - **Si KV falla**, la página se sirve con el SEO del ejemplo, nunca con un 500.
