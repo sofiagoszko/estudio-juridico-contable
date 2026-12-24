@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { GMAIL_SEND_URL, GOOGLE_TOKEN_URL } from '../config';
+import { EXTERNAL_TIMEOUT_MS, GMAIL_SEND_URL, GOOGLE_TOKEN_URL } from '../config';
 import type { ContactEmail, Mailbox } from '../models/contact-email';
 import { buildMime, toBase64Url } from '../models/mime';
 
@@ -33,6 +33,7 @@ const tokenSchema = z.object({ access_token: z.string().min(1) });
 export function createGmailSender(
   config: GmailConfig | null,
   fetchFn: typeof fetch = fetch,
+  timeoutMs = EXTERNAL_TIMEOUT_MS,
 ): EmailSender {
   async function accessToken({ clientId, clientSecret, refreshToken }: GmailConfig) {
     const response = await request('token', GOOGLE_TOKEN_URL, {
@@ -55,7 +56,7 @@ export function createGmailSender(
   async function request(stage: DeliveryStage, url: string, init: RequestInit) {
     let response: Response;
     try {
-      response = await fetchFn(url, init);
+      response = await fetchFn(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
     } catch {
       throw new EmailDeliveryError(stage);
     }

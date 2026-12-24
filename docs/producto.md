@@ -30,7 +30,7 @@ Si dejaste algo sin guardar, aparece un punto al lado de esa parte en el menú. 
 
 ## Cuándo se ve el cambio en el sitio
 
-Apenas guardás, el panel te avisa: **"Listo, ya está publicado"**. En general el cambio se ve en el sitio en unos segundos. En algunos casos puede tardar hasta un minuto. Si no lo ves, esperá un momento y volvé a cargar la página del sitio.
+Apenas guardás, el panel te avisa: **"Listo, ya está publicado"**. En general el cambio se ve en el sitio en unos segundos. En algunos casos puede tardar hasta dos minutos. Si no lo ves, esperá un momento y volvé a cargar la página del sitio.
 
 ## Cómo cambiar una foto
 

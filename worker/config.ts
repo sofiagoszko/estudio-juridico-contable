@@ -23,7 +23,10 @@ export const ROBOTS_TXT_PRODUCTION =
   'User-agent: *\nAllow: /api/content\nDisallow: /admin\nDisallow: /api\n';
 export const ROBOTS_TXT_BLOCK_ALL = 'User-agent: *\nDisallow: /\n';
 
+export const CONTENT_CACHE_CONTROL = 'public, max-age=30';
+
 export const MAX_CONTACT_BYTES = 16 * 1024;
+export const EXTERNAL_TIMEOUT_MS = 10_000;
 export const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 export const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 export const GMAIL_SEND_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';

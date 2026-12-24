@@ -1,6 +1,7 @@
 import type { Context } from 'hono';
 import type { Seccion } from '@shared/content/sections';
 import type { AdminEnv, AppEnv } from '../app-env';
+import { CONTENT_CACHE_CONTROL } from '../config';
 import type { SaveSectionInput } from '../middlewares/validate-section';
 import type { VersionsQuery } from '../models/versions-query';
 import { createContentRepository } from '../repositories/content-repository';
@@ -15,7 +16,7 @@ const adminService = (c: Context<AdminEnv>) =>
 export async function getPublicContent(c: Context<AppEnv>) {
   const content = await publicService(c.env).getPublished();
 
-  c.header('Cache-Control', 'public, max-age=30');
+  c.header('Cache-Control', CONTENT_CACHE_CONTROL);
   return c.json(content);
 }
 

@@ -502,7 +502,7 @@ Las rutas del panel van en `worker/routes/admin.ts`, que exige la sesión de Acc
 
 | Ruta | Quién | Respuesta | Caché |
 |---|---|---|---|
-| `GET /api/content` | Cualquiera | El documento completo, armado con las 8 secciones | 30 segundos |
+| `GET /api/content` | Cualquiera | El documento completo, armado con las 8 secciones | 30 segundos en el navegador y, en producción, otros 30 en Cloudflare ([Caché del contenido](#caché-del-contenido)) |
 | `GET /api/admin/me` | Panel | `{ email, nombre }`. `nombre` sale de `ADMIN_NAMES`, o es `null` | Nunca |
 | `GET /api/admin/soporte` | Panel | `{ soporte: { whatsapp, email } }`, de `SUPPORT_CONTACT`, o `{ soporte: null }` si no valida | Nunca |
 | `GET /api/admin/content` | Panel | `{ secciones: [{ seccion, data, hash }] }`, las 8 en orden | Nunca |
@@ -555,14 +555,19 @@ Controles, en orden:
 - **Encabezados:** los acentos van codificados (RFC 2047) y cualquier salto de línea en un encabezado se rechaza antes de armar el mail. El esquema ya rechaza el nombre con saltos de línea; el control del MIME es una segunda barrera.
 - **`EmailSender`:** el tipo que usa el service. Hay dos: `createGmailSender`, el real, y `createFakeSender`, que no manda nada y registra solo el área. El falso se usa en los tests y en local con `DEV_FAKE_EMAIL=true`; con cualquier otro `ENVIRONMENT`, esa variable no tiene efecto.
 
+**Tiempo máximo:** cada llamada a Turnstile, al token de Google y a Gmail se corta a los 10 s (`EXTERNAL_TIMEOUT_MS`) y da el mismo 502. Las tres suman 30 s como máximo, menos que los 45 s que espera el navegador, así la persona recibe la respuesta del Worker. Si lo que se cortó fue el envío, Gmail pudo haberlo aceptado igual: es el mismo caso del reintento a mano.
+
 Cuando el envío falla, además de la línea de la petición se registra una con el id, la ruta y uno de estos códigos, nunca con datos de la consulta:
 
 | `errorCode` | Qué pasó | Qué revisar |
 |---|---|---|
+| `turnstile_config_failed` | Falta `TURNSTILE_SECRET_KEY` o Cloudflare la rechazó | El secreto, y que sea del mismo widget que la clave pública |
+| `turnstile_unreachable` | Turnstile no respondió a tiempo o respondió con un error. Lleva el `status` si hubo respuesta | Si se repite, el estado de Cloudflare |
 | `email_config_failed` | Falta alguno de los `GMAIL_*` | Los secretos del entorno |
-| `email_token_failed` | Google rechazó el token de actualización. Lleva el `status` | Que la contraseña del Gmail remitente no haya cambiado y que la app de Google Cloud siga en Producción. Si no, generar otro token ([implementacion.md](implementacion.md)) |
+| `email_token_failed` | Google rechazó el token de actualización o no respondió. Lleva el `status` si hubo respuesta | Que la contraseña del Gmail remitente no haya cambiado y que la app de Google Cloud siga en Producción. Si no, generar otro token ([implementacion.md](implementacion.md)) |
 | `email_send_failed` | Gmail rechazó el mail o no respondió. Lleva el `status` si hubo respuesta | El tope diario de Gmail o una caída de Google |
 | `email_header_rejected` | Un encabezado traía un salto de línea | Nada: el esquema ya debería haberlo frenado |
+| `contact_failed` | Un error no previsto al verificar o al enviar | El código: no debería pasar |
 | `invalid_contact_emails` | `CONTACT_EMAILS` no es un JSON con un mail válido en `juridica` y en `contable` | El secreto |
 
 ### Envío de las consultas
@@ -639,7 +644,21 @@ Una línea JSON por petición:
 - `durationMs` puede dar 0 en Cloudflare: ahí el reloj avanza solo cuando el Worker espera algo externo, como KV.
 - En `npm run dev` también aparecen los archivos internos de Vite, porque todo pasa por el Worker.
 
+**Dónde se ven:** en producción se guardan en Cloudflare (`observability` en `wrangler.jsonc`), en el panel del Worker, sección Observability. El plan gratuito los conserva pocos días y **no avisa a nadie**: si el formulario falla, hay que entrar a mirar. Alcanza con buscar por `errorCode`.
+
 Qué no se registra y por qué: [seguridad.md](seguridad.md#errores-y-logs).
+
+### Caché del contenido
+
+En producción, `GET /api/content` pasa por `worker/middlewares/edge-cache.ts`, que guarda la respuesta 30 s con la [Cache API](https://developers.cloudflare.com/workers/runtime-apis/cache/) de Cloudflare. Así, muchas visitas seguidas cuestan una sola lectura de KV.
+
+- **La query no cuenta:** la clave es la dirección sin query. Agregar `?x=1` no esquiva la caché.
+- **Solo se guardan respuestas correctas.** Un error no queda pegado.
+- **Si la caché falla,** se lee de KV como siempre.
+- **Cada respuesta lleva su propio `X-Request-Id`** y las cabeceras de seguridad, aunque el contenido salga de la caché.
+- **Es por ubicación:** cada centro de datos de Cloudflare tiene la suya.
+- **Necesita dominio propio:** en una dirección `workers.dev` la Cache API no guarda nada, y el sitio funciona igual, sin caché.
+- **El panel no la usa:** siempre lee lo último de KV.
 
 ### Cuota
 
@@ -647,8 +666,8 @@ Cada archivo que pide el navegador cuenta como una petición. El [plan gratuito]
 
 KV también tiene su cuota en el [plan gratuito](https://developers.cloudflare.com/kv/platform/pricing/): 100.000 lecturas y 1.000 escrituras por día.
 
-- **Las lecturas las gastan los visitantes del sitio**, no el panel: cada visita hace 9, una del HTML (`seo`) y 8 de `GET /api/content`, una por sección. Si falta alguna sección, se suma una más, la de la [clave vieja](#migración-desde-el-documento-único).
-- **El techo es de unas 11.000 visitas por día.** No es lo que se espera recibir, sino el máximo antes de que KV empiece a fallar. Como el límite de peticiones llega antes, en 8.000, no es lo primero que se agota.
+- **Las lecturas las gastan los visitantes del sitio**, no el panel: sin la [caché](#caché-del-contenido), cada visita hace 9, una del HTML (`seo`) y 8 de `GET /api/content`, una por sección. Si falta alguna sección, se suma una más, la de la [clave vieja](#migración-desde-el-documento-único).
+- **El techo, sin contar la caché, es de unas 11.000 visitas por día.** No es lo que se espera recibir, sino el máximo antes de que KV empiece a fallar. Como el límite de peticiones llega antes, en 8.000, no es lo primero que se agota.
 - **El panel casi no gasta:** guardar una sección son dos escrituras, más los borrados de versiones viejas.
 
 Si el sitio crece, en este orden:
@@ -754,7 +773,7 @@ Una sección que todavía no se guardó se sirve con su parte de `ejemplo.json`.
 
 **Lecturas:** `GET /api/content` lee las 8 claves en paralelo y arma el documento. El HTML de `/` y `/privacidad` lee solo `content:seo:current`.
 
-**Demora:** KV tiene consistencia eventual. Un cambio puede tardar alrededor de un minuto en verse en todas las ubicaciones de Cloudflare, más los 30 segundos de caché del navegador. Por eso, al guardar, el panel dice "Listo, ya está publicado. Suele verse en segundos, en algunos casos puede tardar hasta un minuto." Se evaluó pasar a D1 para que se viera al instante, y la desarrolladora decidió seguir con KV: el sitio se lee mucho más de lo que se edita, y KV está pensado para ese uso.
+**Demora:** KV tiene consistencia eventual. Un cambio puede tardar alrededor de un minuto en verse en todas las ubicaciones de Cloudflare, más hasta 30 segundos de la caché de Cloudflare y 30 de la del navegador. Por eso, al guardar, el panel dice "Listo, ya está publicado. Suele verse en segundos, en algunos casos puede tardar hasta dos minutos." Se evaluó pasar a D1 para que se viera al instante, y la desarrolladora decidió seguir con KV: el sitio se lee mucho más de lo que se edita, y KV está pensado para ese uso.
 
 **Caso límite: dos guardados de la misma sección dentro del mismo minuto.** Por esa misma demora, si dos personas guardan **la misma** sección con menos de un minuto de diferencia, las dos pueden ver el hash anterior, y queda publicado el último guardado sin que el primero reciba el 409. Se acepta porque son dos editoras que guardan pocas veces, y porque las dos versiones quedan en el historial. Con secciones distintas esto no pasa. Un control estricto necesitaría otro servicio, que la especificación no incluye.
 

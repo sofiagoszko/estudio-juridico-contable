@@ -44,7 +44,7 @@ export async function sendContact(c: ContactContext) {
     destinations: parseContactEmails(c.env.CONTACT_EMAILS, () => {
       logError(c, { errorCode: 'invalid_contact_emails' });
     }),
-    onDeliveryFailure: (failure) => {
+    onFailure: (failure) => {
       logError(c, { ...failure });
     },
   });

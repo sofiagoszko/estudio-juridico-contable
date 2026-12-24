@@ -45,6 +45,10 @@
     "production": {
       "workers_dev": false,
       "preview_urls": false,
+      "observability": {
+        "redact_query_string": true,
+        "logs": { "enabled": true, "invocation_logs": false },
+      },
       "vars": {
         "ENVIRONMENT": "production",
         "ACCESS_TEAM_DOMAIN": "",

@@ -6,7 +6,7 @@ import { ADMIN_PATH } from '@/config';
 import type { SaveStatus } from '@/features/admin/sections/useSectionSave';
 
 export const SAVED_MESSAGE =
-  'Listo, ya está publicado. Suele verse en segundos, en algunos casos puede tardar hasta un minuto.';
+  'Listo, ya está publicado. Suele verse en segundos, en algunos casos puede tardar hasta dos minutos.';
 
 interface SaveBarProps {
   status: SaveStatus;

@@ -227,7 +227,8 @@ Qué admite el formato y por qué se eligió Tiptap: [tecnica.md](tecnica.md#tex
 - **Ningún dato personal en la ruta:** como la ruta sí se registra, no puede haber direcciones del estilo `/api/consultas/<mail>`.
 - **El detalle de un error no previsto** se ve en la consola solo si `ENVIRONMENT` es `local`, porque su mensaje podría traer datos personales. En producción queda solo `internal_error`.
 - **Id de petición:** lo genera siempre el Worker. Se ignora el que mande el cliente, para que nadie pueda escribir en los logs. Por eso no se usa el middleware de Hono, que lo acepta.
-- **Al activar los logs de Cloudflare (#34):** revisar los que genera solo por cada petición, porque pueden guardar la dirección completa, con la query.
+- **Logs de Cloudflare en producción:** se guardan solo las líneas que escribe el Worker. Los que Cloudflare genera por cada petición quedan apagados (`invocation_logs: false`), porque guardan la dirección completa y datos del visitante. Como segunda barrera, `redact_query_string` quita la query. No activar `traces` sin revisar antes qué guarda.
+- **Fallas de Turnstile:** se registra si falló la configuración o si no respondió, nunca el token ni la IP. Un token inválido no se registra como falla: es una respuesta normal.
 
 ## Imágenes
 

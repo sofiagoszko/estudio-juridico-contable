@@ -124,6 +124,8 @@ Cuando el sitio se publique (#34 y #35):
 
 El formulario muestra "No pudimos enviar tu consulta" y el log del Worker dice:
 
+- **`turnstile_config_failed`:** falta `TURNSTILE_SECRET_KEY` o no es la del widget del sitio.
+- **`turnstile_unreachable`:** Turnstile no respondió. Suele ser pasajero; si sigue, mirar el estado de Cloudflare.
 - **`email_token_failed`:** el token ya no sirve. Pasa si cambió la contraseña del Gmail remitente, si se quitó el acceso desde su cuenta o si pasaron 6 meses sin envíos. Repetir el paso 3 y actualizar `GMAIL_REFRESH_TOKEN`.
 - **`email_config_failed`:** falta algún `GMAIL_*`.
 - **`invalid_contact_emails`:** `CONTACT_EMAILS` está mal escrito. Tiene que ser JSON, con comillas dobles.

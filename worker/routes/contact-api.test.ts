@@ -253,6 +253,33 @@ describe('POST /api/contact', () => {
     expect((await errorOf(response)).message).toBe(CONTACT_MESSAGES.envioFallido);
   });
 
+  test.each<[string, Responses, Partial<Env>, string]>([
+    ['falta la clave de Turnstile', {}, { TURNSTILE_SECRET_KEY: '' }, 'turnstile_config_failed'],
+    [
+      'Cloudflare rechaza la clave',
+      {
+        turnstile: () => Response.json({ success: false, 'error-codes': ['invalid-input-secret'] }),
+      },
+      {},
+      'turnstile_config_failed',
+    ],
+    [
+      'Turnstile está caído',
+      { turnstile: () => new Response('error', { status: 503 }) },
+      {},
+      'turnstile_unreachable',
+    ],
+  ])('%s: 502, lo registra y no envía', async (_case, responses, vars, errorCode) => {
+    mockGoogleAndTurnstile(responses);
+
+    const response = await post(valid, { vars });
+
+    expect(response.status).toBe(502);
+    expect((await errorOf(response)).message).toBe(CONTACT_MESSAGES.envioFallido);
+    expect(logs.join('\n')).toContain(errorCode);
+    expect(calls.gmail).toHaveLength(0);
+  });
+
   test('sin credenciales de Gmail da 502 y lo registra', async () => {
     const response = await post(valid, { vars: { GMAIL_REFRESH_TOKEN: '' } });
 
@@ -284,6 +311,7 @@ describe('POST /api/contact', () => {
     ['un envío correcto', {}],
     ['un fallo del envío', { gmail: () => new Response('error', { status: 500 }) }],
     ['un fallo del token', { token: () => new Response('error', { status: 401 }) }],
+    ['un fallo de Turnstile', { turnstile: () => new Response('error', { status: 503 }) }],
   ])('en %s, los logs no llevan datos personales ni secretos', async (_case, responses) => {
     mockGoogleAndTurnstile(responses);
 
@@ -301,6 +329,8 @@ describe('POST /api/contact', () => {
       SECRETS.GMAIL_SENDER,
       SECRETS.GMAIL_REFRESH_TOKEN,
       SECRETS.GMAIL_CLIENT_SECRET,
+      SECRETS.TURNSTILE_SECRET_KEY,
+      valid.turnstileToken,
       'token-de-acceso',
     ]) {
       expect(written).not.toContain(value);

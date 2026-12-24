@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { MAX_CONTENT_BYTES } from '../config';
 import app from '../index';
 import { ACCESS_AUD, ACCESS_TEAM_DOMAIN, jwks, signToken, USER_EMAIL } from '../test/access';
-import { example, kvWith, portadaTitled, storedKeys } from '../test/content';
+import { example, kvRecordingReads, kvWith, portadaTitled, storedKeys } from '../test/content';
 
 const ALLOWED_ORIGIN = 'https://estudio.example';
 const ADMIN_NAMES = JSON.stringify({ [USER_EMAIL]: 'Laura' });
@@ -25,6 +25,7 @@ beforeEach(() => {
 afterEach(async () => {
   vi.restoreAllMocks();
   await reset();
+  await caches.default.delete('http://localhost/api/content');
 });
 
 const request = (path: string, init?: RequestInit, vars: Partial<Env> = {}) =>
@@ -88,6 +89,23 @@ describe('GET /api/content', () => {
       ...example,
       portada: portadaTitled('Estudio nuevo'),
     });
+  });
+
+  test('la segunda lectura no toca KV y lleva sus propias cabeceras', async () => {
+    const { kv, reads } = kvRecordingReads();
+    const first = await request('/api/content', undefined, { CONTENT: kv });
+    await first.text();
+    const readsOfFirst = reads.length;
+
+    const second = await request('/api/content', undefined, { CONTENT: kv });
+
+    expect(readsOfFirst).toBeGreaterThan(0);
+    expect(reads).toHaveLength(readsOfFirst);
+    expect(await second.json()).toEqual(example);
+    expect(second.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+    expect(second.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(second.headers.get('X-Request-Id')).toBeTruthy();
+    expect(second.headers.get('X-Request-Id')).not.toBe(first.headers.get('X-Request-Id'));
   });
 
   test('si KV falla da un 500 genérico, sin detalles ni stack', async () => {
