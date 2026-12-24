@@ -14,7 +14,7 @@ beforeEach(() => {
 
 const leaveMessage = (service: string) =>
   screen.getByRole('link', { name: `Dejar un mensaje sobre ${service}` });
-const message = () => screen.getByLabelText('Mensaje');
+const message = () => screen.getByRole('textbox', { name: 'Mensaje' });
 
 test('la portada usa una foto para escritorio y otra para el celular', () => {
   const photo = container.querySelector('#inicio img');

@@ -7,8 +7,8 @@ import {
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useEffect, useId, useState } from 'react';
 import { type Control, useController } from 'react-hook-form';
+import { FieldError } from '@/components/FieldError';
 import { Counter } from '@/components/FieldFrame';
-import { ErrorIcon } from '@/components/icons';
 import { LinkPreview } from '@/features/admin/privacidad/LinkPreview';
 import { RICH_TEXT_EXTENSIONS } from '@/features/admin/privacidad/rich-text-extensions';
 import { RichTextToolbar } from '@/features/admin/privacidad/RichTextToolbar';
@@ -96,10 +96,9 @@ export function RichTextEditor({ control, label, help, max }: RichTextEditorProp
         <Counter id={`${id}-contador`} length={largoDeTexto(field.value)} max={max} />
       </div>
       {error && (
-        <p id={`${id}-error`} className="mt-2 flex items-start gap-2 font-medium text-error-700">
-          <ErrorIcon />
-          {error}
-        </p>
+        <div className="mt-2">
+          <FieldError id={`${id}-error`}>{error}</FieldError>
+        </div>
       )}
     </div>
   );

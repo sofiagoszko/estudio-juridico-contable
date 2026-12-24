@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef } from 'react';
 import type { Area, Content, Servicio } from '@shared/content/schema';
-import { draftForService, EMPTY_DRAFT } from '@/features/contact/contact-draft';
+import type { ContactFormHandle } from '@/features/contact/ContactForm';
 import { ContactSection } from '@/features/contact/ContactSection';
 import { AboutSection } from '@/features/home/AboutSection';
 import { Hero } from '@/features/home/Hero';
@@ -9,12 +9,13 @@ import { useScrollToInitialAnchor } from '@/hooks/useScrollToInitialAnchor';
 
 export function HomePage({ content }: { content: Content }) {
   const { portada, areas, nosotras, profesionales, contacto } = content;
-  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const contactForm = useRef<ContactFormHandle>(null);
 
   useScrollToInitialAnchor();
 
-  const handleLeaveMessage = (area: Area, service: Servicio) =>
-    setDraft((current) => draftForService(current, area, service));
+  const handleLeaveMessage = (area: Area, service: Servicio) => {
+    contactForm.current?.applyService(area, service);
+  };
 
   return (
     <>
@@ -34,12 +35,7 @@ export function HomePage({ content }: { content: Content }) {
         onLeaveMessage={handleLeaveMessage}
       />
       <AboutSection about={nosotras} professionals={profesionales} />
-      <ContactSection
-        contact={contacto}
-        professionals={profesionales}
-        draft={draft}
-        onDraftChange={setDraft}
-      />
+      <ContactSection contact={contacto} professionals={profesionales} formRef={contactForm} />
     </>
   );
 }

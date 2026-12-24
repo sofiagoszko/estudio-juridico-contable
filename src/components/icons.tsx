@@ -66,6 +66,27 @@ export function CheckIcon() {
   );
 }
 
+export function CopyIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+      <rect
+        x="6.25"
+        y="6.25"
+        width="9"
+        height="9"
+        rx="1.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M11.75 3.75v-.5a1 1 0 0 0-1-1h-7.5a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+    </svg>
+  );
+}
+
 export function ErrorIcon() {
   return (
     <svg
@@ -78,6 +99,15 @@ export function ErrorIcon() {
     >
       <circle cx="9" cy="9" r="7.25" stroke="currentColor" strokeWidth="1.5" />
       <path d="M9 5v5M9 12.5v.5" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+export function SuccessIcon() {
+  return (
+    <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="20" cy="20" r="18.5" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M12.5 20.5 17.5 25.5 28 15" stroke="currentColor" strokeWidth="1.75" />
     </svg>
   );
 }
