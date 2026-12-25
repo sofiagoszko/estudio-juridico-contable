@@ -24,6 +24,7 @@ const valid = {
   area: 'contable',
   mensaje: 'Consulta privada sobre mi monotributo atrasado.',
   consentimiento: true,
+  avisoLegal: true,
   turnstileToken: 'token-del-widget',
 };
 
@@ -202,15 +203,18 @@ describe('POST /api/contact', () => {
     expect(calls.gmail).toHaveLength(0);
   });
 
-  test('sin consentimiento da 400 sin consultar Turnstile', async () => {
-    const response = await post({ ...valid, consentimiento: false });
+  test.each(['consentimiento', 'avisoLegal'] as const)(
+    'sin aceptar "%s" da 400 sin consultar Turnstile',
+    async (path) => {
+      const response = await post({ ...valid, [path]: false });
 
-    expect(response.status).toBe(400);
-    expect((await errorOf(response)).fields).toStrictEqual([
-      { path: 'consentimiento', message: CONTACT_MESSAGES.consentimiento },
-    ]);
-    expect(calls.turnstile).toHaveLength(0);
-  });
+      expect(response.status).toBe(400);
+      expect((await errorOf(response)).fields).toStrictEqual([
+        { path, message: CONTACT_MESSAGES[path] },
+      ]);
+      expect(calls.turnstile).toHaveLength(0);
+    },
+  );
 
   test('un nombre con salto de línea da 400 y no llega a armar el mail', async () => {
     const response = await post({ ...valid, nombre: 'Juana\r\nBcc: otra@example.com' });

@@ -90,5 +90,6 @@ function sectionData(all: AllSections): DatosSecciones {
     'contacto-footer': all['contacto-footer'].data,
     seo: all.seo.data,
     privacidad: all.privacidad.data,
+    'aviso-legal': all['aviso-legal'].data,
   };
 }

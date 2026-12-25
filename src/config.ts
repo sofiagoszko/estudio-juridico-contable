@@ -53,6 +53,7 @@ export const ADMIN_SECTIONS = [
   { seccion: 'contacto-footer', label: 'Contacto y footer' },
   { seccion: 'seo', label: 'SEO' },
   { seccion: 'privacidad', label: 'Privacidad' },
+  { seccion: 'aviso-legal', label: 'Aviso legal' },
 ] as const satisfies readonly { seccion: Seccion; label: string }[];
 
 export const adminSectionPath = (seccion: Seccion) => `${ADMIN_PATH}/${seccion}`;

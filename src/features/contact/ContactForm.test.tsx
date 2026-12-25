@@ -52,7 +52,8 @@ async function renderForm({
 
 const field = (name: string) => screen.getByRole('textbox', { name });
 const radio = (name: string) => screen.getByRole('radio', { name });
-const consent = () => screen.getByRole('checkbox');
+const consent = () => screen.getByRole('checkbox', { name: /política de privacidad/ });
+const legalNotice = () => screen.getByRole('checkbox', { name: /aviso legal/ });
 const submitButton = () => screen.getByRole('button', { name: 'Enviar consulta' });
 
 const type = (name: string, value: string) => {
@@ -65,6 +66,7 @@ function fillValid() {
   fireEvent.click(radio('Jurídica'));
   type('Mensaje', 'Necesito asesoramiento laboral.');
   fireEvent.click(consent());
+  fireEvent.click(legalNotice());
 }
 
 const VALID_CONTACT = {
@@ -74,6 +76,7 @@ const VALID_CONTACT = {
   area: 'juridica',
   mensaje: 'Necesito asesoramiento laboral.',
   consentimiento: true,
+  avisoLegal: true,
   turnstileToken: 'token-1',
 };
 
@@ -87,6 +90,7 @@ test('enviar vacío muestra el error de cada campo obligatorio y lleva el foco a
   expect(screen.getByText(CONTACT_MESSAGES.area)).toBeVisible();
   expect(screen.getByText(CONTACT_MESSAGES.mensajeCorto)).toBeVisible();
   expect(screen.getByText(CONTACT_MESSAGES.consentimiento)).toBeVisible();
+  expect(screen.getByText(CONTACT_MESSAGES.avisoLegal)).toBeVisible();
   expect(screen.queryByText(CONTACT_MESSAGES.telefono)).not.toBeInTheDocument();
 
   expect(field('Nombre y apellido')).toHaveAttribute('aria-invalid', 'true');
@@ -96,6 +100,22 @@ test('enviar vacío muestra el error de cada campo obligatorio y lleva el foco a
   );
   expect(consent()).toHaveAttribute('aria-invalid', 'true');
   await waitFor(() => expect(field('Nombre y apellido')).toHaveFocus());
+});
+
+test('sin aceptar el aviso legal no envía, y el enlace se abre en otra pestaña', async () => {
+  const { send } = await renderForm();
+  fillValid();
+  fireEvent.click(legalNotice());
+
+  fireEvent.click(submitButton());
+
+  expect(await screen.findByText(CONTACT_MESSAGES.avisoLegal)).toBeVisible();
+  await waitFor(() => expect(legalNotice()).toHaveFocus());
+  expect(send).not.toHaveBeenCalled();
+
+  const link = screen.getByRole('link', { name: /aviso legal.*pestaña nueva/ });
+  expect(link).toHaveAttribute('href', '/aviso-legal');
+  expect(link).toHaveAttribute('target', '_blank');
 });
 
 test('un email o un teléfono mal escritos muestran su propio mensaje', async () => {

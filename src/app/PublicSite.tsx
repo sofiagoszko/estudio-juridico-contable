@@ -2,10 +2,10 @@ import type { Content } from '@shared/content/schema';
 import { ContentErrorScreen } from '@/features/content-status/ContentErrorScreen';
 import { LoadingScreen } from '@/features/content-status/LoadingScreen';
 import { HomePage } from '@/features/home/HomePage';
-import { HOME_PATH, PRIVACY_PATH } from '@/features/layout/navigation';
+import { HOME_PATH, LEGAL_NOTICE_PATH, PRIVACY_PATH } from '@/features/layout/navigation';
 import { SiteLayout } from '@/features/layout/SiteLayout';
+import { LegalPage } from '@/features/legal/LegalPage';
 import { NotFoundPage } from '@/features/not-found/NotFoundPage';
-import { PrivacyPage } from '@/features/privacy/PrivacyPage';
 import { useContent } from '@/hooks/useContent';
 
 interface PublicSiteProps {
@@ -36,7 +36,18 @@ export function PublicSite({ loadContent }: PublicSiteProps) {
 
   return (
     <SiteLayout content={content} solidHeader>
-      {path === PRIVACY_PATH ? <PrivacyPage privacy={content.privacidad} /> : <NotFoundPage />}
+      {textPageAt(path, content)}
     </SiteLayout>
   );
+}
+
+function textPageAt(path: string, { privacidad, avisoLegal }: Content) {
+  switch (path) {
+    case PRIVACY_PATH:
+      return <LegalPage title="Política de privacidad" text={privacidad.texto} />;
+    case LEGAL_NOTICE_PATH:
+      return <LegalPage title="Aviso legal" text={avisoLegal.texto} />;
+    default:
+      return <NotFoundPage />;
+  }
 }

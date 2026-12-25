@@ -2,9 +2,9 @@ import type { Context } from 'hono';
 import type { AppEnv } from '../app-env';
 import {
   BUILD_ASSETS_PREFIX,
+  HOME_PATH,
   IMMUTABLE_CACHE_CONTROL,
   NOT_FOUND_TITLE,
-  PRIVACY_PATH,
 } from '../config';
 import { notFound } from '../models/app-error';
 import { indexablePath, isAdminPath } from '../models/page-path';
@@ -34,7 +34,7 @@ export async function servePage(c: Context<AppEnv>) {
     const service = createContentService(createContentRepository(c.env.CONTENT));
     const [seo, portada] = await Promise.all([
       service.getSeoOrDefault(),
-      path === PRIVACY_PATH ? null : service.getPortadaOrNull(),
+      path === HOME_PATH ? service.getPortadaOrNull() : null,
     ]);
     return withSeo(
       response,

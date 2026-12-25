@@ -1,7 +1,7 @@
 import type { Content } from '@shared/content/schema';
 import type { Seccion } from '@shared/content/sections';
 import { NOMBRE_ESTUDIO } from '@shared/sitio';
-import { INDEXABLE_PATHS, MEDIA_PREFIX, PRIVACY_PATH } from '../config';
+import { HOME_PATH, INDEXABLE_PATHS, LEGAL_PAGES, MEDIA_PREFIX } from '../config';
 
 export interface PageSeo {
   title: string;
@@ -29,8 +29,9 @@ export function pageSeo(seo: Content['seo'], path: string, origin: string): Page
     image: `${origin}${MEDIA_PREFIX}${seo.imagen}`,
   };
 
-  if (path === PRIVACY_PATH) {
-    return { ...page, title: `Política de privacidad – ${seo.titulo}` };
+  const legalPage = LEGAL_PAGES.find((legal) => legal.path === path);
+  if (legalPage) {
+    return { ...page, title: `${legalPage.title} – ${seo.titulo}` };
   }
   return {
     ...page,
@@ -46,14 +47,19 @@ export function pageSeo(seo: Content['seo'], path: string, origin: string): Page
 }
 
 export function sitemapEntries(sections: SectionDate[], origin: string): SitemapEntry[] {
-  const latest = (isOfPage: (seccion: Seccion) => boolean) =>
+  const latestOf = (path: string) =>
     sections
-      .flatMap(({ seccion, updatedAt }) => (updatedAt && isOfPage(seccion) ? [updatedAt] : []))
+      .flatMap(({ seccion, updatedAt }) =>
+        updatedAt && pagePathOf(seccion) === path ? [updatedAt] : [],
+      )
       .sort()
       .at(-1) ?? null;
 
   return INDEXABLE_PATHS.map((path) => ({
     url: `${origin}${path}`,
-    updatedAt: latest((seccion) => (seccion === 'privacidad') === (path === PRIVACY_PATH)),
+    updatedAt: latestOf(path),
   }));
 }
+
+const pagePathOf = (seccion: Seccion): string =>
+  LEGAL_PAGES.find((legal) => legal.seccion === seccion)?.path ?? HOME_PATH;

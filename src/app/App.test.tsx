@@ -23,6 +23,8 @@ test.each([
   ['/', ejemplo.portada.titulo],
   ['/privacidad', 'Política de privacidad'],
   ['/privacidad/', 'Política de privacidad'],
+  ['/aviso-legal', 'Aviso legal'],
+  ['/aviso-legal/', 'Aviso legal'],
   ['/no-existe', 'No encontramos esta página'],
   ['/privacidad/vieja', 'No encontramos esta página'],
 ])('en %s, el único título principal es "%s"', async (url, title) => {
@@ -85,6 +87,14 @@ test('la política de privacidad muestra el texto del contenido y cómo volver',
   expect(main.getByRole('link', { name: 'Volver al inicio' })).toHaveAttribute('href', '/');
 });
 
+test('el aviso legal muestra su propio texto y no el de la política', async () => {
+  await visit('/aviso-legal');
+  const main = within(screen.getByRole('main'));
+
+  expect(main.getByText('Qué ley se aplica.')).toBeInTheDocument();
+  expect(main.queryByRole('heading', { name: 'Marco legal' })).not.toBeInTheDocument();
+});
+
 test('la página 404 ofrece volver al inicio, a los servicios y al contacto', async () => {
   await visit('/no-existe');
   const links = within(screen.getByRole('main')).getAllByRole('link');
@@ -97,7 +107,7 @@ test('la página 404 ofrece volver al inicio, a los servicios y al contacto', as
   ]);
 });
 
-test.each(['/privacidad', '/no-existe'])(
+test.each(['/privacidad', '/aviso-legal', '/no-existe'])(
   'en %s, el encabezado es azul desde el principio',
   async (url) => {
     await visit(url);

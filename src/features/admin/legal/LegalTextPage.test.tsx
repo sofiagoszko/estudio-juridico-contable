@@ -72,6 +72,29 @@ test('muestra el texto guardado con su formato y el contador', async () => {
   expect(saveButton()).toBeDisabled();
 });
 
+test('el aviso legal se edita igual y se guarda en su propia sección', async () => {
+  const fetchMock = mockApi({
+    ...defaultHandlers(),
+    '/api/admin/content/aviso-legal': (init) =>
+      init?.method === 'PUT'
+        ? Response.json({ hash: 'b'.repeat(64) })
+        : Response.json({ seccion: 'aviso-legal', data: { texto: TEXTO }, hash: HASH }),
+  });
+  renderPanel(adminSectionPath('aviso-legal'));
+
+  expect(await screen.findByRole('textbox', { name: 'Aviso legal' })).toHaveTextContent(
+    'Marco legal',
+  );
+  const formato = within(screen.getByRole('group', { name: 'Formato de aviso legal' }));
+  fireEvent.click(formato.getByRole('button', { name: 'Lista' }));
+  fireEvent.click(saveButton());
+
+  expect(await screen.findByText(SAVED_MESSAGE)).toBeInTheDocument();
+  expect(
+    fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT').map(([url]) => url),
+  ).toEqual(['/api/admin/content/aviso-legal']);
+});
+
 test('un botón de formato cambia el texto y guardar envía el documento', async () => {
   const { editor, putBodies } = await openPrivacidad();
 

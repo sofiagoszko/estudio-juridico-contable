@@ -9,6 +9,7 @@ const CONTACT: Contact = {
   area: 'juridica',
   mensaje: 'Necesito asesoramiento laboral.',
   consentimiento: true,
+  avisoLegal: true,
   turnstileToken: 'token',
 };
 

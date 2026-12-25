@@ -67,11 +67,14 @@ describe('Precarga', () => {
     expect(html).toContain('href="/media/portada/a.webp" media="not all and (max-width: 45rem)"');
   });
 
-  test.each(['/privacidad', '/admin', '/no-existe'])('%s no precarga nada', async (path) => {
-    const { html } = await request(path);
+  test.each(['/privacidad', '/aviso-legal', '/admin', '/no-existe'])(
+    '%s no precarga nada',
+    async (path) => {
+      const { html } = await request(path);
 
-    expect(html).not.toContain('rel="preload"');
-  });
+      expect(html).not.toContain('rel="preload"');
+    },
+  );
 
   test('con KV caído, el inicio se sirve sin precargar la foto', async () => {
     const { response, html } = await request('/', {
@@ -149,16 +152,19 @@ describe('SEO del HTML', () => {
     expect(html).not.toContain('noindex');
   });
 
-  test.each(['/privacidad', '/privacidad/'])(
-    'en %s, el título y el canonical son los de la política',
-    async (path) => {
-      const { html } = await request(path);
+  test.each([
+    ['/privacidad', '/privacidad', 'Política de privacidad'],
+    ['/privacidad/', '/privacidad', 'Política de privacidad'],
+    ['/aviso-legal', '/aviso-legal', 'Aviso legal'],
+    ['/aviso-legal/', '/aviso-legal', 'Aviso legal'],
+  ])('en %s, el título y el canonical son los de esa página', async (path, canonical, title) => {
+    const { response, html } = await request(path);
 
-      expect(html).toContain(`<title>Política de privacidad – ${example.seo.titulo}</title>`);
-      expect(html).toContain(`<link rel="canonical" href="${ORIGIN}/privacidad">`);
-      expect(html).toContain(`<meta property="og:url" content="${ORIGIN}/privacidad">`);
-    },
-  );
+    expect(response.status).toBe(200);
+    expect(html).toContain(`<title>${title} – ${example.seo.titulo}</title>`);
+    expect(html).toContain(`<link rel="canonical" href="${ORIGIN}${canonical}">`);
+    expect(html).toContain(`<meta property="og:url" content="${ORIGIN}${canonical}">`);
+  });
 
   test('un título con HTML sale escapado', async () => {
     await saveSeo({ titulo: 'A&B "<script>alert(1)</script>' });
@@ -253,11 +259,14 @@ describe('Datos estructurados', () => {
     expect(html).not.toContain('<script>');
   });
 
-  test.each(['/privacidad', '/admin', '/no-existe'])('%s no los lleva', async (path) => {
-    const { html } = await request(path);
+  test.each(['/privacidad', '/aviso-legal', '/admin', '/no-existe'])(
+    '%s no los lleva',
+    async (path) => {
+      const { html } = await request(path);
 
-    expect(html).not.toContain('ld+json');
-  });
+      expect(html).not.toContain('ld+json');
+    },
+  );
 });
 
 describe('Direcciones que no existen', () => {
@@ -296,9 +305,14 @@ describe('Direcciones que no existen', () => {
 });
 
 describe('Sitemap', () => {
-  test('lista las dos páginas, cada una con la fecha de su último cambio', async () => {
+  test('lista las tres páginas, cada una con la fecha de su último cambio', async () => {
     await saveSeo({ titulo: 'Estudio Pérez' });
-    const [stored] = await createContentRepository(env.CONTENT).listVersions('seo', 1);
+    const repository = createContentRepository(env.CONTENT, {
+      now: () => new Date('2030-01-01T00:00:00.000Z'),
+    });
+    const { hash } = await repository.getSection('aviso-legal');
+    await repository.saveSection('aviso-legal', example.privacidad, hash, 'editora@example.com');
+    const [stored] = await repository.listVersions('seo', 1);
 
     const { response, html } = await request('/sitemap.xml');
 
@@ -308,6 +322,9 @@ describe('Sitemap', () => {
       `<url><loc>${ORIGIN}/</loc><lastmod>${stored?.updatedAt}</lastmod></url>`,
     );
     expect(html).toContain(`<url><loc>${ORIGIN}/privacidad</loc></url>`);
+    expect(html).toContain(
+      `<url><loc>${ORIGIN}/aviso-legal</loc><lastmod>2030-01-01T00:00:00.000Z</lastmod></url>`,
+    );
     expect(html).not.toContain('editora@example.com');
   });
 
@@ -351,11 +368,14 @@ describe('Indexación', () => {
     },
   );
 
-  test.each(['/', '/privacidad'])('en producción, %s se puede indexar', async (path) => {
-    const { response } = await request(path);
+  test.each(['/', '/privacidad', '/aviso-legal'])(
+    'en producción, %s se puede indexar',
+    async (path) => {
+      const { response } = await request(path);
 
-    expect(response.headers.get('X-Robots-Tag')).toBeNull();
-  });
+      expect(response.headers.get('X-Robots-Tag')).toBeNull();
+    },
+  );
 
   const ROBOTS = 'User-agent: *\nAllow: /api/content\nDisallow: /admin\nDisallow: /api\n';
 

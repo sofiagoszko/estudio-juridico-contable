@@ -5,10 +5,10 @@ import { HelpPage } from '@/features/admin/help/HelpPage';
 import { AdminHome } from '@/features/admin/home/AdminHome';
 import { ContactoFooterPage } from '@/features/admin/contacto-footer/ContactoFooterPage';
 import { AdminLayout } from '@/features/admin/layout/AdminLayout';
+import { LegalTextPage } from '@/features/admin/legal/LegalTextPage';
 import { NosotrasPage } from '@/features/admin/nosotras/NosotrasPage';
 import { NotFoundPage } from '@/features/admin/NotFoundPage';
 import { PortadaPage } from '@/features/admin/portada/PortadaPage';
-import { PrivacidadPage } from '@/features/admin/privacidad/PrivacidadPage';
 import { ProfesionalesPage } from '@/features/admin/profesionales/ProfesionalesPage';
 import { SeoPage } from '@/features/admin/seo/SeoPage';
 import { ServiceForm } from '@/features/admin/services/ServiceForm';
@@ -60,6 +60,23 @@ function sectionRoute(seccion: Seccion, title: string): RouteObject {
     case 'seo':
       return { path, element: <SeoPage key={seccion} title={title} /> };
     case 'privacidad':
-      return { path, element: <PrivacidadPage key={seccion} title={title} /> };
+      return {
+        path,
+        element: (
+          <LegalTextPage
+            key={seccion}
+            seccion={seccion}
+            title={title}
+            label="Política de privacidad"
+          />
+        ),
+      };
+    case 'aviso-legal':
+      return {
+        path,
+        element: (
+          <LegalTextPage key={seccion} seccion={seccion} title={title} label="Aviso legal" />
+        ),
+      };
   }
 }

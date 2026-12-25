@@ -218,7 +218,7 @@ describe('versiones y resumen', () => {
 });
 
 describe('migración del documento único', () => {
-  test('reparte content:current en las 8 secciones con sus datos y su fecha, sin borrarlo', async () => {
+  test('reparte content:current en todas las secciones con sus datos y su fecha, sin borrarlo', async () => {
     await env.CONTENT.put('content:current', JSON.stringify(legacyDocument('Estudio viejo')));
 
     const all = await createRepository().getAll();

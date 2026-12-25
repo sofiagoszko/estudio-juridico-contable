@@ -22,6 +22,7 @@ export const CONTACT_MESSAGES = {
   mensajeLargo: `El mensaje es demasiado largo: acortalo a ${CONTACT_LIMITS.mensaje} caracteres.`,
   consentimiento:
     'Para enviar la consulta necesitamos que aceptes el uso de tus datos. Podés leer la política de privacidad.',
+  avisoLegal: 'Para enviar la consulta necesitamos que leas y aceptes el aviso legal.',
   turnstile: 'No pudimos verificar que no sos un robot. Esperá unos segundos y volvé a intentar.',
   demasiadosIntentos:
     'Recibimos muchos intentos seguidos. Esperá un minuto y volvé a intentar, o escribinos por WhatsApp.',
@@ -77,6 +78,9 @@ export const contactSchema = z.object({
   consentimiento: z
     .boolean({ error: CONTACT_MESSAGES.consentimiento })
     .refine((aceptado) => aceptado, CONTACT_MESSAGES.consentimiento),
+  avisoLegal: z
+    .boolean({ error: CONTACT_MESSAGES.avisoLegal })
+    .refine((aceptado) => aceptado, CONTACT_MESSAGES.avisoLegal),
   turnstileToken: z
     .string({ error: CONTACT_MESSAGES.turnstile })
     .min(1, CONTACT_MESSAGES.turnstile)

@@ -205,7 +205,7 @@ El middleware de Hono agrega además otras de aislamiento, como `Cross-Origin-Op
 
 ## Texto con formato
 
-La política de privacidad se edita con formato, y un editor de ese tipo es una vía clásica para inyectar scripts (XSS). Acá nunca hay HTML de por medio:
+La política de privacidad y el aviso legal se editan con formato, y un editor de ese tipo es una vía clásica para inyectar scripts (XSS). Acá nunca hay HTML de por medio:
 
 - **Se guarda JSON**, con una lista cerrada de elementos. Lo que no está en la lista no valida, ni en el panel ni en el Worker.
 - **Se muestra con elementos de React**, sin `dangerouslySetInnerHTML`. Un `<script>` escrito en el texto se ve como texto. Hay un test que lo demuestra.
@@ -272,7 +272,7 @@ Qué admite el formato y por qué se eligió Tiptap: [tecnica.md](tecnica.md#tex
 
 Decisiones ante ambigüedades del #19:
 
-- **`noindex` en todo HTML que no sea `/` ni `/privacidad`:** el issue lo pide para `/admin`. Se extiende a la página 404.
+- **`noindex` en todo HTML que no sea `/`, `/privacidad` ni `/aviso-legal`:** el issue lo pide para `/admin`. Se extiende a la página 404.
 - **`/api/content` permitido en `robots.txt`:** los buscadores lo necesitan para dibujar la página. Solo tiene lo que el sitio ya muestra. Toda la API lleva `X-Robots-Tag: noindex`, para que el JSON no aparezca en los resultados.
 - **Fuera de producción no se indexa nada,** y "producción" es `ENVIRONMENT` exactamente igual a `production`. Un entorno mal configurado queda bloqueado, nunca expuesto.
 - **El canonical usa `ALLOWED_ORIGIN`** y no la dirección por la que se entró: si el sitio respondiera en otro dominio, los buscadores siguen apuntando al real.
@@ -309,6 +309,7 @@ Decisiones ante ambigüedades del #19:
 
 ## Pendientes antes de producción
 
+- **Textos legales:** la política de privacidad y el aviso legal son provisorios, y lo dicen en la página. La abogada del estudio tiene que escribir los definitivos y guardarlos desde el panel antes de publicar el sitio.
 - **Respaldo:** crear el bucket y comprobar el primer archivo (ver [implementacion.md](implementacion.md#respaldo-y-restauración)).
 - **Envío de las consultas:** crear el Gmail dedicado del estudio, generar su token y cargar en producción `GMAIL_*` y `CONTACT_EMAILS` con los Gmail de las profesionales (ver [implementacion.md](implementacion.md)). Hoy el remitente y los destinos son casillas de prueba de la desarrolladora.
 - **Turnstile:** `TURNSTILE_SITE_KEY`, en `src/config.ts`, es la clave de prueba de Cloudflare, que aprueba siempre. Cambiarla por la del widget real, con el hostname del sitio, y cargar su clave secreta con `wrangler secret put TURNSTILE_SECRET_KEY`.

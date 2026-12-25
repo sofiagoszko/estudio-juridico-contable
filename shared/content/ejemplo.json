@@ -210,5 +210,77 @@
         }
       ]
     }
+  },
+  "avisoLegal": {
+    "texto": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            { "type": "text", "text": "Texto provisorio.", "marks": [{ "type": "bold" }] },
+            { "type": "text", "text": " La versión definitiva la redacta la abogada del estudio." }
+          ]
+        },
+        {
+          "type": "heading",
+          "attrs": { "level": 2 },
+          "content": [{ "type": "text", "text": "Qué va a explicar esta página" }]
+        },
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Quiénes son las titulares del sitio y cómo contactarlas."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Qué alcance tiene la información publicada en el sitio."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    { "type": "text", "text": "Cómo se pueden usar los textos y las imágenes." }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [{ "type": "text", "text": "Qué ley se aplica." }]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
   }
 }

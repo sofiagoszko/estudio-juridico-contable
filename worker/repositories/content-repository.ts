@@ -113,6 +113,7 @@ export function createContentRepository(
       contactoFooter,
       seo,
       privacidad,
+      avisoLegal,
     ] = await Promise.all([
       read('portada', legacy),
       read('servicios-juridicos', legacy),
@@ -122,6 +123,7 @@ export function createContentRepository(
       read('contacto-footer', legacy),
       read('seo', legacy),
       read('privacidad', legacy),
+      read('aviso-legal', legacy),
     ]);
 
     return {
@@ -133,6 +135,7 @@ export function createContentRepository(
       'contacto-footer': contactoFooter,
       seo,
       privacidad,
+      'aviso-legal': avisoLegal,
     };
   }
 

@@ -99,12 +99,14 @@ Las consultas que dejan en el formulario de Contacto te llegan a tu Gmail, segú
 - **El mail del panel no cambia adónde llegan las consultas.** Ese mail es el que se muestra en el sitio. Si querés recibirlas en otra casilla, pedíselo a la desarrolladora.
 - **El sitio no guarda las consultas:** solo existen en tu Gmail. Si borrás el mail, se pierde.
 
-## Privacidad
+## Privacidad y Aviso legal
 
-La política de privacidad se escribe con formato, como en un procesador de texto. Los botones de arriba, de izquierda a derecha, son:
+Son dos partes separadas, y cada una tiene su página en el sitio. Se llega a las dos desde el final de cualquier página, en la columna "Legal".
+
+La política de privacidad y el aviso legal se escriben con formato, como en un procesador de texto. Los botones de arriba, de izquierda a derecha, son:
 
 - **Negrita** y **Cursiva**.
-- **Título** y **Subtítulo**, para separar la política en partes.
+- **Título** y **Subtítulo**, para separar el texto en partes.
 - **Lista numerada** y **Lista** con viñetas.
 - **Enlace** y **Quitar enlace**.
 - **Borrar formato:** deja el texto elegido como texto común.

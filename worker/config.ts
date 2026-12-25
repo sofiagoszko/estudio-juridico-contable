@@ -15,8 +15,12 @@ export const BACKUP_CONTENT_PREFIX = 'contenido/';
 export const BACKUP_MEDIA_PREFIX = 'media/';
 export const MAX_BACKUPS = 30;
 
-export const PRIVACY_PATH = '/privacidad';
-export const INDEXABLE_PATHS = ['/', PRIVACY_PATH];
+export const HOME_PATH = '/';
+export const LEGAL_PAGES = [
+  { path: '/privacidad', seccion: 'privacidad', title: 'Política de privacidad' },
+  { path: '/aviso-legal', seccion: 'aviso-legal', title: 'Aviso legal' },
+] as const;
+export const INDEXABLE_PATHS: string[] = [HOME_PATH, ...LEGAL_PAGES.map(({ path }) => path)];
 export const ADMIN_PATH = '/admin';
 export const API_PREFIX = '/api/';
 export const BUILD_ASSETS_PREFIX = '/assets/';

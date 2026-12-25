@@ -9,6 +9,7 @@ const contact: Contact = {
   area: 'juridica',
   mensaje: 'Primera línea\nSegunda & <última>',
   consentimiento: true,
+  avisoLegal: true,
   turnstileToken: 'token',
 };
 

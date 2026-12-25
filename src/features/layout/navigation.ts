@@ -11,6 +11,7 @@ export const ANCHORS = {
 
 export const HOME_PATH = '/';
 export const PRIVACY_PATH = '/privacidad';
+export const LEGAL_NOTICE_PATH = '/aviso-legal';
 
 export function sectionHref(anchor: string): string {
   return window.location.pathname === HOME_PATH ? `#${anchor}` : `${HOME_PATH}#${anchor}`;
