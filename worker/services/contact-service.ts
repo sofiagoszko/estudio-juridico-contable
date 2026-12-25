@@ -1,5 +1,6 @@
 import { CONTACT_MESSAGES, contactSchema } from '@shared/contact';
 import { INVALID_DATA_MESSAGE } from '@shared/validation';
+import type { LegalVersions } from '../models/acceptance';
 import { badGateway, badRequest } from '../models/app-error';
 import { buildContactEmail } from '../models/contact-email';
 import { HeaderInjectionError } from '../models/mime';
@@ -17,14 +18,18 @@ interface ContactServiceDeps {
   verifyTurnstile: VerifyTurnstile;
   sender: EmailSender;
   destinations: ContactEmails | null;
+  legalVersions: () => Promise<LegalVersions | null>;
   onFailure: (failure: ContactFailure) => void;
+  now?: () => Date;
 }
 
 export function createContactService({
   verifyTurnstile,
   sender,
   destinations,
+  legalVersions,
   onFailure,
+  now = () => new Date(),
 }: ContactServiceDeps) {
   async function orBadGateway<Result>(run: () => Promise<Result>): Promise<Result> {
     try {
@@ -38,6 +43,7 @@ export function createContactService({
   return {
     async send(input: unknown, remoteIp: string | undefined): Promise<void> {
       const contact = parseOrThrow(contactSchema, input);
+      const acceptedAt = now();
 
       if (!(await orBadGateway(() => verifyTurnstile(contact.turnstileToken, remoteIp)))) {
         throw badRequest(INVALID_DATA_MESSAGE, [
@@ -48,8 +54,11 @@ export function createContactService({
         throw badGateway(CONTACT_MESSAGES.envioFallido);
       }
 
+      const versions = await legalVersions();
       await orBadGateway(async () =>
-        sender.send(buildContactEmail(contact, destinations[contact.area])),
+        sender.send(
+          buildContactEmail(contact, destinations[contact.area], { acceptedAt, versions }),
+        ),
       );
     },
   };

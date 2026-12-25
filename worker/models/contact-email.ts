@@ -1,5 +1,6 @@
 import type { Contact } from '@shared/contact';
 import type { Area } from '@shared/content/schema';
+import { type Acceptance, acceptanceText } from './acceptance';
 import { escapeHtml } from './html';
 
 export interface Mailbox {
@@ -18,9 +19,14 @@ export interface ContactEmail {
 
 const AREA_NAMES: Record<Area, string> = { juridica: 'jurídica', contable: 'contable' };
 
-export function buildContactEmail(contact: Contact, to: string): ContactEmail {
+export function buildContactEmail(
+  contact: Contact,
+  to: string,
+  acceptance: Acceptance,
+): ContactEmail {
   const { nombre, email, telefono, area, mensaje } = contact;
   const areaName = AREA_NAMES[area];
+  const accepted = acceptanceText(acceptance);
   const phone = telefono || 'No lo dejó';
 
   const text = [
@@ -35,6 +41,8 @@ export function buildContactEmail(contact: Contact, to: string): ContactEmail {
     mensaje,
     '',
     `Para contestar, tocá "Responder": la respuesta le llega a ${email}.`,
+    '',
+    `Constancia: ${accepted}`,
   ].join('\n');
 
   const html = [
@@ -48,6 +56,7 @@ export function buildContactEmail(contact: Contact, to: string): ContactEmail {
     '<p><strong>Mensaje:</strong></p>',
     `<p>${escapeHtml(mensaje).replace(/\r?\n/g, '<br>')}</p>`,
     `<p>Para contestar, tocá "Responder": la respuesta le llega a ${escapeHtml(email)}.</p>`,
+    `<p><strong>Constancia:</strong> ${accepted}</p>`,
   ].join('\n');
 
   return {

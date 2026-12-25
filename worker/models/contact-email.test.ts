@@ -13,7 +13,10 @@ const contact: Contact = {
   turnstileToken: 'token',
 };
 
-const email = buildContactEmail(contact, 'abogada@example.com');
+const email = buildContactEmail(contact, 'abogada@example.com', {
+  acceptedAt: new Date('2027-02-15T17:32:00.000Z'),
+  versions: { privacidad: '2027-01-10T12:15:00.000Z', avisoLegal: '2027-01-10T12:20:00.000Z' },
+});
 
 test('va al destino del área, con Reply-To al visitante y el asunto del área', () => {
   expect(email).toMatchObject({
@@ -36,6 +39,11 @@ test('el HTML escapa todo lo que escribió el visitante y respeta los saltos de 
   expect(email.html).not.toContain('<b>');
 });
 
-test('el token de Turnstile y el consentimiento no van en el mail', () => {
+test('las dos versiones del mail llevan la constancia de lo que aceptó', () => {
+  expect(email.text).toContain('Constancia: El 15/02/2027 a las 14:32');
+  expect(email.html).toContain('<strong>Constancia:</strong> El 15/02/2027 a las 14:32');
+});
+
+test('el token de Turnstile no va en el mail', () => {
   expect(`${email.text}${email.html}`).not.toContain('token');
 });

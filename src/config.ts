@@ -42,7 +42,6 @@ export const ADMIN_API_PATH = '/api/admin';
 export const ADMIN_LOGOUT_PATH = '/cdn-cgi/access/logout';
 export const ADMIN_HELP_PATH = `${ADMIN_PATH}/ayuda`;
 export const ADMIN_SIDEBAR_STORAGE_KEY = 'panel:barra-plegada';
-export const ADMIN_TIME_ZONE = 'America/Argentina/Buenos_Aires';
 
 export const ADMIN_SECTIONS = [
   { seccion: 'portada', label: 'Portada' },

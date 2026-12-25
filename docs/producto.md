@@ -98,10 +98,13 @@ Las consultas que dejan en el formulario de Contacto te llegan a tu Gmail, segú
 - **El remitente es el Gmail del formulario,** no el tuyo. Si una consulta no aparece, buscala en Spam y marcala como "No es spam".
 - **El mail del panel no cambia adónde llegan las consultas.** Ese mail es el que se muestra en el sitio. Si querés recibirlas en otra casilla, pedíselo a la desarrolladora.
 - **El sitio no guarda las consultas:** solo existen en tu Gmail. Si borrás el mail, se pierde.
+- **Al final de cada mail hay una constancia:** dice cuándo la persona aceptó la política de privacidad y el aviso legal, y qué versión de cada texto estaba publicada. Es el único registro de esa aceptación, así que no borres el mail si la necesitás.
 
 ## Privacidad y Aviso legal
 
 Son dos partes separadas, y cada una tiene su página en el sitio. Se llega a las dos desde el final de cualquier página, en la columna "Legal".
+
+**Cada vez que cambies uno de estos textos, guardá una copia con la fecha y la hora** en tu computadora o en Drive. Los mails de consultas dicen qué versión aceptó cada persona, y el sitio conserva solo las últimas cinco.
 
 La política de privacidad y el aviso legal se escriben con formato, como en un procesador de texto. Los botones de arriba, de izquierda a derecha, son:
 

@@ -1,9 +1,12 @@
+import { reset } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { CONTACT_MESSAGES } from '@shared/contact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import * as z from 'zod';
 import { GMAIL_SEND_URL, GOOGLE_TOKEN_URL, TURNSTILE_VERIFY_URL } from '../config';
 import app from '../index';
+import { createContentRepository } from '../repositories/content-repository';
+import { example, kvWith } from '../test/content';
 
 const ALLOWED_ORIGIN = 'https://estudio.example';
 const DESTINATIONS = { juridica: 'abogada@example.com', contable: 'contadora@example.com' };
@@ -80,8 +83,9 @@ beforeEach(() => {
   mockGoogleAndTurnstile();
 });
 
-afterEach(() => {
+afterEach(async () => {
   vi.restoreAllMocks();
+  await reset();
 });
 
 const allowAll = { limit: () => Promise.resolve({ success: true }) };
@@ -163,6 +167,29 @@ describe('POST /api/contact', () => {
     expect(header('From')).toContain(`<${SECRETS.GMAIL_SENDER}>`);
     expect(text).toContain(valid.mensaje);
     expect(text).toContain(valid.telefono);
+  });
+
+  test('el mail deja constancia de la versión publicada de cada texto legal', async () => {
+    const repository = createContentRepository(env.CONTENT, {
+      now: () => new Date('2027-01-10T12:15:00.000Z'),
+    });
+    const { hash } = await repository.getSection('privacidad');
+    await repository.saveSection('privacidad', example.avisoLegal, hash, 'editora@example.com');
+
+    await post(valid);
+
+    const { text } = sentMessage();
+    expect(text).toContain('política de privacidad (versión del 10/01/2027 a las 09:15)');
+    expect(text).toContain('aviso legal (texto provisorio');
+  });
+
+  test('con KV caído la consulta se envía igual, y la constancia lo dice', async () => {
+    const CONTENT = kvWith({ get: () => Promise.reject(new Error('KV caído')) });
+
+    const response = await post(valid, { vars: { CONTENT } });
+
+    expect(response.status).toBe(200);
+    expect(sentMessage().text).toContain('No se pudo consultar qué versión de los textos');
   });
 
   test('verifica Turnstile con la clave secreta y la IP del visitante', async () => {

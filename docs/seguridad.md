@@ -295,6 +295,7 @@ Decisiones ante ambigüedades del #19:
 | Destinos fijos, en el secreto `CONTACT_EMAILS` | El visitante elige el área, nunca la dirección. El formulario no puede mandar mails a terceros |
 
 - **Nada se guarda:** la consulta pasa del formulario al mail y no queda en KV, en R2 ni en los logs. Los logs llevan solo el id, la ruta, el estado y el código de error. La IP se usa para el límite y para Turnstile, y no se registra.
+- **La constancia de aceptación va en el mail** y no en una base aparte, que sería otro lugar con datos personales para proteger. Prueba que alguien aceptó con ese nombre y ese email, no quién es: el email no se verifica. Si se borra el mail, se pierde. El sitio conserva las últimas 5 versiones de cada texto, así que las anteriores las tiene que archivar el estudio. Falta que la abogada confirme si alcanza y cuánto tiempo hay que guardar los mails.
 - **La credencial de Google solo puede enviar:** el token tiene únicamente el permiso `gmail.send`. Si se filtra, no permite leer ni borrar mails. Y es de un Gmail dedicado al formulario, no de una profesional.
 - **Por qué no una contraseña de aplicación:** da acceso completo a la casilla (leer, borrar, configurar reenvíos) y no vence. El acceso por OAuth se revoca desde la cuenta de Google, en "Apps de terceros", sin cambiar la contraseña.
 - **Los mails de las profesionales y las credenciales** van solo en secretos: nunca en el código, en `wrangler.jsonc` ni en el chat con una IA.

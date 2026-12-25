@@ -6,6 +6,7 @@ import {
   seccionSchemas,
 } from '@shared/content/sections';
 import { MAX_VERSIONS } from '../config';
+import type { LegalVersions } from '../models/acceptance';
 import { toContent } from '../models/content-sections';
 import { exampleContent } from '../models/example-content';
 import type { AllSections } from '../models/section-version';
@@ -35,6 +36,21 @@ export function createContentService(repository: ContentRepository, nameFor: Nam
       try {
         const { data } = await repository.getSection('portada');
         return seccionSchemas.portada.safeParse(data).data ?? null;
+      } catch {
+        return null;
+      }
+    },
+
+    async getLegalVersionsOrNull(): Promise<LegalVersions | null> {
+      try {
+        const [privacidad, avisoLegal] = await Promise.all([
+          repository.getSection('privacidad'),
+          repository.getSection('aviso-legal'),
+        ]);
+        return {
+          privacidad: privacidad.meta?.updatedAt ?? null,
+          avisoLegal: avisoLegal.meta?.updatedAt ?? null,
+        };
       } catch {
         return null;
       }
