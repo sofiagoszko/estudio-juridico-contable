@@ -48,7 +48,7 @@ export function UserMenu({ me }: { me: ResourceState<Me> }) {
         {email && <p className="px-3 py-2 text-ui-sm wrap-anywhere text-ink-600">{email}</p>}
         <a
           href={ADMIN_LOGOUT_PATH}
-          className="flex min-h-11 items-center rounded px-3 text-ui text-night-900 underline underline-offset-4 transition-colors hover:bg-mist-100"
+          className="flex min-h-11 items-center rounded px-3 text-ui text-night-900 transition-colors hover:bg-mist-100"
         >
           Cerrar sesión
         </a>

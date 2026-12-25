@@ -340,7 +340,7 @@ Están en `src/features/admin/services/`. Las mismas pantallas sirven para `/adm
 - **Contadores:** los máximos salen del esquema Zod (`maxLength`), no están escritos a mano. Cuentan con `[...texto].length`, igual que Zod: un emoji simple ocupa 1, y con `.length` ocuparía 2. Si contaran distinto, el contador diría que sobra texto que el guardado acepta. Hay un test que los compara.
 - **Id y enlace:** al cambiar el título se vuelve a armar el id, con `serviceId` (ver [Reglas que no se ven en los tipos](#reglas-que-no-se-ven-en-los-tipos)). El enlace resultante, `/#s-<id>`, va en la ayuda del campo Título, en la misma línea que el contador, y el lector de pantalla lo lee al entrar al campo. Un error del id se muestra como error del título.
 - **Mensaje de WhatsApp:** el mensaje por defecto se muestra como sugerencia dentro del campo y también en la ayuda, porque la sugerencia desaparece al escribir. **Probar enlace** usa `whatsappDeServicio`, la misma función del sitio, con lo que hay en el formulario aunque no esté guardado. El mensaje por defecto necesita el nombre de la profesional, así que `ServicesPage` también lee `profesionales`. Si esa lectura falla, se puede editar igual, pero no se muestra el mensaje por defecto ni se puede probar el enlace.
-- **Enlaces:** sin subrayado (`LINK_STYLES.plain`). Los que llevan a otra pantalla tienen una flecha hacia donde van: "Volver a la lista de servicios" hacia la izquierda, "Corregir «…»" hacia la derecha.
+- **Enlaces:** sin subrayado (`LINK_STYLES.action`). Los que llevan a otra pantalla tienen una flecha hacia donde van: "Volver a la lista de servicios" hacia la izquierda, "Corregir «…»" hacia la derecha.
 
 ### Portada
 

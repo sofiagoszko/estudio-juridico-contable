@@ -53,7 +53,7 @@ function ServiceNotFound() {
         Puede que le hayan cambiado el título, que lo hayan eliminado o que todavía no esté
         guardado.
       </p>
-      <Link to={basePath} className={LINK_STYLES.plain}>
+      <Link to={basePath} className={LINK_STYLES.action}>
         <ArrowLeftIcon />
         Volver a la lista de servicios
       </Link>
@@ -104,7 +104,7 @@ function ServiceEditor({ index, id }: { index: number; id: string }) {
   return (
     <>
       <div className="flex flex-col items-start gap-2">
-        <Link to={basePath} state={returnState(index)} className={LINK_STYLES.plain}>
+        <Link to={basePath} state={returnState(index)} className={LINK_STYLES.action}>
           <ArrowLeftIcon />
           Volver a la lista de servicios
         </Link>
@@ -123,7 +123,7 @@ function ServiceEditor({ index, id }: { index: number; id: string }) {
                 </span>
                 <Link
                   to={servicePath(basePath, getValues(`servicios.${position}.id`))}
-                  className={LINK_STYLES.plain}
+                  className={LINK_STYLES.action}
                 >
                   Corregir «{displayName(titulo)}»
                   <ArrowIcon />
@@ -136,7 +136,7 @@ function ServiceEditor({ index, id }: { index: number; id: string }) {
                   <ErrorIcon />
                   Los campos del área tienen datos que corregir.
                 </span>
-                <Link to={basePath} className={LINK_STYLES.plain}>
+                <Link to={basePath} className={LINK_STYLES.action}>
                   Corregir en la lista
                   <ArrowIcon />
                 </Link>
@@ -232,7 +232,7 @@ function ServiceFields({ index, servicio }: { index: number; servicio: Servicio 
               href={whatsappDeServicio(profesional, servicio)}
               target="_blank"
               rel="noopener noreferrer"
-              className={LINK_STYLES.plain}
+              className={LINK_STYLES.action}
             >
               Probar enlace <span className="sr-only">(se abre en otra pestaña)</span>
             </a>

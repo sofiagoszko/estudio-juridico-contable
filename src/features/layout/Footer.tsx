@@ -62,7 +62,7 @@ export function Footer({ content, inert }: FooterProps) {
             <div className="col-span-full flex min-w-0 flex-col items-start min-[66rem]:col-span-1">
               <FooterTitle>Legal</FooterTitle>
               <Link variant="footer" href={PRIVACY_PATH}>
-                <span className="underline underline-offset-3">Política de privacidad</span>
+                Política de privacidad
               </Link>
               <p className="text-ui-sm leading-[1.55] text-onnight-muted">
                 Tus datos se tratan según la Ley 25.326. La Agencia de Acceso a la Información

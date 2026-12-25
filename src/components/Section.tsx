@@ -27,7 +27,7 @@ export function Section({ id, title, description, label, tone = 'cream', childre
     >
       <Container>
         <div className="flex flex-col gap-section-gap">
-          <div className="flex max-w-180 flex-col gap-4">
+          <div className="flex max-w-200 flex-col gap-4">
             {label && <SectionLabel>{label}</SectionLabel>}
             <h2 id={titleId} className="font-serif text-h2 text-night-900">
               {title}
