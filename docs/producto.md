@@ -26,7 +26,17 @@ Si te arrepentís, tocá **Cancelar**: deshace todo lo que no guardaste en esa p
 
 Cada parte se guarda por separado: guardar una no cambia ninguna otra.
 
-Si dejaste algo sin guardar, aparece un punto al lado de esa parte en el menú. Si intentás irte, el panel te pregunta si querés **Guardar**, **Descartar** los cambios o **Seguir editando**.
+### El punto en el menú
+
+Un punto azul al lado de una parte quiere decir que ahí hay cambios **sin guardar**: todavía no se ven en el sitio. Desaparece cuando tocás **Guardar** o **Cancelar**.
+
+Si intentás ir a otra parte con cambios sin guardar, el panel te pregunta qué hacer:
+
+- **Guardar:** publica los cambios y te lleva a donde ibas.
+- **Descartar:** borra lo que no guardaste y te lleva a donde ibas.
+- **Seguir editando:** te deja donde estabas, con todo lo que escribiste.
+
+Si cerrás la pestaña con cambios sin guardar, el navegador también te avisa.
 
 ## Cuándo se ve el cambio en el sitio
 
@@ -136,6 +146,17 @@ Debajo vas a ver cómo queda la tarjeta al compartir el enlace, con lo que está
 Si otra persona guardó la misma parte mientras vos la editabas, el panel te avisa y no guarda, para no borrar su cambio. Tocá **Recargar sección** para ver la última versión y volvé a hacer tu cambio.
 
 Si editan partes distintas, no pasa nada: cada una se guarda por su lado.
+
+## Volver a una versión anterior
+
+Si guardaste algo por error, no se pierde lo que había: el sitio conserva las últimas cinco versiones de cada parte. No se pueden recuperar desde el panel, así que pedíselo a la desarrolladora. Sus datos están al final de esta página.
+
+Para que lo resuelva rápido, contale:
+
+- **Qué parte** hay que recuperar, por ejemplo Servicios contables.
+- **De qué día y hora** es la versión que querés, aunque sea aproximado.
+
+Mientras tanto, no sigas guardando esa parte: cada vez que guardás se suma una versión, y a partir de la sexta se borra la más vieja.
 
 ## Si la sesión vence
 
