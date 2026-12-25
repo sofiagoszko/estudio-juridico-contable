@@ -3,7 +3,7 @@
 - [Publicar el sitio](#publicar-el-sitio): todos los pasos, en orden.
 - [Formulario de contacto](#formulario-de-contacto): Turnstile, Google y las pruebas en local.
 - [Cambiar un secreto](#cambiar-un-secreto): si se filtra o si alguien deja de tener acceso.
-- [Respaldo y restauración](#respaldo-y-restauración).
+- [Respaldo y restauración](#respaldo-y-restauración): volver una sección a una versión anterior, o todo el contenido a un día anterior.
 
 **Las claves, los tokens y los mails de las profesionales no van en el código, en `wrangler.jsonc`, en un issue ni en un chat.** Van solo en `.dev.vars` (local) o con `wrangler secret put` (producción).
 
@@ -13,6 +13,10 @@ Corresponde al #34 y al #35. El orden importa: Access necesita el dominio, y Wra
 
 ### A. Antes de empezar
 
+- [ ] Tener el proyecto andando en la computadora ([README](../README.md#correrlo-en-local)) y los tests en verde: `npm test` y `npm run test:e2e`.
+- [ ] Tener una cuenta de Cloudflare y una de Google. El plan gratuito alcanza en las dos.
+- [ ] En el panel de Cloudflare, activar **R2** y **Zero Trust**. Cloudflare puede pedir una tarjeta aunque el uso entre en el plan gratuito.
+- [ ] Conectar Wrangler con esa cuenta: `npx wrangler login`. Con `npx wrangler whoami` se comprueba que sea la correcta.
 - [ ] En `src/config.ts`, cambiar `FALLBACK_CONTACT_EMAIL` por el mail real del estudio. Se muestra si el sitio no puede cargar.
 - [ ] Tener los textos definitivos de la política de privacidad y del aviso legal, escritos por la abogada.
 - [ ] Tener las fotos reales. Las de ejemplo no se suben a producción.
@@ -26,7 +30,7 @@ Corresponde al #34 y al #35. El orden importa: Access necesita el dominio, y Wra
 ### C. Contenido e imágenes
 
 - [ ] Crear el KV: `npx wrangler kv namespace create CONTENT --env production`. Copiar el `id` que muestra al binding `CONTENT` de `env.production`.
-- [ ] Crear el bucket de imágenes: `npx wrangler r2 bucket create estudio-integral-media`. En `env.production`, agregar ese `bucket_name` al binding `MEDIA`.
+- [ ] Crear el bucket de imágenes: `npx wrangler r2 bucket create estudio-integral-media`. Ese nombre ya está en el binding `MEDIA` de `env.production`.
 - [ ] Crear el bucket de respaldo (ver [Activarlo en producción](#activarlo-en-producción)).
 
 ### D. Acceso al panel
@@ -73,6 +77,10 @@ En el panel de Cloudflare, **Zero Trust → Access**, con el plan gratuito:
 
 ### H. Comprobar
 
+- [ ] `npx wrangler secret list --env production` muestra los siete secretos y **ninguno que empiece con `DEV_`**.
+- [ ] El inicio se puede indexar: `curl -I https://<dominio>/` no muestra `X-Robots-Tag`. Si aparece, `ENVIRONMENT` no es `production`.
+- [ ] En Chrome, con las herramientas de desarrollo abiertas (F12), la pestaña **Consola** no muestra errores de `Content Security Policy` en el sitio ni en el panel. Mirarla también al cambiar una foto y al enviar una consulta.
+- [ ] El formulario muestra el widget real de Turnstile, sin el aviso "Solo para pruebas".
 - [ ] `/admin`, en una ventana de incógnito, pide el código. Un mail que no está en la política no puede entrar.
 - [ ] El código les llega a las dos profesionales. Si no, revisar Spam y configurar passkeys.
 - [ ] El inicio del panel saluda a cada una por su nombre.
@@ -80,7 +88,7 @@ En el panel de Cloudflare, **Zero Trust → Access**, con el plan gratuito:
 - [ ] El inicio, `/privacidad` y `/aviso-legal` muestran los textos y las fotos reales. `/no-existe` muestra la página de error.
 - [ ] `/robots.txt` permite el sitio y `/sitemap.xml` tiene las direcciones con el dominio.
 - [ ] Una consulta de prueba por área llega a la casilla que corresponde (ver [paso 5](#5-producción)).
-- [ ] Al día siguiente, existe el primer respaldo.
+- [ ] Al día siguiente, existe el primer respaldo, con las 9 secciones. Bajar una copia y guardarla fuera de Cloudflare: es el respaldo inicial del contenido (ver [Restaurar el contenido](#restaurar-el-contenido), paso 1). Tiene los mails de las profesionales, así que no va en el repositorio.
 
 ## Formulario de contacto
 
@@ -91,7 +99,7 @@ Vas a necesitar:
 - **El Gmail remitente:** el que manda las consultas. En local, una de tus casillas de prueba. En producción, un Gmail creado solo para el formulario, que no sea el de ninguna profesional.
 - **Los Gmail de destino:** en local, tus dos casillas de prueba. En producción, el de cada profesional.
 
-## 1. Turnstile (antispam)
+### 1. Turnstile (antispam)
 
 **En local no hace falta crear nada.** Cloudflare tiene [claves de prueba](https://developers.cloudflare.com/turnstile/troubleshooting/testing/) que funcionan en `localhost` y aprueban siempre:
 
@@ -106,7 +114,7 @@ Vas a necesitar:
 - [ ] Copiar la **clave de sitio** (es pública) en `TURNSTILE_PRODUCTION_SITE_KEY`, en `src/config.ts`. Mientras esté vacía, el formulario publicado avisa que no pudo cargar la verificación y no se puede enviar.
 - [ ] Cargar la **clave secreta** con `npx wrangler secret put TURNSTILE_SECRET_KEY --env production`.
 
-## 2. Proyecto de Google Cloud
+### 2. Proyecto de Google Cloud
 
 Se hace una sola vez y es gratis. Conviene crearlo con la cuenta de Google del estudio o con la de la desarrolladora, no con el Gmail remitente.
 
@@ -134,7 +142,7 @@ Se hace una sola vez y es gratis. Conviene crearlo con la cuenta de Google del e
   - En **URI de redireccionamiento autorizados**, agregar `https://developers.google.com/oauthplayground`.
   - Crear y copiar el **ID de cliente** y el **secreto del cliente**. Van en `GMAIL_CLIENT_ID` y `GMAIL_CLIENT_SECRET`.
 
-## 3. Token del Gmail remitente
+### 3. Token del Gmail remitente
 
 El token es el permiso que da el Gmail remitente para que el Worker mande mails en su nombre. Solo permite enviar: no deja leer ni borrar nada.
 
@@ -149,7 +157,7 @@ El token es el permiso que da el Gmail remitente para que el Worker mande mails 
 
 `GMAIL_SENDER` es la dirección de ese mismo Gmail. Tiene que coincidir: si no, Gmail pone como remitente la cuenta que autorizó el token.
 
-## 4. Probar en local
+### 4. Probar en local
 
 - [ ] Copiar `.dev.vars.example` como `.dev.vars`, si todavía no existe, y completar:
 
@@ -182,7 +190,7 @@ Si el sitio muestra el aviso con el enlace de WhatsApp, el envío falló: la ter
 
 Para trabajar sin mandar mails, poner `DEV_FAKE_EMAIL=true` y reiniciar `npm run dev`.
 
-## 5. Producción
+### 5. Producción
 
 - [ ] Crear el Gmail dedicado del formulario y repetir el paso 3 entrando con esa cuenta. El proyecto y el cliente del paso 2 son los mismos.
 - [ ] Hacer el paso 1 para producción.
@@ -190,7 +198,7 @@ Para trabajar sin mandar mails, poner `DEV_FAKE_EMAIL=true` y reiniciar `npm run
 - [ ] Mandar una consulta de prueba por área desde el sitio publicado y repetir los controles del paso 4.
 - [ ] Pedirles a las profesionales que, si la primera consulta les llega a Spam, la marquen como "No es spam".
 
-## Si deja de funcionar
+### Si deja de funcionar
 
 El formulario muestra "No pudimos enviar tu consulta" y el log del Worker dice:
 
@@ -230,6 +238,35 @@ Todos los días a las 3 de la mañana (hora argentina), el Worker copia el conte
 - [ ] Publicar. La tarea programada se crea sola, con el horario de `triggers`.
 - [ ] Al día siguiente, comprobar que en el bucket exista `contenido/<fecha>.json` y que el log diga `"event":"backup"` con la cantidad de secciones guardadas.
 - [ ] Una vez por mes, mirar que haya un archivo reciente: si el respaldo falla, nadie recibe un aviso.
+
+### Volver una sección a una versión anterior
+
+Para cuando una profesional guardó algo por error. KV conserva las últimas 5 versiones de cada sección, así que alcanza con volver a publicar una. Las demás secciones no se tocan.
+
+Los comandos van desde la carpeta del proyecto y en Git Bash: PowerShell puede guardar mal los acentos al usar `>`. El ejemplo es con `portada`; los nombres de las secciones están en [tecnica.md](tecnica.md#cómo-se-guarda).
+
+1. Ver las versiones guardadas. La fecha está en la clave, en hora UTC: tres horas más que en Argentina. La última de la lista es la publicada:
+
+   ```bash
+   npx wrangler kv key list --prefix "content:portada:v:" --binding CONTENT --env production --remote
+   ```
+
+2. Bajar la versión elegida, con su clave completa, y revisar que sea la correcta:
+
+   ```bash
+   npx wrangler kv key get "content:portada:v:<fecha>:<id>" --binding CONTENT --env production --remote --text > ../version.json
+   ```
+
+3. Publicarla:
+
+   ```bash
+   npx wrangler kv key put "content:portada:current" --path ../version.json --binding CONTENT --env production --remote
+   ```
+
+4. Esperar hasta dos minutos y revisar el sitio. Quien tenga el panel abierto tiene que recargarlo.
+5. Borrar `version.json` de la computadora: tiene el mail de quien guardó.
+
+Si la versión que se busca ya no está, hay que ir al respaldo de ese día.
 
 ### Restaurar el contenido
 

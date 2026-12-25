@@ -72,7 +72,10 @@
         ],
       },
       "kv_namespaces": [{ "binding": "CONTENT" }],
-      "r2_buckets": [{ "binding": "MEDIA" }, { "binding": "BACKUPS" }],
+      "r2_buckets": [
+        { "binding": "MEDIA", "bucket_name": "estudio-integral-media" },
+        { "binding": "BACKUPS" },
+      ],
       "ratelimits": [
         {
           "name": "CONTACT_RATE_LIMITER",

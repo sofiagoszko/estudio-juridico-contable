@@ -8,8 +8,10 @@ const content = contentSchema.parse(ejemplo);
 
 let container: HTMLElement;
 
-beforeEach(() => {
+beforeEach(async () => {
+  window.history.replaceState(null, '', '/');
   ({ container } = render(<HomePage content={content} />));
+  await screen.findByRole('textbox', { name: 'Mensaje' });
 });
 
 const leaveMessage = (service: string) =>

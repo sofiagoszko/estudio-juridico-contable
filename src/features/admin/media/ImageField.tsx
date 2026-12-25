@@ -216,13 +216,13 @@ export function ImageField({
       </div>
 
       {cropping && (
-        <h3
+        <h2
           ref={cropTitleRef}
           tabIndex={-1}
           className="font-serif text-h3 text-night-900 outline-none"
         >
           Elegí cómo se ve la foto
-        </h3>
+        </h2>
       )}
 
       <div className={`flex w-full flex-wrap items-start gap-4 ${frame}`}>

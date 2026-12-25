@@ -1,5 +1,23 @@
 # Seguridad
 
+## Modelo de amenazas
+
+**Qué se protege:** los datos de quien consulta, que pueden ser sensibles (Ley 25.326); el contenido del sitio, porque un teléfono o un mail cambiado desviaría consultas; y las credenciales de Gmail, de Turnstile y de Cloudflare.
+
+| Amenaza | Qué la frena | Riesgo que se acepta |
+|---|---|---|
+| Alguien de afuera entra al panel | [Cloudflare Access](#acceso-al-panel), y el Worker verifica la firma de cada sesión | Quien controle el mail de una usuaria puede entrar: el código llega ahí |
+| Otro sitio guarda cambios en nombre de una usuaria | [Control de origen y de tipo de contenido](#csrf) | |
+| Un script malicioso en el sitio | [CSP](#content-security-policy), valores escapados y [textos sin HTML](#texto-con-formato) | |
+| Un archivo malicioso subido como foto | [Tipo real, medidas y clave generada por el Worker](#subida-desde-el-panel) | |
+| Bots que usan el formulario para mandar mails | [Turnstile, límite de intentos y destinos fijos](#formulario-de-contacto) | El límite es por IP y por ubicación, no un conteo exacto |
+| Se filtran datos de una consulta | No se guardan en el sitio ni en los [logs](#errores-y-logs) | Quedan en el Gmail de cada profesional |
+| Se pierde o se rompe el contenido | Versiones por sección y [respaldo diario](#respaldo) aparte | El respaldo está en la misma cuenta de Cloudflare |
+| Una dependencia infectada | [Controles de npm](#dependencias) y pocas dependencias | Una infección que nadie detecte en 7 días |
+| Una prueba manda mails reales o usa credenciales | [Los E2E no leen los secretos](#tests-e2e) | |
+
+**Fuera de alcance:** la seguridad de las cuentas de Google y de Cloudflare. Tienen que tener verificación en dos pasos.
+
 ## Dependencias
 
 En 2026 hubo varios ataques a npm que publicaron versiones infectadas de paquetes legítimos. El más cercano a este proyecto fue **ChainDrop** (4/8/2026): infectó `keyv`, `flat-cache`, `file-entry-cache` y `cacheable`, que ESLint usa por dentro. El lockfile fija las versiones limpias anteriores.
@@ -73,6 +91,17 @@ Suman tres dependencias indirectas: `@standard-schema/utils`, `@remix-run/route-
 - no haya avisos de paquetes de `@tiptap/*` ni de ProseMirror comprometidos. La ola de ataques a npm de diciembre de 2026 afectó a otros paquetes (`chalk`, `debug`, `axios`, TanStack), y ninguno llega con Tiptap;
 - `npm audit --package-lock-only` dé 0 vulnerabilidades, que ninguno de los 51 paquetes nuevos tenga script de instalación ni venga de fuera de `registry.npmjs.org`, y que `npm audit signatures` verifique todas las firmas.
 
+### Playwright
+
+`@playwright/test` 1.66.1, para los tests E2E (#31). Es solo de desarrollo: no llega al sitio. Suma dos dependencias indirectas, `playwright` y `playwright-core`, de la misma versión. Antes de sumarlo (25/12/2026) se revisó que:
+
+- tenga más de 7 días de publicado (salió el 17/12/2026);
+- la firma de origen de los tres paquetes sea la del repositorio oficial, `microsoft/playwright`;
+- no figure como malware en GitHub Advisories. El único aviso es de versiones anteriores a la 1.55.1. Sí hay paquetes maliciosos con nombres parecidos, como `playwright-test-plugin`: revisar bien el nombre al instalar;
+- `npm audit --package-lock-only` dé 0 vulnerabilidades, que ninguno tenga script de instalación ni venga de fuera de `registry.npmjs.org`, y que `npm audit signatures` verifique todas las firmas.
+
+El navegador no viene con el paquete: se baja con `npx playwright install chromium`, desde los servidores de Playwright.
+
 ### Scripts de instalación bloqueados
 
 `esbuild`, `workerd` y `fsevents` traen un script de instalación. `ignore-scripts` no lo ejecuta y todo funciona igual. Si aparece otro paquete con script, hay que revisarlo antes de instalar.
@@ -83,6 +112,16 @@ Suman tres dependencias indirectas: `@standard-schema/utils`, `@remix-run/route-
 - **Permisos de solo lectura:** el workflow lee el código y nada más.
 - **El token de GitHub no queda en disco** (`persist-credentials: false`), para que el código de las dependencias no pueda leerlo de ahí.
 - **Sin secretos:** los tests y el build no los necesitan.
+
+## Tests E2E
+
+El servidor de los E2E simula la sesión de Access y no manda mails. Para que eso no se mezcle con nada real:
+
+- **No lee `.dev.vars`:** usa `e2e/wrangler.jsonc`, que tiene solo valores de prueba a la vista. Los `GMAIL_*` están vacíos, así que no podría enviar un mail aunque fallara el `EmailSender` falso.
+- **No se publica:** `npm run deploy` usa el `wrangler.jsonc` de la raíz.
+- **Datos en memoria:** no toca el contenido local ni el de producción.
+
+Los detalles: [tecnica.md](tecnica.md#tests-e2e).
 
 ## Worker
 

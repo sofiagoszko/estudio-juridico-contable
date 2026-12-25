@@ -129,7 +129,7 @@ test('desde la política de privacidad, la navegación vuelve a las secciones de
 test('Contacto abre la política en una pestaña nueva, para no perder lo escrito', async () => {
   await visit('/');
   const contact = within(screen.getByRole('region', { name: 'Contacto' }));
-  const link = contact.getByRole('link', { name: /política de privacidad.*pestaña nueva/ });
+  const link = await contact.findByRole('link', { name: /política de privacidad.*pestaña nueva/ });
 
   expect(link).toHaveAttribute('href', '/privacidad');
   expect(link).toHaveAttribute('target', '_blank');

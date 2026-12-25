@@ -43,6 +43,7 @@ Para el formulario de contacto, hay dos formas:
 | `npm test` | Corre todos los tests una vez |
 | `npm run test:watch` | Corre los tests al guardar |
 | `npm run test:worker` | Corre solo los tests del Worker |
+| `npm run test:e2e` | Corre los flujos críticos en un navegador real. Ver [Tests E2E](#tests-e2e) |
 | `npm run lint` | ESLint, sin tolerar advertencias |
 | `npm run typecheck` | Verifica los tipos |
 | `npm run types:worker` | Regenera `worker-configuration.d.ts`. Correrlo después de cambiar `wrangler.jsonc` |
@@ -54,6 +55,7 @@ Para el formulario de contacto, hay dos formas:
 
 ```text
 ├── docs/              Documentación y reglas de trabajo
+├── e2e/               Tests E2E y la configuración de su servidor
 ├── public/            Archivos que se publican sin procesar (íconos y logo)
 ├── shared/            Código común al frontend y al Worker
 │   └── content/       Esquema del contenido del sitio y JSON de ejemplo
@@ -86,8 +88,6 @@ Las capas van en este orden:
 - Frontend: `app → features → components → lib → hooks → utils`.
 - Worker: `routes → controllers → services → repositories → models`.
 
-Las carpetas sin código tienen un `.gitkeep` porque git no guarda carpetas vacías. Se borra al sumar el primer archivo.
-
 ## Sistema de diseño
 
 Los tokens están en `src/index.css`, dentro de `@theme`, y salen de la hoja de estilos de la maqueta. Tailwind genera una clase por cada uno: `--color-night-900` da `bg-night-900` y `--text-h2` da `text-h2`.
@@ -107,7 +107,7 @@ Están en `src/components/` y no aceptan `className`: lo que cambia se elige con
 | `ButtonLink` | Un enlace con aspecto de botón |
 | `Link` | Enlaces: en texto (`text`), de navegación (`nav`), acciones de tarjeta (`action`), datos de contacto (`contact`) y footer (`footer`). Todos miden 44 px de alto, salvo `text` |
 | `Card` | Tarjeta de servicio. `actions` queda siempre abajo si la tarjeta se estira |
-| `SectionLabel` | Rótulo corto arriba de un título. En la maqueta se llama *eyebrow* |
+| `SectionLabel` | Rótulo corto arriba de un título |
 | `CopyButton` | Copia `value`. `description` completa el nombre para lectores de pantalla: "Copiar teléfono del área jurídica" |
 | `Section` | Sección con ancla, título y descripción. Ya descuenta el alto del encabezado |
 | `RichText` | Muestra un [texto con formato](#texto-con-formato) del contenido |
@@ -249,7 +249,7 @@ Está en `src/features/admin/` y se abre en `/admin`. Cloudflare Access pide el 
 | `/admin/ayuda` | La guía de `docs/producto.md` y el contacto de soporte |
 | Cualquier otra dentro de `/admin` | "Página no encontrada" |
 
-Todas las secciones tienen su pantalla. `sectionPage`, en `admin-routes.tsx`, elige la de cada sección: el `switch` cubre todas, así que una sección nueva sin pantalla no compila. Las direcciones y los nombres están en `ADMIN_SECTIONS`, en `src/config.ts`.
+Todas las secciones tienen su pantalla. `sectionRoute`, en `admin-routes.tsx`, elige la de cada sección: el `switch` cubre todas, así que una sección nueva sin pantalla no compila. Las direcciones y los nombres están en `ADMIN_SECTIONS`, en `src/config.ts`.
 
 ### Estructura
 
@@ -265,7 +265,7 @@ Todas las secciones tienen su pantalla. `sectionPage`, en `admin-routes.tsx`, el
 
 El panel necesita frenar la navegación cuando hay cambios sin guardar, incluido el botón Atrás del navegador (#22). `useBlocker` de React Router lo resuelve, y solo funciona con su "router de datos" (`createBrowserRouter`). Lo decidió la desarrolladora.
 
-El sitio público sigue sin router: tiene dos páginas y funciona con cargas normales. `App.tsx` elige entre las dos aplicaciones por la dirección, y el panel se carga aparte (`React.lazy`): quien visita el sitio no descarga React Router. Pasar el sitio público a React Router sería un issue aparte.
+El sitio público sigue sin router: tiene tres páginas y funciona con cargas normales. `App.tsx` elige entre las dos aplicaciones por la dirección, y el panel se carga aparte (`React.lazy`): quien visita el sitio no descarga React Router. Pasar el sitio público a React Router sería un issue aparte.
 
 En los tests se usa `createMemoryRouter` con las mismas rutas (`admin-routes.tsx`).
 
@@ -709,7 +709,8 @@ Cada archivo que pide el navegador cuenta como una petición. El [plan gratuito]
 
 KV también tiene su cuota en el [plan gratuito](https://developers.cloudflare.com/kv/platform/pricing/): 100.000 lecturas y 1.000 escrituras por día.
 
-- **Las lecturas las gastan los visitantes del sitio**, no el panel: sin la [caché](#caché-del-contenido), cada visita hace 11, dos del HTML (`seo` y `portada`) y 9 de `GET /api/content`, una por sección.- **El techo, sin contar la caché, es de unas 9.000 visitas por día.** No es lo que se espera recibir, sino el máximo antes de que KV empiece a fallar. Como el límite de peticiones llega antes, en 8.000, no es lo primero que se agota.
+- **Las lecturas las gastan los visitantes del sitio**, no el panel: sin la [caché](#caché-del-contenido), cada visita hace 11, dos del HTML (`seo` y `portada`) y 9 de `GET /api/content`, una por sección.
+- **El techo, sin contar la caché, es de unas 9.000 visitas por día.** No es lo que se espera recibir, sino el máximo antes de que KV empiece a fallar. Como el límite de peticiones llega antes, en 8.000, no es lo primero que se agota.
 - **El panel casi no gasta:** guardar una sección son dos escrituras, más los borrados de versiones viejas.
 
 Si el sitio crece, en este orden:
@@ -735,7 +736,7 @@ Wrangler no hereda variables, secretos, KV ni R2 entre entornos: lo que se agreg
 | Nombre | Tipo | Para qué |
 |---|---|---|
 | `CONTENT` | KV | Contenido del sitio |
-| `MEDIA` | R2 | Imágenes. En local, el bucket se llama `estudio-integral-media` |
+| `MEDIA` | R2 | Imágenes. El bucket se llama `estudio-integral-media`, también en `env.production`: con otro nombre, `npm run preview` no encuentra las fotos guardadas en local |
 | `BACKUPS` | R2 | [Respaldo diario](#respaldo-diario). En local, el bucket se llama `estudio-integral-respaldos` |
 | `ASSETS` | Archivos estáticos | Archivos del build. No existe en los tests: se pasa uno falso |
 | `ENVIRONMENT` | Variable | `local` o `production` |
@@ -843,6 +844,35 @@ Qué pasa si algo falla:
 Se resuelve igual que arriba: detener `npm run dev`, borrar `.wrangler/state/` y correr `npm run media:local`.
 
 **Si solo guardaste contenido en local antes del #60**, está en `content:current`, una clave única que ya no se lee: cada sección muestra el ejemplo hasta que se guarde.
+
+### Agregar un campo
+
+Por ejemplo, un horario de feriados en Contacto:
+
+1. **Esquema:** sumarlo en su bloque de `shared/content/schema.ts`, con su largo máximo y su mensaje de error. Si el sitio ya está publicado, tiene que ser opcional (ver [Cambios en el esquema](#cambios-en-el-esquema)).
+2. **Ejemplo:** darle un valor en `shared/content/ejemplo.json`.
+3. **Panel:** sumar un `TextField` o `TextAreaField` en la pantalla de la sección, en `src/features/admin/`, con `register`, su error y su contador (`counter` y `maxOf`, que toman el máximo del esquema).
+4. **Sitio:** mostrarlo en el componente que corresponda, en `src/features/`. Si es opcional, contemplar que falte.
+5. **Tests y guía:** probar el campo en el test de la pantalla y explicarlo en `docs/producto.md`, que es también la Ayuda del panel.
+
+El Worker no cambia: valida y guarda con el mismo esquema. Si el campo es una foto, se usa `ImageField` y hay que sumar su uso y sus medidas en `shared/media.ts` y en `src/config.ts`.
+
+### Agregar una sección
+
+Cada sección tiene su clave en KV, su pantalla y su botón Guardar. En este orden:
+
+1. **`shared/content/schema.ts`:** el bloque nuevo, dentro de `contentSchema`. Y su valor en `ejemplo.json`.
+2. **`shared/content/sections.ts`:** el nombre en `SECCIONES` y su esquema en `seccionSchemas`. El nombre es parte de la clave de KV y de la dirección del panel: cambiarlo después deja sin leer lo guardado.
+3. **`worker/models/content-sections.ts`:** cómo se separa del documento (`toSections`) y cómo se vuelve a armar (`toContent`).
+4. **`worker/repositories/content-repository.ts`** (su lectura en `getAll`) **y `worker/services/content-service.ts`** (`sectionData`).
+5. **`src/config.ts`:** su nombre visible en `ADMIN_SECTIONS`. Sin esto, no aparece en el menú del panel.
+6. **`src/features/admin/`:** su pantalla, con `SectionEditor` (ver [Guardado por sección](#guardado-por-sección)), y su caso en `sectionRoute`, de `admin-routes.tsx`.
+7. **El sitio:** el componente que la muestra.
+8. **Tests, guía y documentación:** los tests que cuentan 9 secciones, `docs/producto.md` y las tablas de este documento.
+
+Con los pasos 1 y 2 hechos, `npm run typecheck` marca lo que falta en el 3, el 4 y el 6. El 5 no lo detecta.
+
+**Con el sitio ya publicado,** antes de desplegar hay que cargar la sección en KV: si falta una, el sitio entero deja de mostrarse (ver [Cambios en el esquema](#cambios-en-el-esquema)).
 
 ### Texto con formato
 
@@ -966,12 +996,75 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 
 **En Windows**, si los tests del frontend fallan con `Vitest failed to find the current suite`, la terminal está en `c:\` en minúscula. Se resuelve entrando a la carpeta con `C:\` en mayúscula.
 
+### Tests E2E
+
+Prueban en Chromium, con Playwright, solo los flujos que no pueden fallar:
+
+| Archivo | Flujo |
+|---|---|
+| `e2e/panel.spec.ts` | Editar un servicio y verlo en el sitio; cambiar la foto de la portada y verla; guardar dos secciones seguidas y ver los dos cambios; salir con cambios sin guardar y usar cada opción del diálogo |
+| `e2e/contact-form.spec.ts` | Enviar el formulario vacío, corregir los errores, enviarlo una sola vez y ver la confirmación |
+| `e2e/mobile-menu.spec.ts` | En el celular, abrir el menú, elegir un servicio y llegar a su tarjeta |
+
+La primera vez, y cada vez que se actualice Playwright, bajar el navegador:
+
+```bash
+npx playwright install chromium
+```
+
+Después, `npm run test:e2e`. Tarda alrededor de un minuto y medio. Si un test falla, deja en `test-results/` una traza que muestra cada paso; la terminal imprime el comando para abrirla.
+
+**Servidor propio.** Los tests levantan el suyo en el puerto 5174, con `e2e/vite.config.ts` y `e2e/wrangler.jsonc`. Se pueden correr con `npm run dev` abierto.
+
+- **No leen `.dev.vars`:** Wrangler lo busca en la carpeta de su archivo de configuración, y en `e2e/` no hay. Todos los valores están a la vista en `e2e/wrangler.jsonc` y son de prueba: la sesión simulada, el `EmailSender` falso y la clave pública de Turnstile que aprueba siempre. Así, un test nunca manda un mail real. **No crear un `.dev.vars` en `e2e/`.**
+- **KV y R2 en memoria** (`persistState: false`): cada corrida empieza con el contenido de ejemplo y no toca el que tengas guardado en local. Las fotos de ejemplo no se cargan, así que en las trazas aparecen rotas.
+- **Si se suma un binding o una variable al Worker,** va también en `e2e/wrangler.jsonc`.
+- **No editar la configuración mientras corren:** Vite reinicia el servidor y se pierde lo guardado en memoria.
+
+**Al escribir uno nuevo:**
+
+- Los tests corren de a uno porque comparten el KV: en paralelo, dos guardados de la misma sección darían conflicto.
+- Los textos que se guardan llevan un sufijo único (`unique`). Con un texto repetido no habría nada que guardar, y un reintento fallaría.
+- Playwright busca los nombres por coincidencia parcial: "Descripción" también encuentra "Descripción del área". Si hay dudas, usar `exact: true`.
+- Turnstile se carga desde Cloudflare: el test del formulario necesita internet.
+
 ## CI
 
 `.github/workflows/ci.yml` corre en cada PR hacia `dev` o `main` y después de cada merge a esas ramas. Ejecuta `npm ci`, `format:check`, `lint`, `typecheck`, `test` y `build`, en ese orden, y se detiene en el primero que falla. `format:check` solo revisa el formato y no cambia nada; si falla, se corrige en local con `npm run format`.
 
 - **Versión de Node:** la define `.nvmrc`. Al cambiarla, verificar que traiga npm 11.10 o posterior, porque una versión anterior ignora `min-release-age`.
 - **Nombre del check:** las reglas de `dev` y `main` lo exigen como `Lint, tipos, tests y build`. Si se cambia el `name` del job, hay que actualizarlo también en las reglas; si no, los PR quedan esperando un check que nunca llega.
+
+`.github/workflows/e2e.yml` corre los [tests E2E](#tests-e2e) en los PR hacia `main`. No es obligatorio para mergear, pero conviene mirar que esté en verde antes de publicar. También se puede correr a mano, desde la pestaña **Actions** de GitHub, una vez que el archivo esté en la rama principal. En la CI, un test que falla se reintenta hasta dos veces.
+
+## Accesibilidad y rendimiento
+
+Revisión del #33 (25/12/2026), en Chromium, sobre un build con la CSP de producción:
+
+| Control | Resultado |
+|---|---|
+| Reglas WCAG 2.2 A y AA de axe-core 4.14, en las páginas del sitio, las pantallas del panel y sus estados (menús, errores, diálogos, recorte de foto) | Sin fallas |
+| Contraste de los textos sobre la foto de portada, que axe no puede medir | 5,8:1 en el peor caso, una foto totalmente blanca. AA pide 4,5:1 |
+| Teclado: orden, anillo de foco, Escape y foco que no se escapa de los menús ni los diálogos | Correcto |
+| Áreas táctiles | 44 px o más |
+| Ancho de 320 px | Sin desplazamiento horizontal |
+| Errores de CSP en la consola, con Turnstile, el editor de textos y la subida de una foto | Ninguno |
+| Imágenes | Las de las profesionales, con `loading="lazy"`. La de portada no lo lleva, a propósito: es lo primero que se ve |
+
+- **El foco dentro de Turnstile** lo dibuja Cloudflare: su recuadro es de otro sitio y no se puede cambiar.
+- **Corregido:** el título "Elegí cómo se ve la foto", que aparece al recortar, salteaba un nivel (`h3` sin un `h2` antes). Ahora es un `h2`, con el mismo aspecto.
+- **Falta** medir con Lighthouse y probar con un lector de pantalla. Los resultados van en el #33.
+
+**Para repetir la medición de Lighthouse:**
+
+1. Con `npm run dev`, guardar las 9 secciones desde el panel: el build de producción no muestra el contenido de ejemplo.
+2. `npm run build` y `npm run preview`.
+3. Abrir la dirección que muestra la terminal en una ventana de incógnito de Chrome, para que las extensiones no alteren el resultado. Comprobar que se vean las fotos: sin ellas, el puntaje no sirve.
+4. Cerrar los programas que no se usen y dejar esa ventana a la vista hasta que termine. Si queda tapada o minimizada, Lighthouse falla con `NO_FCP`.
+5. Herramientas de desarrollo (F12), pestaña **Lighthouse**: modo **Navegación**, dispositivo **Móvil** y las categorías Rendimiento, Accesibilidad, Prácticas recomendadas y SEO.
+6. Guardar el reporte en HTML.
+
+Mientras `TURNSTILE_PRODUCTION_SITE_KEY` esté vacía, el formulario muestra un aviso en lugar del widget: conviene volver a medir con el sitio publicado.
 
 ## Decisiones
 

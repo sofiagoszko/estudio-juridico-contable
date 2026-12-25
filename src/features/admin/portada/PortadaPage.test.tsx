@@ -145,7 +145,9 @@ describe('foto de fondo', () => {
     const { putBodies, uploads } = await openPortada();
 
     choosePhoto();
-    expect(await screen.findByRole('heading', { name: 'Elegí cómo se ve la foto' })).toHaveFocus();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Elegí cómo se ve la foto' }),
+    ).toHaveFocus();
     expect(screen.getByRole('button', { name: 'Mover la foto' })).toBeVisible();
     expect((await heroIn('En la computadora')).querySelector('canvas')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Usar esta foto' }));
