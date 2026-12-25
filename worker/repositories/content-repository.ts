@@ -1,9 +1,6 @@
-import { contentSchema } from '@shared/content/schema';
 import { type DatosSecciones, esSeccion, SECCIONES, type Seccion } from '@shared/content/sections';
-import * as z from 'zod';
 import { MAX_VERSIONS } from '../config';
-import { conflict } from '../models/app-error';
-import { toSections } from '../models/content-sections';
+import { conflict, incompleteContent } from '../models/app-error';
 import { exampleSections } from '../models/example-content';
 import type {
   AllSections,
@@ -12,25 +9,15 @@ import type {
   StoredSection,
 } from '../models/section-version';
 
-const LEGACY_KEY = 'content:current';
 const currentKey = (seccion: Seccion) => `content:${seccion}:current`;
 const versionPrefix = (seccion: Seccion) => `content:${seccion}:v:`;
 
 const CONFLICT_MESSAGE =
   'Otra persona guardó cambios en esta sección. Recargá la sección para ver la última versión.';
 
-const legacySchema = z.object({
-  versionId: z.string(),
-  updatedAt: z.string(),
-  updatedBy: z.string(),
-  content: contentSchema,
-});
-
-type Legacy = z.output<typeof legacySchema>;
-
 interface RepositoryDeps {
   now?: () => Date;
-  defaults?: DatosSecciones;
+  defaults?: DatosSecciones | null;
 }
 
 interface KeyValue {
@@ -40,20 +27,18 @@ interface KeyValue {
 
 export type ContentRepository = ReturnType<typeof createContentRepository>;
 
+export const createPublicContentRepository = ({
+  CONTENT,
+  ENVIRONMENT,
+}: Pick<Env, 'CONTENT' | 'ENVIRONMENT'>) =>
+  createContentRepository(CONTENT, {
+    defaults: ENVIRONMENT === 'local' ? exampleSections : null,
+  });
+
 export function createContentRepository(
   kv: KVNamespace,
   { now = () => new Date(), defaults = exampleSections }: RepositoryDeps = {},
 ) {
-  async function readLegacy(): Promise<Legacy | null> {
-    const legacy = legacySchema.safeParse(await kv.get(LEGACY_KEY, 'json'));
-    return legacy.success ? legacy.data : null;
-  }
-
-  function lazyLegacy() {
-    let pending: Promise<Legacy | null> | undefined;
-    return () => (pending ??= readLegacy());
-  }
-
   async function write<S extends Seccion>(stored: StoredSection<S>) {
     const document = JSON.stringify(stored);
 
@@ -67,43 +52,20 @@ export function createContentRepository(
     await kv.put(currentKey(stored.seccion), document);
   }
 
-  async function migrate<S extends Seccion>(seccion: S, legacy: Legacy): Promise<StoredSection<S>> {
-    const data = toSections(legacy.content)[seccion];
-    const stored: StoredSection<S> = {
-      versionId: legacy.versionId,
-      updatedAt: legacy.updatedAt,
-      updatedBy: legacy.updatedBy,
-      seccion,
-      hash: await hashOf(data),
-      data,
-    };
-
-    await write(stored);
-    return stored;
-  }
-
-  async function read<S extends Seccion>(
-    seccion: S,
-    legacy: () => Promise<Legacy | null>,
-  ): Promise<SectionState<S>> {
+  async function getSection<S extends Seccion>(seccion: S): Promise<SectionState<S>> {
     const current = await kv.get<StoredSection<S>>(currentKey(seccion), 'json');
     if (current) {
       return stateOf(current);
     }
-
-    const old = await legacy();
-    if (old) {
-      return stateOf(await migrate(seccion, old));
+    if (!defaults) {
+      throw incompleteContent();
     }
 
     const data = defaults[seccion];
     return { data, hash: await hashOf(data), meta: null };
   }
 
-  const getSection = <S extends Seccion>(seccion: S) => read(seccion, lazyLegacy());
-
   async function getAll(): Promise<AllSections> {
-    const legacy = lazyLegacy();
     const [
       portada,
       juridicos,
@@ -115,15 +77,15 @@ export function createContentRepository(
       privacidad,
       avisoLegal,
     ] = await Promise.all([
-      read('portada', legacy),
-      read('servicios-juridicos', legacy),
-      read('servicios-contables', legacy),
-      read('nosotras', legacy),
-      read('profesionales', legacy),
-      read('contacto-footer', legacy),
-      read('seo', legacy),
-      read('privacidad', legacy),
-      read('aviso-legal', legacy),
+      getSection('portada'),
+      getSection('servicios-juridicos'),
+      getSection('servicios-contables'),
+      getSection('nosotras'),
+      getSection('profesionales'),
+      getSection('contacto-footer'),
+      getSection('seo'),
+      getSection('privacidad'),
+      getSection('aviso-legal'),
     ]);
 
     return {
@@ -158,7 +120,7 @@ export function createContentRepository(
     const current = await getSection(seccion);
     const hash = await hashOf(data);
 
-    if (hash === current.hash) {
+    if (current.meta && hash === current.hash) {
       return hash;
     }
     if (expectedHash !== current.hash) {

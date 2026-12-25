@@ -64,14 +64,18 @@ const jsonBody = (init?: RequestInit): unknown =>
 interface SectionApi {
   get?: () => Response;
   put?: (body: unknown) => Response | Promise<Response>;
+  updatedAt?: string | null;
 }
 
 async function openSeo({
   get = () => Response.json({ seccion: 'seo', data: SEO, hash: HASH }),
   put = () => Response.json({ hash: NEW_HASH }),
+  updatedAt = '2026-01-01T00:00:00.000Z',
 }: SectionApi = {}) {
   const fetchMock = mockApi({
     ...defaultHandlers(),
+    '/api/admin/resumen': () =>
+      Response.json({ secciones: [{ seccion: 'seo', updatedAt, updatedBy: null }] }),
     [SECTION_PATH]: (init) => {
       return init?.method === 'PUT' ? put(jsonBody(init)) : get();
     },
@@ -104,6 +108,17 @@ test('carga la sección con su contenido; Guardar espera cambios y Cancelar est�
   expect(saveButton()).toBeDisabled();
   expect(cancelButton()).toBeEnabled();
   expect(screen.getByRole('status')).toBeEmptyDOMElement();
+});
+
+test('una sección que nunca se guardó se puede publicar sin cambiarla', async () => {
+  const { putBodies } = await openSeo({ updatedAt: null });
+
+  await waitFor(() => expect(saveButton()).toBeEnabled());
+  fireEvent.click(saveButton());
+
+  expect(await screen.findByText(SAVED_MESSAGE)).toBeInTheDocument();
+  expect(putBodies()).toEqual([[SECTION_PATH, { hash: HASH, data: SEO }]]);
+  expect(saveButton()).toBeDisabled();
 });
 
 test('el punto de la barra lateral aparece con cambios y desaparece al volver al original', async () => {

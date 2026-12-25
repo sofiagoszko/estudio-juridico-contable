@@ -227,7 +227,7 @@ Está en `src/features/contact/ContactForm.tsx` y sigue `06-estados-formulario.h
 - **Después de cualquier intento**, el widget de Turnstile se reinicia, porque cada token sirve una sola vez.
 - **Enviada:** `ContactSuccess` reemplaza al formulario, con el foco en "Recibimos tu consulta", el nombre y el email de la persona, y los teléfonos de las dos áreas. "Enviar otra consulta" vacía todo y deja el foco en el nombre.
 
-**Turnstile:** `src/lib/turnstile.ts` carga el script de Cloudflare una sola vez, en modo explícito, y `TurnstileField` dibuja el widget en español. Se carga recién [al acercarse al formulario](#velocidad-de-carga), y su alto queda reservado para que el botón no salte. La clave de sitio es `TURNSTILE_SITE_KEY`, en `src/config.ts`. **Es provisoria**: la de prueba de Cloudflare, que siempre aprueba. Se cambia por la del widget real (ver [implementacion.md](implementacion.md)).
+**Turnstile:** `src/lib/turnstile.ts` carga el script de Cloudflare una sola vez, en modo explícito, y `TurnstileField` dibuja el widget en español. Se carga recién [al acercarse al formulario](#velocidad-de-carga), y su alto queda reservado para que el botón no salte. La clave de sitio está en `src/config.ts` y depende del entorno: con `npm run dev` es la de prueba de Cloudflare, que siempre aprueba, y en el build es `TURNSTILE_PRODUCTION_SITE_KEY`. **Todavía está vacía**, hasta que exista el widget real (ver [implementacion.md](implementacion.md#1-turnstile-antispam)). Así, el sitio nunca se publica sin antispam por un olvido: sin clave, el formulario muestra "No pudimos cargar la verificación" y no se envía. Lo mismo pasa en `npm run preview`.
 
 Si el script no carga, o no llega en 15 segundos, aparece un aviso con "Reintentar", que lo vuelve a pedir sin tocar lo escrito en el formulario.
 
@@ -292,7 +292,7 @@ Cada sección se edita con `SectionEditor`, de `src/features/admin/sections/`. L
 - **Guardar** (`useSectionSave`): manda `PUT /api/admin/content/:seccion` con `{ hash, data }`, solo de esa sección. Si sale bien, guarda el `hash` nuevo para el próximo guardado, toma lo guardado como punto de partida y actualiza el resumen del inicio.
 - **Cambios durante el guardado:** los campos no se bloquean. Si algo cambió mientras el pedido estaba en curso (un texto o una foto que terminó de subir), se conserva y queda como cambio sin guardar, sin mover el foco. Si en ese momento se tocó **Cancelar**, al terminar se muestra lo publicado.
 - **Botones al final del formulario:** **Cancelar** y **Guardar**, sin una franja fija. Al lado se ve "Guardando…", "Listo, ya está publicado…" o el error, solo cuando hay algo que decir. Que haya cambios sin guardar ya lo indica el punto de la barra lateral. Lo decidió la desarrolladora.
-  - **Guardar** se deshabilita sin cambios y mientras guarda, y en ese momento dice "Guardando…". No pide confirmación: es lo que más se hace, y si se pidiera siempre, se terminaría aceptando sin leer. Lo decidió la desarrolladora.
+  - **Guardar** se deshabilita sin cambios y mientras guarda, y en ese momento dice "Guardando…". Si la sección nunca se guardó (según el resumen), está activo aunque no haya cambios: así se puede publicar el texto inicial tal como está. No pide confirmación: es lo que más se hace, y si se pidiera siempre, se terminaría aceptando sin leer. Lo decidió la desarrolladora.
   - **Cancelar** está siempre disponible. Vuelve el formulario a lo último publicado (`form.reset()`) y borra el aviso del último guardado. Si la sección tiene `scope` y se está en una página interna, vuelve a la ruta base; si no, el foco va al `h1`. No pide confirmación.
   - Un botón deshabilitado muestra el cursor de bloqueo (`not-allowed`). El de espera (`progress`) queda solo para el que está enviando (`aria-busy`), porque en un botón deshabilitado daba la impresión de que la página se había colgado.
 - **Errores:** el mensaje es el del Worker.
@@ -481,7 +481,7 @@ Google y la vista previa de WhatsApp leen el HTML sin ejecutar JavaScript, así 
 | `og:type`, `og:locale`, `twitter:card` | `website`, `es_AR` y `summary_large_image` |
 
 - **Origen:** `ALLOWED_ORIGIN`, el mismo de la API del panel. Hasta el #35 está vacío en producción, así que en `npm run preview` las direcciones salen sin dominio.
-- **Si KV falla o el SEO guardado no valida**, se usa el de `ejemplo.json`. El visitante nunca ve un error por esto.
+- **Si KV falla, o el SEO no se guardó o no valida**, se usa el de `ejemplo.json`, también en producción: solo tiene el nombre del estudio y una descripción general. El visitante nunca ve un error por esto.
 - **HTML sin `ETag`:** el de `index.html` no cambia cuando se edita el SEO, y con un 304 el navegador o un buscador se quedarían con los datos viejos. Por eso el Worker pide el archivo sin las cabeceras del visitante y responde siempre completo.
 - **El resto del HTML** (`/admin` y la página 404) lleva `<meta name="robots" content="noindex, nofollow">` y ningún dato de SEO.
 - **Datos estructurados:** `/` lleva además un JSON-LD de tipo `ProfessionalService`, con el nombre del estudio, la descripción, la dirección del sitio y la imagen del SEO. No tiene domicilio ni teléfonos: el estudio no publica un domicilio, y los teléfonos están en otra sección, que costaría una lectura más de KV por visita.
@@ -616,6 +616,7 @@ El manejador de errores lo convierte en la respuesta, siempre con el mismo forma
 | `unsupportedMediaType` | 415 | `unsupported_media_type` |
 | `tooManyRequests` | 429 | `too_many_requests` |
 | `badGateway` | 502 | `bad_gateway` |
+| `incompleteContent` | 500 | `content_incomplete`: falta guardar alguna sección (ver [Cómo se guarda](#cómo-se-guarda)) |
 | Cualquier otro error | 500 | `internal_error` |
 
 El mensaje lo ve la persona que usa el sitio: sin detalles internos ni datos personales.
@@ -708,8 +709,7 @@ Cada archivo que pide el navegador cuenta como una petición. El [plan gratuito]
 
 KV también tiene su cuota en el [plan gratuito](https://developers.cloudflare.com/kv/platform/pricing/): 100.000 lecturas y 1.000 escrituras por día.
 
-- **Las lecturas las gastan los visitantes del sitio**, no el panel: sin la [caché](#caché-del-contenido), cada visita hace 11, dos del HTML (`seo` y `portada`) y 9 de `GET /api/content`, una por sección. Si falta alguna sección, se suma una más, la de la [clave vieja](#migración-desde-el-documento-único).
-- **El techo, sin contar la caché, es de unas 9.000 visitas por día.** No es lo que se espera recibir, sino el máximo antes de que KV empiece a fallar. Como el límite de peticiones llega antes, en 8.000, no es lo primero que se agota.
+- **Las lecturas las gastan los visitantes del sitio**, no el panel: sin la [caché](#caché-del-contenido), cada visita hace 11, dos del HTML (`seo` y `portada`) y 9 de `GET /api/content`, una por sección.- **El techo, sin contar la caché, es de unas 9.000 visitas por día.** No es lo que se espera recibir, sino el máximo antes de que KV empiece a fallar. Como el límite de peticiones llega antes, en 8.000, no es lo primero que se agota.
 - **El panel casi no gasta:** guardar una sección son dos escrituras, más los borrados de versiones viejas.
 
 Si el sitio crece, en este orden:
@@ -725,6 +725,8 @@ Si el sitio crece, en este orden:
 | Producción | `env.production` | `npm run build`, `npm run preview` y `npm run deploy` |
 
 El entorno se elige al compilar, en `vite.config.ts`. Pasarle `--env` a `wrangler deploy` no lo cambia.
+
+**`npm run preview` se comporta como producción:** muestra el sitio solo si las 9 secciones están guardadas. Se guardan desde el panel con `npm run dev`, porque los dos usan el mismo KV local mientras el de producción no tenga `id`. Cuando lo tenga, hay que cargarle un respaldo: `npx wrangler kv bulk put <archivo> --binding CONTENT --env production --local`.
 
 Wrangler no hereda variables, secretos, KV ni R2 entre entornos: lo que se agrega va en los dos.
 
@@ -801,7 +803,7 @@ La lista y el esquema de cada sección están en `shared/content/sections.ts`, p
 Al guardar una sección, en este orden:
 
 1. Se valida con el esquema de la sección: en el middleware y otra vez en el service.
-2. Si los datos son idénticos a los publicados, se devuelve ese hash sin escribir nada.
+2. Si los datos son idénticos a los publicados, se devuelve ese hash sin escribir nada. Si la sección nunca se guardó, se escribe aunque sean iguales al ejemplo: si no, no habría forma de publicarla.
 3. Se compara el `hash` recibido con el de la sección guardada. Si no coinciden, 409.
 4. Se escribe la versión nueva en el historial.
 5. Se reemplaza `content:<sección>:current`. **Recién acá se publica.**
@@ -813,7 +815,11 @@ Qué pasa si algo falla:
 - **En el paso 6:** el guardado vale. El siguiente guardado de esa sección completa la limpieza.
 - **Se pierde la respuesta y se reintenta:** por el paso 2, se devuelve el mismo hash, sin duplicar la versión ni dar conflicto.
 
-Una sección que todavía no se guardó se sirve con su parte de `ejemplo.json`.
+**Una sección que todavía no se guardó:**
+
+- **En el panel**, arranca con su parte de `ejemplo.json`, en todos los entornos.
+- **En el sitio local**, también se muestra el ejemplo.
+- **En el sitio de producción**, `GET /api/content` responde 500 con `content_incomplete` y se ve "No pudimos cargar el sitio", hasta que estén guardadas las 9. Es preferible a publicar profesionales, teléfonos y textos legales de ejemplo. Lo decide `createPublicContentRepository`: solo `ENVIRONMENT=local` habilita el ejemplo.
 
 **Lecturas:** `GET /api/content` lee las 9 claves en paralelo y arma el documento. El HTML de `/privacidad` y el de `/aviso-legal` leen solo `content:seo:current`, y el de `/`, también `content:portada:current`, para [precargar la foto](#velocidad-de-carga).
 
@@ -821,19 +827,11 @@ Una sección que todavía no se guardó se sirve con su parte de `ejemplo.json`.
 
 **Caso límite: dos guardados de la misma sección dentro del mismo minuto.** Por esa misma demora, si dos personas guardan **la misma** sección con menos de un minuto de diferencia, las dos pueden ver el hash anterior, y queda publicado el último guardado sin que el primero reciba el 409. Se acepta porque son dos editoras que guardan pocas veces, y porque las dos versiones quedan en el historial. Con secciones distintas esto no pasa. Un control estricto necesitaría otro servicio, que la especificación no incluye.
 
-#### Migración desde el documento único
+#### Cambios en el esquema
 
-Hasta el #60, todo el contenido estaba en una sola clave, `content:current`. La migración es automática: no hay que correr nada.
+**Al agregar un campo obligatorio o cambiar su formato:** lo que ya está guardado queda con la forma anterior, y no se valida al leer. Hay que agregarlo como opcional o actualizar antes lo guardado.
 
-- Al leer una sección que no tiene `content:<sección>:current`, el Worker busca `content:current`. Si existe y valida, copia la parte de esa sección con el mismo `versionId`, la misma fecha y la misma autora, y la escribe como versión y como publicada.
-- Las claves salen de esos datos, así que repetir la migración escribe exactamente lo mismo y no duplica versiones.
-- `GET /api/content` lee `content:current` una sola vez, aunque falten todas las secciones.
-- `content:current` y las versiones `content:v:…` no se borran: quedan sin uso, como respaldo.
-- Si `content:current` no valida, por ejemplo porque se guardó en local antes del #17, no se migra y cada sección muestra su parte del ejemplo.
-
-Para comprobarla en local: abrir el sitio con `npm run dev` y listar las claves con `npx wrangler kv key list --binding CONTENT --local`. Tienen que aparecer las 9 claves `content:<sección>:current`. Un documento anterior al aviso legal no valida, porque le falta esa sección, así que no se migra.
-
-**Al agregar un campo obligatorio al esquema o cambiar su formato:** lo que ya está guardado queda con la forma anterior, y no se valida al leer. Hay que agregarlo como opcional o actualizar antes lo guardado. Una sección nueva no tiene ese problema en KV, porque hasta que se guarda sale del ejemplo. Pero si el sitio ya está publicado, durante el minuto siguiente al despliegue puede quedar en caché un contenido sin ella, y el sitio nuevo lo rechaza: se ve "No pudimos cargar el sitio" hasta que vence.
+**Al agregar una sección con el sitio ya publicado:** hasta que se guarde, el sitio entero responde `content_incomplete`. Antes de desplegar, hay que cargar en KV su clave `content:<sección>:current`, con el mismo formato que las demás y con `wrangler kv bulk put`, como en [una restauración](implementacion.md#restaurar-el-contenido).
 
 **Si guardaste contenido en local antes del #17**, quedó sin `portada.imagenMovil` y con la privacidad como texto plano. Para volver al contenido de ejemplo, detener `npm run dev` y borrar la carpeta `.wrangler/state/`. Se pierde todo lo guardado en el KV y el R2 locales: después, correr `npm run media:local`. En producción todavía no hay nada guardado.
 
@@ -842,7 +840,9 @@ Para comprobarla en local: abrir el sitio con `npm run dev` y listar las claves 
 - La sección `contacto-pie` pasó a llamarse `contacto-footer`, y su campo `pie`, `footer`. Lo guardado en `content:contacto-pie:*` ya no se lee, y la sección muestra el ejemplo hasta que se vuelva a guardar.
 - `profesionales` pasó de una lista a `{ juridica, contable }`. Lo guardado como lista no valida y rompe el sitio local.
 
-Se resuelve igual que arriba: detener `npm run dev`, borrar `.wrangler/state/` y correr `npm run media:local`. Un `content:current` viejo, con `pie` o con la lista, tampoco valida, así que no se migra y cada sección muestra su parte del ejemplo.
+Se resuelve igual que arriba: detener `npm run dev`, borrar `.wrangler/state/` y correr `npm run media:local`.
+
+**Si solo guardaste contenido en local antes del #60**, está en `content:current`, una clave única que ya no se lee: cada sección muestra el ejemplo hasta que se guarde.
 
 ### Texto con formato
 
@@ -1013,6 +1013,7 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 - **`area` y `consentimiento` aceptan cualquier texto y cualquier booleano en la entrada,** y recién después exigen el área válida y el `true`: así el formulario puede empezar sin área elegida y con la casilla sin marcar, con tipos que coinciden con los de react-hook-form.
 - **Sin texto de ayuda dentro del editor vacío:** necesitaba otra dependencia (`@tiptap/extension-placeholder`), y los dos textos legales son obligatorios: nunca están vacíos.
 - **Aviso legal:** no está en la especificación ni en la maqueta. Se sumó en la revisión previa al lanzamiento, con la aprobación de la desarrolladora. Tiene la misma estructura que la política de privacidad y comparte con ella la página, el editor y el límite de 30.000 caracteres (`MAX_TEXTO_LEGAL`).
+- **Sin plazo de respuesta en la confirmación del formulario:** la maqueta prometía responder en 48 horas hábiles, y estaba fijo en el código. Lo sacó la desarrolladora. El único plazo que puede verse es el del texto de Contacto, que se edita desde el panel.
 - **Versiones que no son la última:**
 
 | Paquete | Versión | Motivo |

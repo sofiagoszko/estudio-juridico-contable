@@ -45,6 +45,10 @@ export function SectionForm<Values extends FieldValues>({
     form,
     onSaved: summary.refresh,
   });
+  const neverSaved =
+    summary.status === 'ready' &&
+    summary.data.some((entry) => entry.seccion === seccion && entry.updatedAt === null);
+  const canSave = isDirty || (neverSaved && status.kind !== 'saved');
   const [focusRequest, setFocusRequest] = useState(0);
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -94,6 +98,7 @@ export function SectionForm<Values extends FieldValues>({
         <SaveBar
           status={status}
           dirty={isDirty}
+          canSave={canSave}
           focusRequest={focusRequest}
           onSave={() => void saveFromBar()}
           onCancel={cancelAndExit}

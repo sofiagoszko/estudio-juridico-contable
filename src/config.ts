@@ -22,8 +22,12 @@ export const DROPDOWN_IGNORE_CLICK_AFTER_HOVER_MS = 700;
 
 export const COPY_FEEDBACK_MS = 4000;
 
-// Provisorio: clave de prueba de Cloudflare, que siempre aprueba. Reemplazarla por la del widget real (docs/implementacion.md).
-export const TURNSTILE_SITE_KEY = '1x00000000000000000000AA';
+const TURNSTILE_TEST_SITE_KEY = '1x00000000000000000000AA';
+// Pendiente: la clave del widget real (docs/implementacion.md). Vacía, el formulario publicado no se puede enviar.
+const TURNSTILE_PRODUCTION_SITE_KEY = '';
+export const TURNSTILE_SITE_KEY = import.meta.env.DEV
+  ? TURNSTILE_TEST_SITE_KEY
+  : TURNSTILE_PRODUCTION_SITE_KEY;
 export const TURNSTILE_SCRIPT_URL =
   'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 

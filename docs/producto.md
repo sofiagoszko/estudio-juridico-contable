@@ -20,7 +20,7 @@ Para salir, tocá tu nombre abajo en el menú y después **Cerrar sesión**.
 
 1. Elegí la parte en el menú.
 2. Cambiá lo que necesites. Debajo de cada campo hay una ayuda, y donde hay un límite de letras, un contador.
-3. Tocá **Guardar**. El botón solo se activa cuando hay algo para guardar.
+3. Tocá **Guardar**. El botón solo se activa cuando hay algo para guardar, o si esa parte todavía no se guardó nunca.
 
 Si te arrepentís, tocá **Cancelar**: deshace todo lo que no guardaste en esa parte y la deja como está publicada.
 

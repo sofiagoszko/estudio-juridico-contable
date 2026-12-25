@@ -144,12 +144,13 @@ Decisiones ante ambigüedades de los issues y de las reglas:
 
 - **Detalle por campo en el 400:** el #11 lo pide y el formato único de error no lo prevé. Se agrega `fields`, opcional, sin cambiar `code` ni `message`. Lleva la ruta del campo y un mensaje propio, nunca el valor enviado.
 - **Borrado de versiones viejas:** AGENTS.md dice que guardar nunca borra, y el #8 y el #60 piden conservar un número fijo de versiones. Se sigue el issue, que es más específico. Desde el #60 son 5 por sección, por decisión de la desarrolladora. Se borra después de publicar y solo lo que pasa de 5 en esa sección.
-- **Contenido idéntico al publicado:** no crea otra versión, aunque el `hash` sea viejo. Así se puede reintentar sin un conflicto falso.
+- **Contenido idéntico al publicado:** no crea otra versión, aunque el `hash` sea viejo. Así se puede reintentar sin un conflicto falso. Una sección que nunca se guardó sí se escribe, aunque sea igual al ejemplo.
 - **Cuerpo de hasta 256 KB:** el contenido de ejemplo pesa unos 6 KB. Se controla después de la sesión y antes de leer el JSON.
 - **Valores fijos en `worker/config.ts`** y no en variables de entorno: no son secretos ni cambian entre local y producción.
 - **Sección inexistente en el PUT:** 404, antes de leer el cuerpo. En `GET /api/admin/versions?seccion=` es un 400, porque ahí la sección es un filtro y no la dirección del recurso.
 - **Ninguna regla de validación cruza secciones,** como pide la especificación. La única que lo hacía era el id de servicio repetido entre áreas; se resolvió con el prefijo del área en el id, que lo hace imposible.
-- **Migración del documento único:** es automática y no borra `content:current` ni sus versiones, por la regla de que guardar nunca borra. Solo migra un documento que valida; si no, se usa el ejemplo y no se escribe nada.
+- **Contenido de ejemplo solo en local:** en producción, si falta guardar una sección, `GET /api/content` responde 500 (`content_incomplete`) en lugar de mostrar profesionales, teléfonos y textos legales ficticios. La consulta de alguien podría terminar en un número que no es del estudio. Cualquier valor de `ENVIRONMENT` que no sea `local` se trata como producción. El mensaje es el genérico, y qué pasó queda solo en el log. La excepción es el SEO del HTML, que no tiene datos de contacto.
+- **Sin migración del documento único (`content:current`):** se sacó antes de publicar. Producción nunca tuvo ese formato, y con una lectura demorada de KV podía escribir el contenido viejo sobre un guardado reciente.
 
 ### `ADMIN_NAMES`
 
@@ -310,10 +311,13 @@ Decisiones ante ambigüedades del #19:
 
 ## Pendientes antes de producción
 
+La guía completa, en orden: [implementacion.md](implementacion.md#publicar-el-sitio).
+
+- **Contenido:** guardar las 9 secciones desde el panel, con datos y fotos reales. Hasta entonces, el sitio no se muestra.
 - **Textos legales:** la política de privacidad y el aviso legal son provisorios, y lo dicen en la página. La abogada del estudio tiene que escribir los definitivos y guardarlos desde el panel antes de publicar el sitio.
 - **Respaldo:** crear el bucket y comprobar el primer archivo (ver [implementacion.md](implementacion.md#respaldo-y-restauración)).
 - **Envío de las consultas:** crear el Gmail dedicado del estudio, generar su token y cargar en producción `GMAIL_*` y `CONTACT_EMAILS` con los Gmail de las profesionales (ver [implementacion.md](implementacion.md)). Hoy el remitente y los destinos son casillas de prueba de la desarrolladora.
-- **Turnstile:** `TURNSTILE_SITE_KEY`, en `src/config.ts`, es la clave de prueba de Cloudflare, que aprueba siempre. Cambiarla por la del widget real, con el hostname del sitio, y cargar su clave secreta con `wrangler secret put TURNSTILE_SECRET_KEY`.
+- **Turnstile:** crear el widget real, con el hostname del sitio. Su clave de sitio va en `TURNSTILE_PRODUCTION_SITE_KEY`, en `src/config.ts`, y la secreta, en `TURNSTILE_SECRET_KEY`. La de prueba, que aprueba siempre, no entra en el build. Sin la real, el formulario no se puede enviar.
 - **Rate limiting:** confirmar en el panel de Cloudflare que el binding `CONTACT_RATE_LIMITER` se crea en el plan Free. La documentación no lo aclara.
 - **Mail de la pantalla de error:** `FALLBACK_CONTACT_EMAIL`, en `src/config.ts`, es `contacto@example.com`. Cambiarlo por el mail real del estudio. Se muestra cuando la API no responde, y no puede salir de la API.
 - **Contacto de soporte:** `SUPPORT_CONTACT`, en `wrangler.jsonc`, tiene un WhatsApp y un mail de ejemplo. La pantalla de Ayuda ya los muestra (#21): cargar los reales de la desarrolladora en los dos entornos.

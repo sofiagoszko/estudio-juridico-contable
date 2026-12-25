@@ -11,13 +11,22 @@ export const SAVED_MESSAGE =
 interface SaveBarProps {
   status: SaveStatus;
   dirty: boolean;
+  canSave: boolean;
   focusRequest: number;
   onSave: () => void;
   onCancel: () => void;
   onReload: () => void;
 }
 
-export function SaveBar({ status, dirty, focusRequest, onSave, onCancel, onReload }: SaveBarProps) {
+export function SaveBar({
+  status,
+  dirty,
+  canSave,
+  focusRequest,
+  onSave,
+  onCancel,
+  onReload,
+}: SaveBarProps) {
   const messageRef = useRef<HTMLDivElement>(null);
   const saving = status.kind === 'saving';
 
@@ -40,7 +49,7 @@ export function SaveBar({ status, dirty, focusRequest, onSave, onCancel, onReloa
         <Button variant="secondary" onClick={onCancel}>
           Cancelar
         </Button>
-        <Button onClick={onSave} disabled={!dirty} sending={saving} sendingLabel="Guardando…">
+        <Button onClick={onSave} disabled={!canSave} sending={saving} sendingLabel="Guardando…">
           Guardar
         </Button>
       </div>

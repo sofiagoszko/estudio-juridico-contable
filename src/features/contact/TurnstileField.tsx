@@ -34,8 +34,8 @@ export function TurnstileField({ loadTurnstile, onToken, resetKey, error }: Turn
     if (!near) return;
     let cancelled = false;
 
-    loadTurnstile().then(
-      (api) => {
+    loadTurnstile()
+      .then((api) => {
         const element = container.current;
         if (cancelled || !element) return;
 
@@ -48,11 +48,10 @@ export function TurnstileField({ loadTurnstile, onToken, resetKey, error }: Turn
           'error-callback': () => handleToken(''),
         });
         if (id) widget.current = { api, id };
-      },
-      () => {
+      })
+      .catch(() => {
         if (!cancelled) setLoadFailed(true);
-      },
-    );
+      });
 
     return () => {
       cancelled = true;

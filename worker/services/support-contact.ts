@@ -1,21 +1,7 @@
 import { type SupportContact, supportContactSchema } from '@shared/support-contact';
+import { parseJsonConfig } from './json-config';
 
-export function parseSupportContact(
+export const parseSupportContact = (
   raw: string | undefined,
   onInvalid: () => void,
-): SupportContact | null {
-  let json: unknown;
-  try {
-    json = JSON.parse(raw ?? '');
-  } catch {
-    onInvalid();
-    return null;
-  }
-
-  const contact = supportContactSchema.safeParse(json);
-  if (!contact.success) {
-    onInvalid();
-    return null;
-  }
-  return contact.data;
-}
+): SupportContact | null => parseJsonConfig(supportContactSchema, raw, onInvalid);

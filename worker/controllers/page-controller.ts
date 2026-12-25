@@ -8,7 +8,7 @@ import {
 } from '../config';
 import { notFound } from '../models/app-error';
 import { indexablePath, isAdminPath } from '../models/page-path';
-import { createContentRepository } from '../repositories/content-repository';
+import { createPublicContentRepository } from '../repositories/content-repository';
 import { createContentService } from '../services/content-service';
 import { pageSeo } from '../services/seo-service';
 import { preloadHero } from './preload-html';
@@ -31,7 +31,7 @@ export async function servePage(c: Context<AppEnv>) {
     if (!isHtml(response)) {
       return response;
     }
-    const service = createContentService(createContentRepository(c.env.CONTENT));
+    const service = createContentService(createPublicContentRepository(c.env));
     const [seo, portada] = await Promise.all([
       service.getSeoOrDefault(),
       path === HOME_PATH ? service.getPortadaOrNull() : null,

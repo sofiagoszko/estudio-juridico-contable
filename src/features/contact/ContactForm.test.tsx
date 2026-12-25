@@ -269,6 +269,20 @@ test('si Turnstile no carga, "Reintentar" lo vuelve a pedir sin perder lo escrit
   await waitFor(() => expect(send).toHaveBeenCalledExactlyOnceWith(VALID_CONTACT));
 });
 
+test('si Turnstile rechaza la clave de sitio, avisa y ofrece "Reintentar"', async () => {
+  const turnstile = fakeTurnstile();
+  turnstile.api.render.mockImplementationOnce(() => {
+    throw new Error('Clave de sitio inválida.');
+  });
+
+  render(
+    <ContactForm professionals={professionals} send={vi.fn()} loadTurnstile={turnstile.load} />,
+  );
+
+  expect(await screen.findByText(/No pudimos cargar la verificación/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+});
+
 test.each([
   ['demasiados intentos', new ApiError('server', CONTACT_MESSAGES.demasiadosIntentos)],
   ['el envío falló', new ApiError('server', CONTACT_MESSAGES.envioFallido)],
