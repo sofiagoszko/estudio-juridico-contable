@@ -1,6 +1,6 @@
 import type { Context } from 'hono';
 import type { AdminEnv, AppEnv } from '../app-env';
-import { MEDIA_CACHE_CONTROL, MEDIA_PREFIX } from '../config';
+import { IMMUTABLE_CACHE_CONTROL, MEDIA_PREFIX } from '../config';
 import type { MediaUploadQuery } from '../models/media-upload';
 import { createMediaRepository } from '../repositories/media-repository';
 import { createMediaService } from '../services/media-service';
@@ -13,7 +13,7 @@ export async function getMedia(c: Context<AppEnv>) {
 
   return c.body(image.body, 200, {
     'Content-Type': image.contentType,
-    'Cache-Control': MEDIA_CACHE_CONTROL,
+    'Cache-Control': IMMUTABLE_CACHE_CONTROL,
     ETag: image.etag,
   });
 }

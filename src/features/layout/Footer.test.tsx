@@ -34,10 +34,11 @@ test('el teléfono de cada área se puede llamar con el número completo', () =>
   );
 });
 
-test('enlaza la política de privacidad e informa el órgano de control', () => {
+test('enlaza la política de privacidad y el aviso legal, e informa el órgano de control', () => {
   expect(screen.getByRole('link', { name: 'Política de privacidad' })).toHaveAttribute(
     'href',
     '/privacidad',
   );
+  expect(screen.getByRole('link', { name: 'Aviso legal' })).toHaveAttribute('href', '/aviso-legal');
   expect(screen.getByText(/Agencia de Acceso a la Información Pública/)).toBeInTheDocument();
 });

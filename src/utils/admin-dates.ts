@@ -1,22 +1,22 @@
-import { ADMIN_TIME_ZONE } from '@/config';
+import { ZONA_HORARIA } from '@shared/sitio';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const dayKey = new Intl.DateTimeFormat('en-CA', {
-  timeZone: ADMIN_TIME_ZONE,
+  timeZone: ZONA_HORARIA,
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',
 });
 
 const dayAndMonth = new Intl.DateTimeFormat('es-AR', {
-  timeZone: ADMIN_TIME_ZONE,
+  timeZone: ZONA_HORARIA,
   day: 'numeric',
   month: 'long',
 });
 
 const fullDate = new Intl.DateTimeFormat('es-AR', {
-  timeZone: ADMIN_TIME_ZONE,
+  timeZone: ZONA_HORARIA,
   day: 'numeric',
   month: 'long',
   year: 'numeric',

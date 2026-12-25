@@ -52,7 +52,8 @@ async function renderForm({
 
 const field = (name: string) => screen.getByRole('textbox', { name });
 const radio = (name: string) => screen.getByRole('radio', { name });
-const consent = () => screen.getByRole('checkbox');
+const consent = () => screen.getByRole('checkbox', { name: /política de privacidad/ });
+const legalNotice = () => screen.getByRole('checkbox', { name: /aviso legal/ });
 const submitButton = () => screen.getByRole('button', { name: 'Enviar consulta' });
 
 const type = (name: string, value: string) => {
@@ -65,6 +66,7 @@ function fillValid() {
   fireEvent.click(radio('Jurídica'));
   type('Mensaje', 'Necesito asesoramiento laboral.');
   fireEvent.click(consent());
+  fireEvent.click(legalNotice());
 }
 
 const VALID_CONTACT = {
@@ -74,6 +76,7 @@ const VALID_CONTACT = {
   area: 'juridica',
   mensaje: 'Necesito asesoramiento laboral.',
   consentimiento: true,
+  avisoLegal: true,
   turnstileToken: 'token-1',
 };
 
@@ -87,6 +90,7 @@ test('enviar vacío muestra el error de cada campo obligatorio y lleva el foco a
   expect(screen.getByText(CONTACT_MESSAGES.area)).toBeVisible();
   expect(screen.getByText(CONTACT_MESSAGES.mensajeCorto)).toBeVisible();
   expect(screen.getByText(CONTACT_MESSAGES.consentimiento)).toBeVisible();
+  expect(screen.getByText(CONTACT_MESSAGES.avisoLegal)).toBeVisible();
   expect(screen.queryByText(CONTACT_MESSAGES.telefono)).not.toBeInTheDocument();
 
   expect(field('Nombre y apellido')).toHaveAttribute('aria-invalid', 'true');
@@ -96,6 +100,22 @@ test('enviar vacío muestra el error de cada campo obligatorio y lleva el foco a
   );
   expect(consent()).toHaveAttribute('aria-invalid', 'true');
   await waitFor(() => expect(field('Nombre y apellido')).toHaveFocus());
+});
+
+test('sin aceptar el aviso legal no envía, y el enlace se abre en otra pestaña', async () => {
+  const { send } = await renderForm();
+  fillValid();
+  fireEvent.click(legalNotice());
+
+  fireEvent.click(submitButton());
+
+  expect(await screen.findByText(CONTACT_MESSAGES.avisoLegal)).toBeVisible();
+  await waitFor(() => expect(legalNotice()).toHaveFocus());
+  expect(send).not.toHaveBeenCalled();
+
+  const link = screen.getByRole('link', { name: /aviso legal.*pestaña nueva/ });
+  expect(link).toHaveAttribute('href', '/aviso-legal');
+  expect(link).toHaveAttribute('target', '_blank');
 });
 
 test('un email o un teléfono mal escritos muestran su propio mensaje', async () => {
@@ -206,6 +226,61 @@ test('si Turnstile no valida, el error sale junto al widget y el reintento usa e
 
   expect(await screen.findByRole('heading', { name: 'Recibimos tu consulta' })).toBeVisible();
   expect(send).toHaveBeenLastCalledWith({ ...VALID_CONTACT, turnstileToken: 'token-2' });
+});
+
+test('Turnstile se pide recién al acercarse al formulario', async () => {
+  let approach = () => undefined as void;
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(notify: (entries: { isIntersecting: boolean }[]) => void) {
+        approach = () => notify([{ isIntersecting: true }]);
+      }
+      observe = () => undefined;
+      disconnect = () => undefined;
+    },
+  );
+  const turnstile = fakeTurnstile();
+  const load = vi.fn(turnstile.load);
+
+  render(<ContactForm professionals={professionals} send={vi.fn()} loadTurnstile={load} />);
+  expect(load).not.toHaveBeenCalled();
+  act(() => approach());
+
+  await waitFor(() => expect(turnstile.api.render).toHaveBeenCalledOnce());
+  vi.unstubAllGlobals();
+});
+
+test('si Turnstile no carga, "Reintentar" lo vuelve a pedir sin perder lo escrito', async () => {
+  const turnstile = fakeTurnstile();
+  const load = vi
+    .fn(turnstile.load)
+    .mockRejectedValueOnce(new Error('No se pudo cargar Turnstile.'));
+  const send = vi.fn<SendContact>().mockResolvedValue(undefined);
+  render(<ContactForm professionals={professionals} send={send} loadTurnstile={load} />);
+  fillValid();
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
+
+  await waitFor(() => expect(turnstile.api.render).toHaveBeenCalledOnce());
+  expect(screen.queryByText(/No pudimos cargar la verificación/)).not.toBeInTheDocument();
+  expect(document.body).not.toHaveFocus();
+  fireEvent.click(submitButton());
+  await waitFor(() => expect(send).toHaveBeenCalledExactlyOnceWith(VALID_CONTACT));
+});
+
+test('si Turnstile rechaza la clave de sitio, avisa y ofrece "Reintentar"', async () => {
+  const turnstile = fakeTurnstile();
+  turnstile.api.render.mockImplementationOnce(() => {
+    throw new Error('Clave de sitio inválida.');
+  });
+
+  render(
+    <ContactForm professionals={professionals} send={vi.fn()} loadTurnstile={turnstile.load} />,
+  );
+
+  expect(await screen.findByText(/No pudimos cargar la verificación/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
 });
 
 test.each([

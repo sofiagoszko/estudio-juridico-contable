@@ -1,4 +1,5 @@
 import type { Content } from '@shared/content/schema';
+import { PORTADA_MOVIL_MEDIA } from '@shared/media';
 import type { ReactNode } from 'react';
 import { ButtonLink } from '@/components/ButtonLink';
 import { Container } from '@/components/Container';
@@ -19,13 +20,9 @@ export function Hero({ hero, background }: HeroProps) {
     <section id={ANCHORS.home} className={`${HERO_FRAME} scroll-mt-header`}>
       {background ?? (
         <picture>
-          <source media="(max-width: 45rem)" srcSet={mediaUrl(hero.imagenMovil)} />
-          <img
-            src={mediaUrl(hero.imagen)}
-            alt=""
-            fetchPriority="high"
-            className="absolute inset-0 size-full object-cover"
-          />
+          <source media={PORTADA_MOVIL_MEDIA} srcSet={mediaUrl(hero.imagenMovil)} />
+          <source srcSet={mediaUrl(hero.imagen)} />
+          <img alt="" fetchPriority="high" className="absolute inset-0 size-full object-cover" />
         </picture>
       )}
       <div aria-hidden="true" className="absolute inset-0 bg-night-900/65" />

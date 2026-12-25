@@ -2,6 +2,7 @@ import type { Contact } from '@shared/contact';
 import { NOMBRE_ESTUDIO } from '@shared/sitio';
 import type { Context } from 'hono';
 import type { AppEnv } from '../app-env';
+import { createContentRepository } from '../repositories/content-repository';
 import {
   createFakeSender,
   createGmailSender,
@@ -11,6 +12,7 @@ import {
 import { createTurnstileVerifier } from '../repositories/turnstile-verifier';
 import { parseContactEmails } from '../services/contact-emails';
 import { createContactService } from '../services/contact-service';
+import { createContentService } from '../services/content-service';
 
 type ContactContext = Context<AppEnv, string, { out: { json: Contact } }>;
 
@@ -44,7 +46,9 @@ export async function sendContact(c: ContactContext) {
     destinations: parseContactEmails(c.env.CONTACT_EMAILS, () => {
       logError(c, { errorCode: 'invalid_contact_emails' });
     }),
-    onDeliveryFailure: (failure) => {
+    legalVersions: () =>
+      createContentService(createContentRepository(c.env.CONTENT)).getLegalVersionsOrNull(),
+    onFailure: (failure) => {
       logError(c, { ...failure });
     },
   });

@@ -144,7 +144,7 @@ function ProfessionalFields({ area }: { area: Area }) {
               href={whatsappDeProfesional({ nombre: profesional.nombre, whatsapp: whatsapp.data })}
               target="_blank"
               rel="noopener noreferrer"
-              className={LINK_STYLES.plain}
+              className={LINK_STYLES.action}
             >
               Probar enlace <span className="sr-only">(se abre en otra pestaña)</span>
             </a>

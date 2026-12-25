@@ -1,5 +1,7 @@
 import { Hono } from 'hono';
 import type { AppEnv } from './app-env';
+import { SITEMAP_PATH } from './config';
+import { runDailyBackup } from './controllers/backup-controller';
 import { requireAllowedOrigin } from './middlewares/csrf';
 import { errorHandler } from './middlewares/error-handler';
 import { requestId } from './middlewares/request-id';
@@ -14,6 +16,7 @@ import { content } from './routes/content';
 import { health } from './routes/health';
 import { media } from './routes/media';
 import { robots } from './routes/robots';
+import { sitemap } from './routes/sitemap';
 
 const app = new Hono<AppEnv>();
 
@@ -31,6 +34,7 @@ app.all('/api/*', () => {
 });
 app.route('/media', media);
 app.route('/robots.txt', robots);
+app.route(SITEMAP_PATH, sitemap);
 app.route('/', assets);
 
-export default app;
+export default Object.assign(app, { scheduled: runDailyBackup });

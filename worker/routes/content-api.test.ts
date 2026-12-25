@@ -5,7 +5,14 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { MAX_CONTENT_BYTES } from '../config';
 import app from '../index';
 import { ACCESS_AUD, ACCESS_TEAM_DOMAIN, jwks, signToken, USER_EMAIL } from '../test/access';
-import { example, kvWith, portadaTitled, storedKeys } from '../test/content';
+import {
+  example,
+  kvRecordingReads,
+  kvWith,
+  portadaTitled,
+  saveExample,
+  storedKeys,
+} from '../test/content';
 
 const ALLOWED_ORIGIN = 'https://estudio.example';
 const ADMIN_NAMES = JSON.stringify({ [USER_EMAIL]: 'Laura' });
@@ -25,6 +32,7 @@ beforeEach(() => {
 afterEach(async () => {
   vi.restoreAllMocks();
   await reset();
+  await caches.default.delete('http://localhost/api/content');
 });
 
 const request = (path: string, init?: RequestInit, vars: Partial<Env> = {}) =>
@@ -73,21 +81,61 @@ async function save(seccion: Seccion, data: unknown) {
 }
 
 describe('GET /api/content', () => {
-  test('sin datos guardados devuelve el ejemplo', async () => {
-    const response = await request('/api/content');
+  test('en local, sin datos guardados devuelve el ejemplo', async () => {
+    const response = await request('/api/content', undefined, { ENVIRONMENT: 'local' });
 
     expect(response.status).toBe(200);
-    expect(response.headers.get('Cache-Control')).toBe('public, max-age=30');
     expect(await response.json()).toEqual(example);
   });
 
+  test('en producción, si falta guardar una sección da error en lugar del ejemplo, hasta que se guarda', async () => {
+    await saveExample();
+    await env.CONTENT.delete('content:profesionales:current');
+
+    const incomplete = await request('/api/content');
+
+    expect(incomplete.status).toBe(500);
+    expect(await incomplete.json()).toEqual({
+      error: {
+        code: 'content_incomplete',
+        message: 'Tuvimos un problema. Probá de nuevo en unos minutos.',
+      },
+    });
+
+    await save('profesionales', example.profesionales);
+
+    expect((await request('/api/content')).status).toBe(200);
+  });
+
   test('arma el documento con lo guardado en cada sección', async () => {
+    await saveExample();
     await save('portada', portadaTitled('Estudio nuevo'));
 
-    expect(await (await request('/api/content')).json()).toEqual({
+    const response = await request('/api/content');
+
+    expect(response.headers.get('Cache-Control')).toBe('public, max-age=30');
+    expect(await response.json()).toEqual({
       ...example,
       portada: portadaTitled('Estudio nuevo'),
     });
+  });
+
+  test('la segunda lectura no toca KV y lleva sus propias cabeceras', async () => {
+    await saveExample();
+    const { kv, reads } = kvRecordingReads();
+    const first = await request('/api/content', undefined, { CONTENT: kv });
+    await first.text();
+    const readsOfFirst = reads.length;
+
+    const second = await request('/api/content', undefined, { CONTENT: kv });
+
+    expect(readsOfFirst).toBeGreaterThan(0);
+    expect(reads).toHaveLength(readsOfFirst);
+    expect(await second.json()).toEqual(example);
+    expect(second.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+    expect(second.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(second.headers.get('X-Request-Id')).toBeTruthy();
+    expect(second.headers.get('X-Request-Id')).not.toBe(first.headers.get('X-Request-Id'));
   });
 
   test('si KV falla da un 500 genérico, sin detalles ni stack', async () => {

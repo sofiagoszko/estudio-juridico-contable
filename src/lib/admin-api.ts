@@ -3,7 +3,7 @@ import { SECCIONES, type Seccion } from '@shared/content/sections';
 import type { UsoImagen } from '@shared/media';
 import { supportContactSchema } from '@shared/support-contact';
 import * as z from 'zod';
-import { ADMIN_API_PATH } from '@/config';
+import { ADMIN_API_PATH, REQUEST_TIMEOUTS_MS } from '@/config';
 import { apiRequest } from '@/lib/api';
 
 const meSchema = z.object({ email: z.string(), nombre: z.string().nullable() });
@@ -51,6 +51,7 @@ export async function saveSection(seccion: Seccion, hash: string, data: unknown)
   const saved = await apiRequest(`${ADMIN_API_PATH}/content/${seccion}`, hashSchema, {
     method: 'PUT',
     body: { hash, data },
+    timeoutMs: REQUEST_TIMEOUTS_MS.save,
   });
   return saved.hash;
 }
@@ -61,6 +62,7 @@ export async function uploadImage(uso: UsoImagen, image: Blob, signal?: AbortSig
     method: 'POST',
     body: image,
     signal,
+    timeoutMs: REQUEST_TIMEOUTS_MS.upload,
   });
   return uploaded.clave;
 }

@@ -9,6 +9,7 @@ const valid = {
   area: 'juridica',
   mensaje: 'Quería consultar por una sucesión.',
   consentimiento: true,
+  avisoLegal: true,
   turnstileToken: 'token',
 };
 
@@ -47,6 +48,7 @@ describe('cada campo tiene su mensaje', () => {
     ['mensaje', { mensaje: 'Hola' }, CONTACT_MESSAGES.mensajeCorto],
     ['mensaje', { mensaje: 'a'.repeat(CONTACT_LIMITS.mensaje + 1) }, CONTACT_MESSAGES.mensajeLargo],
     ['consentimiento', { consentimiento: false }, CONTACT_MESSAGES.consentimiento],
+    ['avisoLegal', { avisoLegal: false }, CONTACT_MESSAGES.avisoLegal],
     ['turnstileToken', { turnstileToken: '' }, CONTACT_MESSAGES.turnstile],
   ])('%s: %o', (field, override, message) => {
     expect(messagesFor({ ...valid, ...override })).toStrictEqual({ [field]: [message] });

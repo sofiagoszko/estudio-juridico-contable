@@ -14,8 +14,8 @@ import {
   UnlinkIcon,
 } from '@/components/icons';
 import { RICH_TEXT_FORMATS } from '@/config';
-import { LinkDialog } from '@/features/admin/privacidad/LinkDialog';
-import { linkAtCursor } from '@/features/admin/privacidad/link-at-cursor';
+import { LinkDialog } from '@/features/admin/legal/LinkDialog';
+import { linkAtCursor } from '@/features/admin/legal/link-at-cursor';
 
 type Format = (typeof RICH_TEXT_FORMATS)[number];
 

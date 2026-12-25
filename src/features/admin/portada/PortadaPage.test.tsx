@@ -81,6 +81,9 @@ async function heroIn(view: 'En la computadora' | 'En el celular') {
   });
 }
 
+const photosOf = (hero: Element) =>
+  [...hero.querySelectorAll('source')].map((source) => source.getAttribute('srcset'));
+
 const saveButton = () => screen.getByRole('button', { name: 'Guardar' });
 const sidebar = () => within(screen.getByRole('complementary', { name: 'Menú del panel' }));
 
@@ -115,8 +118,7 @@ test('la vista previa es la portada del sitio, en computadora y en celular', asy
     expect(hero).toHaveTextContent(PORTADA.rotulo);
     expect(hero).toHaveTextContent(PORTADA.titulo);
     expect(hero).toHaveTextContent(PORTADA.subtitulo);
-    expect(hero.querySelector('img')).toHaveAttribute('src', '/media/hero-luz.webp');
-    expect(hero.querySelector('source')).toHaveAttribute('srcset', '/media/hero-luz-movil.webp');
+    expect(photosOf(hero)).toEqual(['/media/hero-luz-movil.webp', '/media/hero-luz.webp']);
   }
 });
 
@@ -155,8 +157,7 @@ describe('foto de fondo', () => {
     expect(saveButton()).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Cambiar foto' })).toHaveFocus();
     const hero = await heroIn('En la computadora');
-    expect(hero.querySelector('img')).toHaveAttribute('src', `/media/${NEW_PHOTO}`);
-    expect(hero.querySelector('source')).toHaveAttribute('srcset', `/media/${NEW_MOBILE_PHOTO}`);
+    expect(photosOf(hero)).toEqual([`/media/${NEW_MOBILE_PHOTO}`, `/media/${NEW_PHOTO}`]);
     expect(uploads().map(([url]) => url)).toEqual([UPLOAD_PATH, UPLOAD_MOBILE_PATH]);
     expect(putBodies()).toEqual([]);
 

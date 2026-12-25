@@ -14,6 +14,7 @@ const withInlineSources = (inline: string[]) =>
       fontSrc: ["'self'"],
       connectSrc: ["'self'", 'https://cloudflareinsights.com'],
       frameSrc: [TURNSTILE],
+      manifestSrc: ["'self'"],
       formAction: ["'self'"],
       baseUri: ["'none'"],
       frameAncestors: ["'none'"],

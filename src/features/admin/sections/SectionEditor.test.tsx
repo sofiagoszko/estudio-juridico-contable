@@ -64,14 +64,18 @@ const jsonBody = (init?: RequestInit): unknown =>
 interface SectionApi {
   get?: () => Response;
   put?: (body: unknown) => Response | Promise<Response>;
+  updatedAt?: string | null;
 }
 
 async function openSeo({
   get = () => Response.json({ seccion: 'seo', data: SEO, hash: HASH }),
   put = () => Response.json({ hash: NEW_HASH }),
+  updatedAt = '2026-01-01T00:00:00.000Z',
 }: SectionApi = {}) {
   const fetchMock = mockApi({
     ...defaultHandlers(),
+    '/api/admin/resumen': () =>
+      Response.json({ secciones: [{ seccion: 'seo', updatedAt, updatedBy: null }] }),
     [SECTION_PATH]: (init) => {
       return init?.method === 'PUT' ? put(jsonBody(init)) : get();
     },
@@ -104,6 +108,17 @@ test('carga la sección con su contenido; Guardar espera cambios y Cancelar est�
   expect(saveButton()).toBeDisabled();
   expect(cancelButton()).toBeEnabled();
   expect(screen.getByRole('status')).toBeEmptyDOMElement();
+});
+
+test('una sección que nunca se guardó se puede publicar sin cambiarla', async () => {
+  const { putBodies } = await openSeo({ updatedAt: null });
+
+  await waitFor(() => expect(saveButton()).toBeEnabled());
+  fireEvent.click(saveButton());
+
+  expect(await screen.findByText(SAVED_MESSAGE)).toBeInTheDocument();
+  expect(putBodies()).toEqual([[SECTION_PATH, { hash: HASH, data: SEO }]]);
+  expect(saveButton()).toBeDisabled();
 });
 
 test('el punto de la barra lateral aparece con cambios y desaparece al volver al original', async () => {
@@ -164,6 +179,66 @@ describe('guardar', () => {
     await waitFor(() =>
       expect(fetchMock.mock.calls.filter(([url]) => url === '/api/admin/resumen')).toHaveLength(2),
     );
+  });
+
+  describe('mientras el guardado está en curso', () => {
+    async function saveSlowly() {
+      let answer: (response: Response) => void = () => {};
+      const api = await openSeo({
+        put: () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+      });
+      edit(api.titulo, 'Enviado');
+      fireEvent.click(await screen.findByRole('button', { name: 'Guardar' }));
+      await waitFor(() => expect(api.putBodies()).toHaveLength(1));
+      return { ...api, answer: () => answer(Response.json({ hash: NEW_HASH })) };
+    }
+
+    test('lo que se escribe no se pierde ni pierde el foco, y queda para guardar', async () => {
+      const { titulo, putBodies, answer } = await saveSlowly();
+      titulo.focus();
+      edit(titulo, 'Escrito después');
+
+      answer();
+
+      await waitFor(() => expect(saveButton()).toBeEnabled());
+      expect(titulo).toHaveValue('Escrito después');
+      expect(titulo).toHaveFocus();
+      expect(screen.queryByText(SAVED_MESSAGE)).not.toBeInTheDocument();
+      expect(
+        sidebar().getByRole('link', { name: 'SEO (con cambios sin guardar)' }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(saveButton());
+      await waitFor(() => expect(putBodies()).toHaveLength(2));
+      expect(putBodies()[1]).toEqual([
+        SECTION_PATH,
+        { hash: NEW_HASH, data: { ...SEO, titulo: 'Escrito después' } },
+      ]);
+    });
+
+    test('volver al valor anterior también cuenta como cambio', async () => {
+      const { titulo, answer } = await saveSlowly();
+      edit(titulo, SEO.titulo);
+
+      answer();
+
+      await waitFor(() => expect(saveButton()).toBeEnabled());
+      expect(titulo).toHaveValue(SEO.titulo);
+    });
+
+    test('si se cancela, al terminar muestra lo que quedó publicado', async () => {
+      const { titulo, answer } = await saveSlowly();
+      fireEvent.click(cancelButton());
+      expect(titulo).toHaveValue(SEO.titulo);
+
+      answer();
+
+      await waitFor(() => expect(titulo).toHaveValue('Enviado'));
+      expect(saveButton()).toBeDisabled();
+    });
   });
 
   test('el siguiente guardado usa el hash nuevo', async () => {

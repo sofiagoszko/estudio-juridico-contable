@@ -1,9 +1,12 @@
+import { reset } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { CONTACT_MESSAGES } from '@shared/contact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import * as z from 'zod';
 import { GMAIL_SEND_URL, GOOGLE_TOKEN_URL, TURNSTILE_VERIFY_URL } from '../config';
 import app from '../index';
+import { createContentRepository } from '../repositories/content-repository';
+import { example, kvWith } from '../test/content';
 
 const ALLOWED_ORIGIN = 'https://estudio.example';
 const DESTINATIONS = { juridica: 'abogada@example.com', contable: 'contadora@example.com' };
@@ -24,6 +27,7 @@ const valid = {
   area: 'contable',
   mensaje: 'Consulta privada sobre mi monotributo atrasado.',
   consentimiento: true,
+  avisoLegal: true,
   turnstileToken: 'token-del-widget',
 };
 
@@ -79,8 +83,9 @@ beforeEach(() => {
   mockGoogleAndTurnstile();
 });
 
-afterEach(() => {
+afterEach(async () => {
   vi.restoreAllMocks();
+  await reset();
 });
 
 const allowAll = { limit: () => Promise.resolve({ success: true }) };
@@ -164,6 +169,29 @@ describe('POST /api/contact', () => {
     expect(text).toContain(valid.telefono);
   });
 
+  test('el mail deja constancia de la versión publicada de cada texto legal', async () => {
+    const repository = createContentRepository(env.CONTENT, {
+      now: () => new Date('2027-01-10T12:15:00.000Z'),
+    });
+    const { hash } = await repository.getSection('privacidad');
+    await repository.saveSection('privacidad', example.avisoLegal, hash, 'editora@example.com');
+
+    await post(valid);
+
+    const { text } = sentMessage();
+    expect(text).toContain('política de privacidad (versión del 10/01/2027 a las 09:15)');
+    expect(text).toContain('aviso legal (texto provisorio');
+  });
+
+  test('con KV caído la consulta se envía igual, y la constancia lo dice', async () => {
+    const CONTENT = kvWith({ get: () => Promise.reject(new Error('KV caído')) });
+
+    const response = await post(valid, { vars: { CONTENT } });
+
+    expect(response.status).toBe(200);
+    expect(sentMessage().text).toContain('No se pudo consultar qué versión de los textos');
+  });
+
   test('verifica Turnstile con la clave secreta y la IP del visitante', async () => {
     await post(valid);
 
@@ -202,15 +230,18 @@ describe('POST /api/contact', () => {
     expect(calls.gmail).toHaveLength(0);
   });
 
-  test('sin consentimiento da 400 sin consultar Turnstile', async () => {
-    const response = await post({ ...valid, consentimiento: false });
+  test.each(['consentimiento', 'avisoLegal'] as const)(
+    'sin aceptar "%s" da 400 sin consultar Turnstile',
+    async (path) => {
+      const response = await post({ ...valid, [path]: false });
 
-    expect(response.status).toBe(400);
-    expect((await errorOf(response)).fields).toStrictEqual([
-      { path: 'consentimiento', message: CONTACT_MESSAGES.consentimiento },
-    ]);
-    expect(calls.turnstile).toHaveLength(0);
-  });
+      expect(response.status).toBe(400);
+      expect((await errorOf(response)).fields).toStrictEqual([
+        { path, message: CONTACT_MESSAGES[path] },
+      ]);
+      expect(calls.turnstile).toHaveLength(0);
+    },
+  );
 
   test('un nombre con salto de línea da 400 y no llega a armar el mail', async () => {
     const response = await post({ ...valid, nombre: 'Juana\r\nBcc: otra@example.com' });
@@ -253,6 +284,33 @@ describe('POST /api/contact', () => {
     expect((await errorOf(response)).message).toBe(CONTACT_MESSAGES.envioFallido);
   });
 
+  test.each<[string, Responses, Partial<Env>, string]>([
+    ['falta la clave de Turnstile', {}, { TURNSTILE_SECRET_KEY: '' }, 'turnstile_config_failed'],
+    [
+      'Cloudflare rechaza la clave',
+      {
+        turnstile: () => Response.json({ success: false, 'error-codes': ['invalid-input-secret'] }),
+      },
+      {},
+      'turnstile_config_failed',
+    ],
+    [
+      'Turnstile está caído',
+      { turnstile: () => new Response('error', { status: 503 }) },
+      {},
+      'turnstile_unreachable',
+    ],
+  ])('%s: 502, lo registra y no envía', async (_case, responses, vars, errorCode) => {
+    mockGoogleAndTurnstile(responses);
+
+    const response = await post(valid, { vars });
+
+    expect(response.status).toBe(502);
+    expect((await errorOf(response)).message).toBe(CONTACT_MESSAGES.envioFallido);
+    expect(logs.join('\n')).toContain(errorCode);
+    expect(calls.gmail).toHaveLength(0);
+  });
+
   test('sin credenciales de Gmail da 502 y lo registra', async () => {
     const response = await post(valid, { vars: { GMAIL_REFRESH_TOKEN: '' } });
 
@@ -284,6 +342,7 @@ describe('POST /api/contact', () => {
     ['un envío correcto', {}],
     ['un fallo del envío', { gmail: () => new Response('error', { status: 500 }) }],
     ['un fallo del token', { token: () => new Response('error', { status: 401 }) }],
+    ['un fallo de Turnstile', { turnstile: () => new Response('error', { status: 503 }) }],
   ])('en %s, los logs no llevan datos personales ni secretos', async (_case, responses) => {
     mockGoogleAndTurnstile(responses);
 
@@ -301,6 +360,8 @@ describe('POST /api/contact', () => {
       SECRETS.GMAIL_SENDER,
       SECRETS.GMAIL_REFRESH_TOKEN,
       SECRETS.GMAIL_CLIENT_SECRET,
+      SECRETS.TURNSTILE_SECRET_KEY,
+      valid.turnstileToken,
       'token-de-acceso',
     ]) {
       expect(written).not.toContain(value);

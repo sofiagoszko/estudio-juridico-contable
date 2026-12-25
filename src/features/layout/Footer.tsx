@@ -5,7 +5,13 @@ import { Container } from '@/components/Container';
 import { Link } from '@/components/Link';
 import { CONTACT_AREAS } from '@/config';
 import { Logo } from '@/features/layout/Logo';
-import { ANCHORS, PRIVACY_PATH, sectionHref, serviceGroups } from '@/features/layout/navigation';
+import {
+  ANCHORS,
+  LEGAL_NOTICE_PATH,
+  PRIVACY_PATH,
+  sectionHref,
+  serviceGroups,
+} from '@/features/layout/navigation';
 import { telHref } from '@/utils/phone';
 
 interface FooterProps {
@@ -62,7 +68,10 @@ export function Footer({ content, inert }: FooterProps) {
             <div className="col-span-full flex min-w-0 flex-col items-start min-[66rem]:col-span-1">
               <FooterTitle>Legal</FooterTitle>
               <Link variant="footer" href={PRIVACY_PATH}>
-                <span className="underline underline-offset-3">Política de privacidad</span>
+                Política de privacidad
+              </Link>
+              <Link variant="footer" href={LEGAL_NOTICE_PATH}>
+                Aviso legal
               </Link>
               <p className="text-ui-sm leading-[1.55] text-onnight-muted">
                 Tus datos se tratan según la Ley 25.326. La Agencia de Acceso a la Información

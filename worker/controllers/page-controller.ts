@@ -1,36 +1,63 @@
 import type { Context } from 'hono';
 import type { AppEnv } from '../app-env';
-import { createContentRepository } from '../repositories/content-repository';
+import {
+  BUILD_ASSETS_PREFIX,
+  HOME_PATH,
+  IMMUTABLE_CACHE_CONTROL,
+  NOT_FOUND_TITLE,
+} from '../config';
+import { notFound } from '../models/app-error';
+import { indexablePath, isAdminPath } from '../models/page-path';
+import { createPublicContentRepository } from '../repositories/content-repository';
 import { createContentService } from '../services/content-service';
-import { indexablePath, pageSeo } from '../services/seo-service';
+import { pageSeo } from '../services/seo-service';
+import { preloadHero } from './preload-html';
 import { withNoindex, withSeo } from './seo-html';
-
-async function fetchAsset(assets: Fetcher, request: Request) {
-  const response = await assets.fetch(request);
-  return new Response(response.body, response);
-}
 
 const isHtml = (response: Response) =>
   response.headers.get('Content-Type')?.startsWith('text/html') ?? false;
 
+async function fetchIndexHtml(c: Context<AppEnv>, status?: number) {
+  const response = await c.env.ASSETS.fetch(new Request(new URL('/', c.req.url)));
+  const headers = new Headers(response.headers);
+  headers.delete('ETag');
+  return new Response(response.body, { status: status ?? response.status, headers });
+}
+
 export async function servePage(c: Context<AppEnv>) {
   const path = indexablePath(c.req.path);
-
-  if (!path) {
-    const response = await fetchAsset(c.env.ASSETS, c.req.raw);
-    return isHtml(response) ? withNoindex(response) : response;
+  if (path) {
+    const response = await fetchIndexHtml(c);
+    if (!isHtml(response)) {
+      return response;
+    }
+    const service = createContentService(createPublicContentRepository(c.env));
+    const [seo, portada] = await Promise.all([
+      service.getSeoOrDefault(),
+      path === HOME_PATH ? service.getPortadaOrNull() : null,
+    ]);
+    return withSeo(
+      response,
+      pageSeo(seo, path, c.env.ALLOWED_ORIGIN),
+      portada ? preloadHero(portada) : '',
+    );
   }
 
-  const request = new Request(c.req.raw);
-  request.headers.delete('If-None-Match');
-  request.headers.delete('If-Modified-Since');
+  if (isAdminPath(c.req.path)) {
+    return withNoindex(await fetchIndexHtml(c));
+  }
 
-  const response = await fetchAsset(c.env.ASSETS, request);
-  if (!isHtml(response)) {
+  const isBuildAsset = c.req.path.startsWith(BUILD_ASSETS_PREFIX);
+  const file = await c.env.ASSETS.fetch(c.req.raw);
+  if (file.status !== 404) {
+    const response = new Response(file.body, file);
+    if (isBuildAsset && file.ok) {
+      response.headers.set('Cache-Control', IMMUTABLE_CACHE_CONTROL);
+    }
     return response;
   }
-  response.headers.delete('ETag');
-
-  const seo = await createContentService(createContentRepository(c.env.CONTENT)).getSeoOrDefault();
-  return withSeo(response, pageSeo(seo, path, c.env.ALLOWED_ORIGIN));
+  if (isBuildAsset) {
+    throw notFound();
+  }
+  return withNoindex(await fetchIndexHtml(c, 404), NOT_FOUND_TITLE);
 }

@@ -14,4 +14,6 @@ export const MEDIDAS_IMAGEN: Record<UsoImagen, Medidas> = {
   seo: { ancho: 1200, alto: 630 },
 };
 
+export const PORTADA_MOVIL_MEDIA = '(max-width: 45rem)';
+
 export const MAX_IMAGEN_BYTES = 2 * 1024 * 1024;

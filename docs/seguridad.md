@@ -144,12 +144,13 @@ Decisiones ante ambigüedades de los issues y de las reglas:
 
 - **Detalle por campo en el 400:** el #11 lo pide y el formato único de error no lo prevé. Se agrega `fields`, opcional, sin cambiar `code` ni `message`. Lleva la ruta del campo y un mensaje propio, nunca el valor enviado.
 - **Borrado de versiones viejas:** AGENTS.md dice que guardar nunca borra, y el #8 y el #60 piden conservar un número fijo de versiones. Se sigue el issue, que es más específico. Desde el #60 son 5 por sección, por decisión de la desarrolladora. Se borra después de publicar y solo lo que pasa de 5 en esa sección.
-- **Contenido idéntico al publicado:** no crea otra versión, aunque el `hash` sea viejo. Así se puede reintentar sin un conflicto falso.
+- **Contenido idéntico al publicado:** no crea otra versión, aunque el `hash` sea viejo. Así se puede reintentar sin un conflicto falso. Una sección que nunca se guardó sí se escribe, aunque sea igual al ejemplo.
 - **Cuerpo de hasta 256 KB:** el contenido de ejemplo pesa unos 6 KB. Se controla después de la sesión y antes de leer el JSON.
 - **Valores fijos en `worker/config.ts`** y no en variables de entorno: no son secretos ni cambian entre local y producción.
 - **Sección inexistente en el PUT:** 404, antes de leer el cuerpo. En `GET /api/admin/versions?seccion=` es un 400, porque ahí la sección es un filtro y no la dirección del recurso.
 - **Ninguna regla de validación cruza secciones,** como pide la especificación. La única que lo hacía era el id de servicio repetido entre áreas; se resolvió con el prefijo del área en el id, que lo hace imposible.
-- **Migración del documento único:** es automática y no borra `content:current` ni sus versiones, por la regla de que guardar nunca borra. Solo migra un documento que valida; si no, se usa el ejemplo y no se escribe nada.
+- **Contenido de ejemplo solo en local:** en producción, si falta guardar una sección, `GET /api/content` responde 500 (`content_incomplete`) en lugar de mostrar profesionales, teléfonos y textos legales ficticios. La consulta de alguien podría terminar en un número que no es del estudio. Cualquier valor de `ENVIRONMENT` que no sea `local` se trata como producción. El mensaje es el genérico, y qué pasó queda solo en el log. La excepción es el SEO del HTML, que no tiene datos de contacto.
+- **Sin migración del documento único (`content:current`):** se sacó antes de publicar. Producción nunca tuvo ese formato, y con una lectura demorada de KV podía escribir el contenido viejo sobre un guardado reciente.
 
 ### `ADMIN_NAMES`
 
@@ -180,11 +181,13 @@ Dice de dónde puede cargar cosas la página. Si alguien logra inyectar un scrip
 | `style-src`, `img-src`, `font-src` | El sitio | Estilos, imágenes y tipografías propias, sin Google Fonts |
 | `connect-src` | El sitio y `cloudflareinsights.com` | La API y el envío de datos de Web Analytics |
 | `frame-src` | `challenges.cloudflare.com` | El recuadro de Turnstile |
+| `manifest-src` | El sitio | Los íconos y el nombre para el acceso directo en Android |
 | `form-action` | El sitio | Que un formulario no envíe datos a otro lado |
 | `base-uri` | Nada | Que nadie cambie a dónde apuntan los enlaces relativos |
 | `frame-ancestors` | Nadie | Que otro sitio no pueda mostrar este adentro y engañar a quien hace clic |
 
 - **Excepción en local:** se suma `'unsafe-inline'` a scripts y estilos, porque Vite y React los insertan en línea al desarrollar. Solo pasa si `ENVIRONMENT` es exactamente `local`; cualquier otro valor, incluso vacío, usa la estricta. Antes de cerrar un cambio visual, conviene mirarlo con `npm run preview`, que usa la de producción.
+- **Zod sin `eval`:** al crear un esquema, Zod prueba si puede generar código con `Function`. La CSP lo bloquea y todo funciona igual, pero cada visita deja un aviso en la consola. `src/lib/zod-config.ts` apaga esa prueba (`jitless`) y tiene que ser el primer import de `src/main.tsx`, porque Zod la hace al crear cada esquema.
 - **Para sumar un origen:** agregarlo en la directiva exacta, con el dominio completo, y anotarlo en esta tabla. Nunca usar `*` ni `'unsafe-inline'` en producción.
 
 ### Las demás
@@ -203,7 +206,7 @@ El middleware de Hono agrega además otras de aislamiento, como `Cross-Origin-Op
 
 ## Texto con formato
 
-La política de privacidad se edita con formato, y un editor de ese tipo es una vía clásica para inyectar scripts (XSS). Acá nunca hay HTML de por medio:
+La política de privacidad y el aviso legal se editan con formato, y un editor de ese tipo es una vía clásica para inyectar scripts (XSS). Acá nunca hay HTML de por medio:
 
 - **Se guarda JSON**, con una lista cerrada de elementos. Lo que no está en la lista no valida, ni en el panel ni en el Worker.
 - **Se muestra con elementos de React**, sin `dangerouslySetInnerHTML`. Un `<script>` escrito en el texto se ve como texto. Hay un test que lo demuestra.
@@ -226,7 +229,8 @@ Qué admite el formato y por qué se eligió Tiptap: [tecnica.md](tecnica.md#tex
 - **Ningún dato personal en la ruta:** como la ruta sí se registra, no puede haber direcciones del estilo `/api/consultas/<mail>`.
 - **El detalle de un error no previsto** se ve en la consola solo si `ENVIRONMENT` es `local`, porque su mensaje podría traer datos personales. En producción queda solo `internal_error`.
 - **Id de petición:** lo genera siempre el Worker. Se ignora el que mande el cliente, para que nadie pueda escribir en los logs. Por eso no se usa el middleware de Hono, que lo acepta.
-- **Al activar los logs de Cloudflare (#34):** revisar los que genera solo por cada petición, porque pueden guardar la dirección completa, con la query.
+- **Logs de Cloudflare en producción:** se guardan solo las líneas que escribe el Worker. Los que Cloudflare genera por cada petición quedan apagados (`invocation_logs: false`), porque guardan la dirección completa y datos del visitante. Como segunda barrera, `redact_query_string` quita la query. No activar `traces` sin revisar antes qué guarda.
+- **Fallas de Turnstile:** se registra si falló la configuración o si no respondió, nunca el token ni la IP. Un token inválido no se registra como falla: es una respuesta normal.
 
 ## Imágenes
 
@@ -265,9 +269,12 @@ Qué admite el formato y por qué se eligió Tiptap: [tecnica.md](tecnica.md#tex
 
 **Escape:** los valores del contenido que van al HTML (título, descripción e imagen) pasan por un `escapeHtml` propio antes de insertarse, y el `<title>` se reemplaza como texto, no como HTML. Un título con `<script>` llega como texto. Hay tests que lo demuestran.
 
+**Datos estructurados (JSON-LD):** van dentro de una etiqueta `<script>`, donde las entidades de HTML no se interpretan. Por eso no se usa `escapeHtml`: se arma con `JSON.stringify` y cada `<` se escribe `\u003c`, así ningún texto puede cerrar la etiqueta. La CSP no cambia, porque el navegador no ejecuta ese bloque.
+
 Decisiones ante ambigüedades del #19:
 
-- **`noindex` en todo HTML que no sea `/` ni `/privacidad`:** el issue lo pide para `/admin`. Se extiende a las direcciones que no existen, porque el sitio responde con el inicio y un buscador las guardaría como copias.
+- **`noindex` en todo HTML que no sea `/`, `/privacidad` ni `/aviso-legal`:** el issue lo pide para `/admin`. Se extiende a la página 404.
+- **`/api/content` permitido en `robots.txt`:** los buscadores lo necesitan para dibujar la página. Solo tiene lo que el sitio ya muestra. Toda la API lleva `X-Robots-Tag: noindex`, para que el JSON no aparezca en los resultados.
 - **Fuera de producción no se indexa nada,** y "producción" es `ENVIRONMENT` exactamente igual a `production`. Un entorno mal configurado queda bloqueado, nunca expuesto.
 - **El canonical usa `ALLOWED_ORIGIN`** y no la dirección por la que se entró: si el sitio respondiera en otro dominio, los buscadores siguen apuntando al real.
 - **Si KV falla**, la página se sirve con el SEO del ejemplo, nunca con un 500.
@@ -289,16 +296,28 @@ Decisiones ante ambigüedades del #19:
 | Destinos fijos, en el secreto `CONTACT_EMAILS` | El visitante elige el área, nunca la dirección. El formulario no puede mandar mails a terceros |
 
 - **Nada se guarda:** la consulta pasa del formulario al mail y no queda en KV, en R2 ni en los logs. Los logs llevan solo el id, la ruta, el estado y el código de error. La IP se usa para el límite y para Turnstile, y no se registra.
+- **La constancia de aceptación va en el mail** y no en una base aparte, que sería otro lugar con datos personales para proteger. Prueba que alguien aceptó con ese nombre y ese email, no quién es: el email no se verifica. Si se borra el mail, se pierde. El sitio conserva las últimas 5 versiones de cada texto, así que las anteriores las tiene que archivar el estudio. Falta que la abogada confirme si alcanza y cuánto tiempo hay que guardar los mails.
 - **La credencial de Google solo puede enviar:** el token tiene únicamente el permiso `gmail.send`. Si se filtra, no permite leer ni borrar mails. Y es de un Gmail dedicado al formulario, no de una profesional.
 - **Por qué no una contraseña de aplicación:** da acceso completo a la casilla (leer, borrar, configurar reenvíos) y no vence. El acceso por OAuth se revoca desde la cuenta de Google, en "Apps de terceros", sin cambiar la contraseña.
 - **Los mails de las profesionales y las credenciales** van solo en secretos: nunca en el código, en `wrangler.jsonc` ni en el chat con una IA.
 - **Qué no cubre el límite:** Cloudflare cuenta por ubicación, así que alguien con muchas IP o en muchas ciudades puede superarlo. Contra eso está Turnstile. Si el binding de rate limiting no estuviera disponible en el plan Free, Turnstile sigue frenando a los bots; KV no sirve como contador (tarda unos 60 s en verse y admite 1.000 escrituras por día) y Durable Objects no está en la especificación.
 - **Si el envío falla,** la persona ve un 502 con el WhatsApp del área, y lo que escribió queda en el formulario. No hay reintentos automáticos: un reintento podría mandar el mail dos veces.
 
+## Respaldo
+
+- **Bucket aparte y privado:** `/media` lee solo de `MEDIA`, así que ningún respaldo se puede pedir desde el sitio. No hay ruta que lo lea ni que lo dispare. Hay un test. No habilitarle acceso público al bucket.
+- **Qué datos personales tiene:** el mail de quien guardó cada sección, igual que en KV. Las consultas del formulario no están: no se guardan en ningún lado.
+- **El log no lleva el detalle del error.** Lo que lanza una tarea programada queda registrado en Cloudflare, así que se lanza solo el código (`backup_content_failed`). El detalle se ve únicamente en local.
+
 ## Pendientes antes de producción
 
+La guía completa, en orden: [implementacion.md](implementacion.md#publicar-el-sitio).
+
+- **Contenido:** guardar las 9 secciones desde el panel, con datos y fotos reales. Hasta entonces, el sitio no se muestra.
+- **Textos legales:** la política de privacidad y el aviso legal son provisorios, y lo dicen en la página. La abogada del estudio tiene que escribir los definitivos y guardarlos desde el panel antes de publicar el sitio.
+- **Respaldo:** crear el bucket y comprobar el primer archivo (ver [implementacion.md](implementacion.md#respaldo-y-restauración)).
 - **Envío de las consultas:** crear el Gmail dedicado del estudio, generar su token y cargar en producción `GMAIL_*` y `CONTACT_EMAILS` con los Gmail de las profesionales (ver [implementacion.md](implementacion.md)). Hoy el remitente y los destinos son casillas de prueba de la desarrolladora.
-- **Turnstile:** `TURNSTILE_SITE_KEY`, en `src/config.ts`, es la clave de prueba de Cloudflare, que aprueba siempre. Cambiarla por la del widget real, con el hostname del sitio, y cargar su clave secreta con `wrangler secret put TURNSTILE_SECRET_KEY`.
+- **Turnstile:** crear el widget real, con el hostname del sitio. Su clave de sitio va en `TURNSTILE_PRODUCTION_SITE_KEY`, en `src/config.ts`, y la secreta, en `TURNSTILE_SECRET_KEY`. La de prueba, que aprueba siempre, no entra en el build. Sin la real, el formulario no se puede enviar.
 - **Rate limiting:** confirmar en el panel de Cloudflare que el binding `CONTACT_RATE_LIMITER` se crea en el plan Free. La documentación no lo aclara.
 - **Mail de la pantalla de error:** `FALLBACK_CONTACT_EMAIL`, en `src/config.ts`, es `contacto@example.com`. Cambiarlo por el mail real del estudio. Se muestra cuando la API no responde, y no puede salir de la API.
 - **Contacto de soporte:** `SUPPORT_CONTACT`, en `wrangler.jsonc`, tiene un WhatsApp y un mail de ejemplo. La pantalla de Ayuda ya los muestra (#21): cargar los reales de la desarrolladora en los dos entornos.

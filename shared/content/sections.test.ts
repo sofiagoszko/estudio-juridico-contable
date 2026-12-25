@@ -14,6 +14,7 @@ test.each<[string, unknown]>([
   ['contacto-footer', { contacto: example.contacto, footer: example.footer }],
   ['seo', example.seo],
   ['privacidad', example.privacidad],
+  ['aviso-legal', example.avisoLegal],
 ])('la parte "%s" del ejemplo valida con su esquema y no pierde campos', (seccion, datos) => {
   if (!esSeccion(seccion)) {
     throw new Error(`Sección inexistente: ${seccion}`);

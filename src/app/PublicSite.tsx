@@ -2,9 +2,10 @@ import type { Content } from '@shared/content/schema';
 import { ContentErrorScreen } from '@/features/content-status/ContentErrorScreen';
 import { LoadingScreen } from '@/features/content-status/LoadingScreen';
 import { HomePage } from '@/features/home/HomePage';
-import { PRIVACY_PATH } from '@/features/layout/navigation';
+import { HOME_PATH, LEGAL_NOTICE_PATH, PRIVACY_PATH } from '@/features/layout/navigation';
 import { SiteLayout } from '@/features/layout/SiteLayout';
-import { PrivacyPage } from '@/features/privacy/PrivacyPage';
+import { LegalPage } from '@/features/legal/LegalPage';
+import { NotFoundPage } from '@/features/not-found/NotFoundPage';
 import { useContent } from '@/hooks/useContent';
 
 interface PublicSiteProps {
@@ -12,11 +13,12 @@ interface PublicSiteProps {
 }
 
 export function PublicSite({ loadContent }: PublicSiteProps) {
-  const isPrivacy = window.location.pathname.replace(/\/$/, '') === PRIVACY_PATH;
+  const path = window.location.pathname.replace(/\/$/, '') || HOME_PATH;
+  const isHome = path === HOME_PATH;
   const result = useContent(loadContent);
 
   if (result.status === 'loading') {
-    return <LoadingScreen privacy={isPrivacy} />;
+    return <LoadingScreen textPage={!isHome} />;
   }
   if (result.status === 'error') {
     return <ContentErrorScreen onRetry={result.retry} />;
@@ -24,17 +26,28 @@ export function PublicSite({ loadContent }: PublicSiteProps) {
 
   const { content } = result;
 
-  if (isPrivacy) {
+  if (isHome) {
     return (
-      <SiteLayout content={content} solidHeader>
-        <PrivacyPage privacy={content.privacidad} />
+      <SiteLayout content={content}>
+        <HomePage content={content} />
       </SiteLayout>
     );
   }
 
   return (
-    <SiteLayout content={content}>
-      <HomePage content={content} />
+    <SiteLayout content={content} solidHeader>
+      {textPageAt(path, content)}
     </SiteLayout>
   );
+}
+
+function textPageAt(path: string, { privacidad, avisoLegal }: Content) {
+  switch (path) {
+    case PRIVACY_PATH:
+      return <LegalPage title="Política de privacidad" text={privacidad.texto} />;
+    case LEGAL_NOTICE_PATH:
+      return <LegalPage title="Aviso legal" text={avisoLegal.texto} />;
+    default:
+      return <NotFoundPage />;
+  }
 }

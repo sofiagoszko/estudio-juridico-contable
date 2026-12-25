@@ -259,6 +259,14 @@ test.each([
   expect(errores(ejemploCon(path, valor))).toEqual([{ path, message }]);
 });
 
+test('el error de un aviso legal ausente lo nombra', () => {
+  const path = ['avisoLegal', 'texto'];
+
+  expect(errores(ejemploCon(path, undefined))).toEqual([
+    { path, message: 'Completá el aviso legal.' },
+  ]);
+});
+
 describe('estructura', () => {
   test.each(Object.keys(ejemplo))('avisa en español si falta la sección "%s"', (seccion) => {
     expect(errores(ejemploCon([seccion], undefined))).toEqual([

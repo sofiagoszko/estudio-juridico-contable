@@ -4,6 +4,15 @@ import type { UsoImagen } from '@shared/media';
 export const CONTENT_API_PATH = '/api/content';
 export const FALLBACK_CONTACT_EMAIL = 'contacto@example.com';
 
+export const REQUEST_TIMEOUTS_MS = {
+  read: 15_000,
+  save: 30_000,
+  contact: 45_000,
+  upload: 60_000,
+};
+export const TURNSTILE_LOAD_TIMEOUT_MS = 15_000;
+export const TURNSTILE_LOAD_MARGIN = '1000px 0px';
+
 export const HEADER_SOLID_AFTER_PX = 24;
 
 export const DESKTOP_MEDIA_QUERY = '(min-width: 61.3125rem)';
@@ -13,8 +22,12 @@ export const DROPDOWN_IGNORE_CLICK_AFTER_HOVER_MS = 700;
 
 export const COPY_FEEDBACK_MS = 4000;
 
-// Provisorio: clave de prueba de Cloudflare, que siempre aprueba. Reemplazarla por la del widget real (docs/implementacion.md).
-export const TURNSTILE_SITE_KEY = '1x00000000000000000000AA';
+const TURNSTILE_TEST_SITE_KEY = '1x00000000000000000000AA';
+// Pendiente: la clave del widget real (docs/implementacion.md). Vacía, el formulario publicado no se puede enviar.
+const TURNSTILE_PRODUCTION_SITE_KEY = '';
+export const TURNSTILE_SITE_KEY = import.meta.env.DEV
+  ? TURNSTILE_TEST_SITE_KEY
+  : TURNSTILE_PRODUCTION_SITE_KEY;
 export const TURNSTILE_SCRIPT_URL =
   'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
@@ -33,7 +46,6 @@ export const ADMIN_API_PATH = '/api/admin';
 export const ADMIN_LOGOUT_PATH = '/cdn-cgi/access/logout';
 export const ADMIN_HELP_PATH = `${ADMIN_PATH}/ayuda`;
 export const ADMIN_SIDEBAR_STORAGE_KEY = 'panel:barra-plegada';
-export const ADMIN_TIME_ZONE = 'America/Argentina/Buenos_Aires';
 
 export const ADMIN_SECTIONS = [
   { seccion: 'portada', label: 'Portada' },
@@ -44,6 +56,7 @@ export const ADMIN_SECTIONS = [
   { seccion: 'contacto-footer', label: 'Contacto y footer' },
   { seccion: 'seo', label: 'SEO' },
   { seccion: 'privacidad', label: 'Privacidad' },
+  { seccion: 'aviso-legal', label: 'Aviso legal' },
 ] as const satisfies readonly { seccion: Seccion; label: string }[];
 
 export const adminSectionPath = (seccion: Seccion) => `${ADMIN_PATH}/${seccion}`;

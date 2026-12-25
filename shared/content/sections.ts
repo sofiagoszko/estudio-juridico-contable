@@ -10,6 +10,7 @@ export const SECCIONES = [
   'contacto-footer',
   'seo',
   'privacidad',
+  'aviso-legal',
 ] as const;
 
 export type Seccion = (typeof SECCIONES)[number];
@@ -28,6 +29,7 @@ export const seccionSchemas = {
   ),
   seo: shape.seo,
   privacidad: shape.privacidad,
+  'aviso-legal': shape.avisoLegal,
 } satisfies Record<Seccion, z.ZodType>;
 
 export type DatosSecciones = { [S in Seccion]: z.output<(typeof seccionSchemas)[S]> };

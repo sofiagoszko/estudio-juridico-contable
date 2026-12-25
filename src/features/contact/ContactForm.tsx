@@ -16,7 +16,7 @@ import { AREA_OPTIONS, CONTACT_AREAS } from '@/config';
 import { draftForService } from '@/features/contact/contact-draft';
 import { ContactSuccess } from '@/features/contact/ContactSuccess';
 import { TurnstileField } from '@/features/contact/TurnstileField';
-import { PRIVACY_PATH } from '@/features/layout/navigation';
+import { LEGAL_NOTICE_PATH, PRIVACY_PATH } from '@/features/layout/navigation';
 import { toApiError } from '@/lib/api';
 import { type SendContact, sendContact } from '@/lib/contact-api';
 import { type LoadTurnstile, loadTurnstile as loadTurnstileApi } from '@/lib/turnstile';
@@ -32,6 +32,7 @@ const EMPTY: ContactInput = {
   area: '',
   mensaje: '',
   consentimiento: false,
+  avisoLegal: false,
   turnstileToken: '',
 };
 
@@ -211,6 +212,20 @@ export function ContactForm({
         }
         error={errors.consentimiento?.message}
         {...register('consentimiento')}
+      />
+      <CheckboxField
+        required
+        label={
+          <>
+            He leído y acepto el{' '}
+            <Link href={LEGAL_NOTICE_PATH} target="_blank" rel="noopener">
+              aviso legal<span className="sr-only"> (se abre en una pestaña nueva)</span>
+            </Link>
+            .
+          </>
+        }
+        error={errors.avisoLegal?.message}
+        {...register('avisoLegal')}
       />
       <TurnstileField
         loadTurnstile={loadTurnstile}

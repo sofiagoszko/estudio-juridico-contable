@@ -1,13 +1,17 @@
 import type { Context } from 'hono';
 import type { Seccion } from '@shared/content/sections';
 import type { AdminEnv, AppEnv } from '../app-env';
+import { CONTENT_CACHE_CONTROL } from '../config';
 import type { SaveSectionInput } from '../middlewares/validate-section';
 import type { VersionsQuery } from '../models/versions-query';
-import { createContentRepository } from '../repositories/content-repository';
+import {
+  createContentRepository,
+  createPublicContentRepository,
+} from '../repositories/content-repository';
 import { createContentService } from '../services/content-service';
 import { adminNamesFor } from './admin-controller';
 
-const publicService = ({ CONTENT }: Env) => createContentService(createContentRepository(CONTENT));
+const publicService = (env: Env) => createContentService(createPublicContentRepository(env));
 
 const adminService = (c: Context<AdminEnv>) =>
   createContentService(createContentRepository(c.env.CONTENT), adminNamesFor(c));
@@ -15,7 +19,7 @@ const adminService = (c: Context<AdminEnv>) =>
 export async function getPublicContent(c: Context<AppEnv>) {
   const content = await publicService(c.env).getPublished();
 
-  c.header('Cache-Control', 'public, max-age=30');
+  c.header('Cache-Control', CONTENT_CACHE_CONTROL);
   return c.json(content);
 }
 

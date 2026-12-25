@@ -2,7 +2,7 @@ import type { Editor } from '@tiptap/react';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowIcon } from '@/components/icons';
 import { LINK_PREVIEW_CLOSE_DELAY_MS, LINK_PREVIEW_MIN_WIDTH_PX } from '@/config';
-import { linkAtCursor } from '@/features/admin/privacidad/link-at-cursor';
+import { linkAtCursor } from '@/features/admin/legal/link-at-cursor';
 
 interface Shown {
   href: string;

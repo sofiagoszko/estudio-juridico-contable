@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { FieldError } from '@/components/FieldError';
 
 export const FIELD_INPUT =
-  'block w-full rounded border border-ink-500 bg-white px-3.5 py-2.5 text-base text-ink-900 aria-invalid:border-2 aria-invalid:border-error-700 aria-invalid:px-[13px] aria-invalid:py-[9px]';
+  'block w-full rounded border border-ink-500 bg-white px-3.5 py-2.5 text-base text-ink-900 placeholder:text-ink-600 aria-invalid:border-2 aria-invalid:border-error-700 aria-invalid:px-[13px] aria-invalid:py-[9px]';
 
 export const FIELD_LABEL = 'mb-1.5 text-base font-semibold text-ink-900';
 

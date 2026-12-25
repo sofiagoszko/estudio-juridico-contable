@@ -56,7 +56,7 @@ test('el inicio lista cada sección con su última modificación, en horario de 
   expect(portada).toHaveTextContent('Modificado hoy por Carolina');
   expect(portada).toHaveAttribute('href', '/admin/portada');
   expect(main.getByRole('link', { name: /^SEO/ })).toHaveTextContent('Sin cambios todavía');
-  expect(main.getAllByRole('link')).toHaveLength(8);
+  expect(main.getAllByRole('link')).toHaveLength(9);
 });
 
 test('si el resumen falla, lo dice y "Reintentar" lo vuelve a pedir', async () => {
@@ -136,6 +136,7 @@ describe('barra lateral', () => {
       'Contacto y footer',
       'SEO',
       'Privacidad',
+      'Aviso legal',
     ]);
     await screen.findByRole('heading', { level: 1, name: 'Hola, Laura' });
   });

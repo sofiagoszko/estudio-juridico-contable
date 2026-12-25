@@ -1,4 +1,4 @@
-import { TURNSTILE_SCRIPT_URL } from '@/config';
+import { TURNSTILE_LOAD_TIMEOUT_MS, TURNSTILE_SCRIPT_URL } from '@/config';
 
 export interface TurnstileRenderOptions {
   sitekey: string;
@@ -35,18 +35,22 @@ export const loadTurnstile: LoadTurnstile = () => {
     const script = document.createElement('script');
     script.src = TURNSTILE_SCRIPT_URL;
     script.async = true;
-    script.onload = () => {
-      if (window.turnstile) {
-        resolve(window.turnstile);
-      } else {
-        reject(new Error('Turnstile cargó sin su API.'));
-      }
-    };
-    script.onerror = () => {
+    const fail = () => {
+      clearTimeout(timer);
       pending = undefined;
       script.remove();
       reject(new Error('No se pudo cargar Turnstile.'));
     };
+    const timer = setTimeout(fail, TURNSTILE_LOAD_TIMEOUT_MS);
+    script.onload = () => {
+      if (!window.turnstile) {
+        fail();
+        return;
+      }
+      clearTimeout(timer);
+      resolve(window.turnstile);
+    };
+    script.onerror = fail;
     document.head.append(script);
   });
   return pending;

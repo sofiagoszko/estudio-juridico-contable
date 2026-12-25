@@ -4,15 +4,8 @@ import { SECCIONES } from '@shared/content/sections';
 import { afterEach, describe, expect, test } from 'vitest';
 import { MAX_VERSIONS } from '../config';
 import { exampleSections } from '../models/example-content';
-import {
-  contentTitled,
-  example,
-  kvRecordingReads,
-  kvWith,
-  portadaTitled,
-  storedKeys,
-} from '../test/content';
-import { createContentRepository } from './content-repository';
+import { example, kvRecordingReads, kvWith, portadaTitled, storedKeys } from '../test/content';
+import { createContentRepository, createPublicContentRepository } from './content-repository';
 
 const LAURA = 'laura@example.com';
 const CAROLINA = 'carolina@example.com';
@@ -36,13 +29,6 @@ async function savePortada(repository: Repository, titulo: string, updatedBy = L
   return repository.saveSection('portada', portadaTitled(titulo), hash, updatedBy);
 }
 
-const legacyDocument = (titulo: string) => ({
-  versionId: '3f2b8c1e-9d4a-4c57-8a36-0e5d7f9b1c22',
-  updatedAt: '2025-12-01T10:00:00.000Z',
-  updatedBy: CAROLINA,
-  content: contentTitled(titulo),
-});
-
 describe('lectura', () => {
   test('sin datos, cada sección devuelve su parte del ejemplo, sin metadatos y sin escribir', async () => {
     const all = await createRepository().getAll();
@@ -55,6 +41,14 @@ describe('lectura', () => {
       });
     }
     expect(await storedKeys()).toEqual([]);
+  });
+
+  test('getAll lee una sola clave por sección', async () => {
+    const { kv, reads } = kvRecordingReads();
+
+    await createRepository(kv).getAll();
+
+    expect(reads.sort()).toEqual(SECCIONES.map((seccion) => `content:${seccion}:current`).sort());
   });
 
   test('getSection devuelve lo guardado con su hash y metadatos', async () => {
@@ -139,6 +133,17 @@ describe('guardado', () => {
     expect(await repository.listVersions('portada', MAX_VERSIONS)).toHaveLength(1);
   });
 
+  test('guardar el ejemplo sin cambios lo publica, y repetirlo no crea otra versión', async () => {
+    const repository = createRepository();
+    const { hash } = await repository.getSection('portada');
+
+    expect(await repository.saveSection('portada', example.portada, hash, LAURA)).toBe(hash);
+    await repository.saveSection('portada', example.portada, hash, LAURA);
+
+    expect((await repository.getSection('portada')).meta).toMatchObject({ updatedBy: LAURA });
+    expect(await repository.listVersions('portada', MAX_VERSIONS)).toHaveLength(1);
+  });
+
   test('el hash no cambia si las claves llegan en otro orden', async () => {
     const repository = createRepository();
     const hash = await savePortada(repository, 'Estudio nuevo');
@@ -185,7 +190,7 @@ describe('versiones y resumen', () => {
     expect(await repository.listVersions('seo', MAX_VERSIONS)).toEqual([]);
   });
 
-  test('sin sección, junta todas por fecha y deja afuera las versiones del formato viejo', async () => {
+  test('sin sección, junta todas por fecha y deja afuera las que no son de una sección', async () => {
     const repository = createRepository();
     await env.CONTENT.put('content:v:2025-01-01T00:00:00.000Z:vieja', '{}', {
       metadata: { versionId: 'vieja', updatedAt: '2025-01-01T00:00:00.000Z', updatedBy: LAURA },
@@ -217,59 +222,23 @@ describe('versiones y resumen', () => {
   });
 });
 
-describe('migración del documento único', () => {
-  test('reparte content:current en las 8 secciones con sus datos y su fecha, sin borrarlo', async () => {
-    await env.CONTENT.put('content:current', JSON.stringify(legacyDocument('Estudio viejo')));
+describe('repositorio del sitio público', () => {
+  const { CONTENT } = env;
 
-    const all = await createRepository().getAll();
+  test('en local, lo que no se guardó sale del ejemplo', async () => {
+    const repository = createPublicContentRepository({ CONTENT, ENVIRONMENT: 'local' });
 
-    expect(all.portada.data).toEqual(portadaTitled('Estudio viejo'));
-    for (const seccion of SECCIONES) {
-      expect(all[seccion].meta).toEqual({
-        versionId: legacyDocument('').versionId,
-        updatedAt: '2025-12-01T10:00:00.000Z',
-        updatedBy: CAROLINA,
-        seccion,
-      });
-      expect(await env.CONTENT.get(`content:${seccion}:current`, 'json')).toMatchObject({
-        data: all[seccion].data,
-      });
-    }
-    expect(await storedKeys()).toHaveLength(1 + SECCIONES.length * 2);
+    expect((await repository.getSection('portada')).data).toEqual(example.portada);
   });
 
-  test('repetirla no duplica nada y lo guardado después no se pisa', async () => {
-    await env.CONTENT.put('content:current', JSON.stringify(legacyDocument('Estudio viejo')));
-    const repository = createRepository();
-    await repository.getAll();
-    await savePortada(repository, 'Estudio nuevo');
-    const keys = await storedKeys();
+  test('en producción, una sección sin guardar da content_incomplete y una guardada se lee', async () => {
+    await savePortada(createRepository(), 'Estudio nuevo');
+    const repository = createPublicContentRepository({ CONTENT, ENVIRONMENT: 'production' });
+    const missing = { code: 'content_incomplete', status: 500 };
 
-    const all = await createRepository().getAll();
-
-    expect(await storedKeys()).toEqual(keys);
-    expect(all.portada.data).toEqual(portadaTitled('Estudio nuevo'));
-  });
-
-  test('un documento viejo que no valida no se migra: se usa el ejemplo', async () => {
-    await env.CONTENT.put(
-      'content:current',
-      JSON.stringify({ ...legacyDocument('Estudio viejo'), content: { portada: {} } }),
-    );
-
-    const all = await createRepository().getAll();
-
-    expect(all.portada).toMatchObject({ data: example.portada, meta: null });
-    expect(await storedKeys()).toEqual(['content:current']);
-  });
-
-  test('getAll lee la clave vieja una sola vez aunque falten todas las secciones', async () => {
-    const { kv, reads } = kvRecordingReads();
-
-    await createRepository(kv).getAll();
-
-    expect(reads.filter((key) => key === 'content:current')).toHaveLength(1);
-    expect(reads).toHaveLength(SECCIONES.length + 1);
+    expect((await repository.getSection('portada')).data).toEqual(portadaTitled('Estudio nuevo'));
+    await expect(repository.getSection('profesionales')).rejects.toMatchObject(missing);
+    await expect(repository.getAll()).rejects.toMatchObject(missing);
   });
 });
 

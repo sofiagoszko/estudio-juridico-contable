@@ -9,9 +9,9 @@ import { useEffect, useId, useState } from 'react';
 import { type Control, useController } from 'react-hook-form';
 import { FieldError } from '@/components/FieldError';
 import { Counter } from '@/components/FieldFrame';
-import { LinkPreview } from '@/features/admin/privacidad/LinkPreview';
-import { RICH_TEXT_EXTENSIONS } from '@/features/admin/privacidad/rich-text-extensions';
-import { RichTextToolbar } from '@/features/admin/privacidad/RichTextToolbar';
+import { LinkPreview } from '@/features/admin/legal/LinkPreview';
+import { RICH_TEXT_EXTENSIONS } from '@/features/admin/legal/rich-text-extensions';
+import { RichTextToolbar } from '@/features/admin/legal/RichTextToolbar';
 
 interface RichTextEditorProps {
   control: Control<{ texto: TextoConFormato }>;

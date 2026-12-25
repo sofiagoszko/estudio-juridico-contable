@@ -20,7 +20,7 @@ Para salir, tocá tu nombre abajo en el menú y después **Cerrar sesión**.
 
 1. Elegí la parte en el menú.
 2. Cambiá lo que necesites. Debajo de cada campo hay una ayuda, y donde hay un límite de letras, un contador.
-3. Tocá **Guardar**. El botón solo se activa cuando hay algo para guardar.
+3. Tocá **Guardar**. El botón solo se activa cuando hay algo para guardar, o si esa parte todavía no se guardó nunca.
 
 Si te arrepentís, tocá **Cancelar**: deshace todo lo que no guardaste en esa parte y la deja como está publicada.
 
@@ -30,7 +30,7 @@ Si dejaste algo sin guardar, aparece un punto al lado de esa parte en el menú. 
 
 ## Cuándo se ve el cambio en el sitio
 
-Apenas guardás, el panel te avisa: **"Listo, ya está publicado"**. En general el cambio se ve en el sitio en unos segundos. En algunos casos puede tardar hasta un minuto. Si no lo ves, esperá un momento y volvé a cargar la página del sitio.
+Apenas guardás, el panel te avisa: **"Listo, ya está publicado"**. En general el cambio se ve en el sitio en unos segundos. En algunos casos puede tardar hasta dos minutos. Si no lo ves, esperá un momento y volvé a cargar la página del sitio.
 
 ## Cómo cambiar una foto
 
@@ -98,13 +98,18 @@ Las consultas que dejan en el formulario de Contacto te llegan a tu Gmail, segú
 - **El remitente es el Gmail del formulario,** no el tuyo. Si una consulta no aparece, buscala en Spam y marcala como "No es spam".
 - **El mail del panel no cambia adónde llegan las consultas.** Ese mail es el que se muestra en el sitio. Si querés recibirlas en otra casilla, pedíselo a la desarrolladora.
 - **El sitio no guarda las consultas:** solo existen en tu Gmail. Si borrás el mail, se pierde.
+- **Al final de cada mail hay una constancia:** dice cuándo la persona aceptó la política de privacidad y el aviso legal, y qué versión de cada texto estaba publicada. Es el único registro de esa aceptación, así que no borres el mail si la necesitás.
 
-## Privacidad
+## Privacidad y Aviso legal
 
-La política de privacidad se escribe con formato, como en un procesador de texto. Los botones de arriba, de izquierda a derecha, son:
+Son dos partes separadas, y cada una tiene su página en el sitio. Se llega a las dos desde el final de cualquier página, en la columna "Legal".
+
+**Cada vez que cambies uno de estos textos, guardá una copia con la fecha y la hora** en tu computadora o en Drive. Los mails de consultas dicen qué versión aceptó cada persona, y el sitio conserva solo las últimas cinco.
+
+La política de privacidad y el aviso legal se escriben con formato, como en un procesador de texto. Los botones de arriba, de izquierda a derecha, son:
 
 - **Negrita** y **Cursiva**.
-- **Título** y **Subtítulo**, para separar la política en partes.
+- **Título** y **Subtítulo**, para separar el texto en partes.
 - **Lista numerada** y **Lista** con viñetas.
 - **Enlace** y **Quitar enlace**.
 - **Borrar formato:** deja el texto elegido como texto común.

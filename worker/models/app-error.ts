@@ -46,8 +46,10 @@ export const tooManyRequests = (message = 'Hiciste demasiados intentos. Probá e
 export const badGateway = (message = 'Un servicio externo no respondió. Probá de nuevo.') =>
   new AppError('bad_gateway', 502, message);
 
+const INTERNAL_MESSAGE = 'Tuvimos un problema. Probá de nuevo en unos minutos.';
+
+export const incompleteContent = () => new AppError('content_incomplete', 500, INTERNAL_MESSAGE);
+
 export function toAppError(error: unknown): AppError {
-  return error instanceof AppError
-    ? error
-    : new AppError('internal_error', 500, 'Tuvimos un problema. Probá de nuevo en unos minutos.');
+  return error instanceof AppError ? error : new AppError('internal_error', 500, INTERNAL_MESSAGE);
 }

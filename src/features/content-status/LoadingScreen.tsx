@@ -35,7 +35,7 @@ function HomeSkeleton() {
   );
 }
 
-function PrivacySkeleton() {
+function TextPageSkeleton() {
   return (
     <div className="pt-header">
       <Container>
@@ -56,15 +56,15 @@ function PrivacySkeleton() {
   );
 }
 
-export function LoadingScreen({ privacy }: { privacy: boolean }) {
+export function LoadingScreen({ textPage }: { textPage: boolean }) {
   return (
     <>
-      <StatusHeader solid={privacy} />
+      <StatusHeader solid={textPage} />
       <main aria-busy="true">
         <p role="status" className="sr-only">
           Cargando…
         </p>
-        <div aria-hidden="true">{privacy ? <PrivacySkeleton /> : <HomeSkeleton />}</div>
+        <div aria-hidden="true">{textPage ? <TextPageSkeleton /> : <HomeSkeleton />}</div>
       </main>
     </>
   );

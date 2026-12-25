@@ -11,6 +11,7 @@ export function toSections(content: Content): DatosSecciones {
     'contacto-footer': { contacto: content.contacto, footer: content.footer },
     seo: content.seo,
     privacidad: content.privacidad,
+    'aviso-legal': content.avisoLegal,
   };
 }
 
@@ -27,5 +28,6 @@ export function toContent(sections: DatosSecciones): Content {
     footer: sections['contacto-footer'].footer,
     seo: sections.seo,
     privacidad: sections.privacidad,
+    avisoLegal: sections['aviso-legal'],
   };
 }

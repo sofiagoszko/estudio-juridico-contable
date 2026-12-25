@@ -33,8 +33,7 @@ export function ContactSuccess({ name, email, professionals, onSendAnother }: Co
         Recibimos tu consulta
       </h3>
       <p className="text-lead text-ink-900">
-        Gracias, {firstName}. Te vamos a responder a <strong>{email}</strong> dentro de las 48 horas
-        hábiles.
+        Gracias, {firstName}. Te vamos a responder a <strong>{email}</strong>.
       </p>
       <p className="text-body-sm text-ink-600">
         Si tu tema es urgente, podés llamarnos directamente:

@@ -69,7 +69,7 @@ Para el formulario de contacto, hay dos formas:
 │   ├── utils/         Funciones puras
 │   └── test/          Configuración común de los tests
 └── worker/            API
-    ├── index.ts       Arma la aplicación y monta las rutas
+    ├── index.ts       Arma la aplicación, monta las rutas y conecta el respaldo diario
     ├── app-env.ts     Tipos del contexto de Hono: bindings y variables de la petición
     ├── config.ts      Valores fijos: límites y usuario simulado de local
     ├── routes/        Rutas y los middlewares que lleva cada una
@@ -113,7 +113,7 @@ Están en `src/components/` y no aceptan `className`: lo que cambia se elige con
 | `RichText` | Muestra un [texto con formato](#texto-con-formato) del contenido |
 | `Container` | Ancho máximo de 1200 px y margen lateral |
 | `Markdown` | Muestra un texto en Markdown simple: títulos, párrafos, listas y negrita. Lo usa la Ayuda del panel. Nunca interpreta HTML |
-| `TextField` y `TextAreaField` | Campo con etiqueta visible, ayuda, contador de caracteres y error, como en `06-estados-formulario.html`. El error lleva ícono, texto y borde más grueso, no solo color, y queda asociado al campo con `aria-describedby`. Con `required`, la etiqueta suma un `*` oculto para lectores de pantalla, que ya anuncian el campo como obligatorio |
+| `TextField` y `TextAreaField` | Campo con etiqueta visible, ayuda, contador de caracteres y error, como en `06-estados-formulario.html`. El error lleva ícono, texto y borde más grueso, no solo color, y queda asociado al campo con `aria-describedby`. Con `required`, la etiqueta suma un `*` oculto para lectores de pantalla, que ya anuncian el campo como obligatorio. El texto de ejemplo (`placeholder`) va en `ink-600`: el gris por defecto de Tailwind no llega al contraste AA |
 | `RadioGroupField` | Grupo de opciones con `fieldset` y `legend`. `aria-invalid` y `aria-required` van en el grupo, porque el rol `radio` no los admite |
 | `CheckboxField` | Casilla con una etiqueta que puede llevar enlaces, como la del consentimiento |
 | `FieldError` | El error debajo de un campo: ícono y texto, con la clase `field-error` |
@@ -131,12 +131,15 @@ Están en `src/components/` y no aceptan `className`: lo que cambia se elige con
 | Dirección | Página |
 |---|---|
 | `/admin` y todo lo que empieza con `/admin/` | El [panel](#panel-de-administración) |
-| `/privacidad`, con o sin barra final | `src/features/privacy/PrivacyPage.tsx` |
-| Cualquier otra | Inicio |
+| `/` | Inicio |
+| `/privacidad` y `/aviso-legal`, con o sin barra final | `src/features/legal/LegalPage.tsx`, con el título y el texto de cada una |
+| Cualquier otra | Página 404 |
 
-En el sitio público, pasar de una página a otra es una carga normal del navegador. No hace falta una librería de ruteo: son dos páginas, y así funcionan solos el botón Atrás, las anclas y abrir en otra pestaña. El panel sí usa React Router (ver [Panel de administración](#panel-de-administración)).
+En el sitio público, pasar de una página a otra es una carga normal del navegador. No hace falta una librería de ruteo: son tres páginas, y así funcionan solos el botón Atrás, las anclas y abrir en otra pestaña. El panel sí usa React Router (ver [Panel de administración](#panel-de-administración)).
 
 ### Carga del contenido
+
+**Si algo falla al dibujar,** `ErrorBoundary` (`src/app/`) muestra un aviso con el botón "Recargar" en lugar de una pantalla en blanco. Cubre también el caso de que no cargue el archivo del panel, que se baja aparte.
 
 Las páginas se dibujan con el contenido de `GET /api/content`. Lo pide `fetchContent`, de `src/lib/content-api.ts`, y lo valida con el esquema compartido: una respuesta que no valida cuenta como error, igual que un error de red o de la API.
 
@@ -149,11 +152,25 @@ Las páginas se dibujan con el contenido de `GET /api/content`. Lo pide `fetchCo
 | Listo | La página |
 
 - **Siempre esqueleto, nunca un spinner.** Ocupa lo mismo que la página para que nada salte al aparecer el contenido: la portada y su esqueleto comparten las medidas en `HERO_FRAME`, de `Hero.tsx`. Las barras laten con un cambio de color (`skeleton` y `skeleton-on-night`, en `src/index.css`) y quedan quietas con `prefers-reduced-motion`. Los lectores de pantalla escuchan "Cargando…".
+- **Sin respuesta en 15 segundos,** cuenta como error y aparece "Reintentar". Ver [Tiempos de espera](#tiempos-de-espera).
 - **"Reintentar"** vuelve a pedir el contenido. No hay reintentos automáticos ni un límite.
 - **El mail de la pantalla de error** está en `FALLBACK_CONTACT_EMAIL`, en `src/config.ts`, y no sale de la API: si la API falla, es lo único que tiene quien quería consultar. **Es provisorio**: hay que cambiarlo por el real antes de publicar.
 - **`App` recibe la función de carga** (`loadContent`). En la página usa `fetchContent`; los tests le pasan una propia.
 
-**Para sumar una página al sitio público:** agregar su dirección en `navigation.ts` y su caso en `src/app/PublicSite.tsx`. El Worker no cambia, porque ya responde con `index.html`.
+### Tiempos de espera
+
+Con mala conexión, un pedido puede quedar abierto varios minutos sin responder. `apiRequest` (`src/lib/api.ts`) corta cada uno a un tiempo fijo, incluida la lectura de la respuesta, y lo trata como un error de red. Los valores están en `REQUEST_TIMEOUTS_MS`, en `src/config.ts`:
+
+| Pedido | Tiempo |
+|---|---|
+| Lecturas | 15 s |
+| Guardar una sección | 30 s |
+| Enviar una consulta | 45 s. Tiene que superar lo que tarda el Worker en hablar con Turnstile y con Gmail |
+| Subir una foto | 60 s |
+
+Se usa `withTimeout`, de `src/lib/timeout.ts`, y no `AbortSignal.any`: esa función no existe en los iPhone con iOS anterior a 17.4, y ahí no cargaría el sitio.
+
+**Para sumar una página al sitio público:** agregar su dirección en `navigation.ts`, su caso en `src/app/PublicSite.tsx` y su ruta en `INDEXABLE_PATHS` (`worker/config.ts`).
 
 ## Encabezado y navegación
 
@@ -199,16 +216,20 @@ Está en `src/features/contact/ContactForm.tsx` y sigue `06-estados-formulario.h
 | Área de consulta | Jurídica o Contable |
 | Mensaje | De 10 a 2000 caracteres |
 | Consentimiento | Obligatorio. Enlaza a la política de privacidad, que se abre en otra pestaña para no perder lo escrito |
+| Aviso legal | Obligatorio, en su propia casilla: aceptar el uso de los datos y aceptar el aviso legal son dos cosas distintas. El enlace también se abre en otra pestaña |
 | Verificación antispam | Turnstile. El token llega solo cuando el widget termina |
 
 - **Cuándo valida:** al enviar. Después, cada campo se vuelve a validar mientras se corrige, y el error desaparece en cuanto está bien. El foco va al primer campo con error.
 - **Mientras envía:** el botón dice "Enviando…" y queda deshabilitado. Además, un segundo envío se descarta aunque llegue antes de que el botón se deshabilite.
 - **400 del Worker:** marca cada campo de `fields` y lleva el foco al primero. Si el campo es `turnstileToken`, el error sale debajo del widget.
 - **429, 502 o sin conexión:** un aviso arriba del botón con el mensaje del Worker y un enlace para escribir por WhatsApp a la profesional del área elegida. Lo escrito se conserva.
+- **Si se corta la conexión,** el aviso dice que no se pudo confirmar si la consulta llegó: el navegador no puede saber si se perdió el envío o solo la respuesta.
 - **Después de cualquier intento**, el widget de Turnstile se reinicia, porque cada token sirve una sola vez.
 - **Enviada:** `ContactSuccess` reemplaza al formulario, con el foco en "Recibimos tu consulta", el nombre y el email de la persona, y los teléfonos de las dos áreas. "Enviar otra consulta" vacía todo y deja el foco en el nombre.
 
-**Turnstile:** `src/lib/turnstile.ts` carga el script de Cloudflare una sola vez, en modo explícito, y `TurnstileField` dibuja el widget en español. La clave de sitio es `TURNSTILE_SITE_KEY`, en `src/config.ts`. **Es provisoria**: la de prueba de Cloudflare, que siempre aprueba. Se cambia por la del widget real (ver [implementacion.md](implementacion.md)).
+**Turnstile:** `src/lib/turnstile.ts` carga el script de Cloudflare una sola vez, en modo explícito, y `TurnstileField` dibuja el widget en español. Se carga recién [al acercarse al formulario](#velocidad-de-carga), y su alto queda reservado para que el botón no salte. La clave de sitio está en `src/config.ts` y depende del entorno: con `npm run dev` es la de prueba de Cloudflare, que siempre aprueba, y en el build es `TURNSTILE_PRODUCTION_SITE_KEY`. **Todavía está vacía**, hasta que exista el widget real (ver [implementacion.md](implementacion.md#1-turnstile-antispam)). Así, el sitio nunca se publica sin antispam por un olvido: sin clave, el formulario muestra "No pudimos cargar la verificación" y no se envía. Lo mismo pasa en `npm run preview`.
+
+Si el script no carga, o no llega en 15 segundos, aparece un aviso con "Reintentar", que lo vuelve a pedir sin tocar lo escrito en el formulario.
 
 **Para los tests,** `ContactForm` recibe `send` y `loadTurnstile`. Los tests pasan un Turnstile falso que entrega el token al dibujarse, y nunca llaman a Cloudflare.
 
@@ -269,8 +290,9 @@ Cada sección se edita con `SectionEditor`, de `src/features/admin/sections/`. L
 - **Carga:** al entrar, pide `GET /api/admin/content/:seccion`, que devuelve `data` y `hash`. Mientras tanto muestra un esqueleto; si falla, el mensaje y "Reintentar".
 - **Formulario:** react-hook-form, validado con el esquema Zod de esa sección, el mismo que usa el Worker. Los campos lo leen con `useFormContext`. El formulario se valida al guardar, y después de un error, a medida que se corrige.
 - **Guardar** (`useSectionSave`): manda `PUT /api/admin/content/:seccion` con `{ hash, data }`, solo de esa sección. Si sale bien, guarda el `hash` nuevo para el próximo guardado, toma lo guardado como punto de partida y actualiza el resumen del inicio.
+- **Cambios durante el guardado:** los campos no se bloquean. Si algo cambió mientras el pedido estaba en curso (un texto o una foto que terminó de subir), se conserva y queda como cambio sin guardar, sin mover el foco. Si en ese momento se tocó **Cancelar**, al terminar se muestra lo publicado.
 - **Botones al final del formulario:** **Cancelar** y **Guardar**, sin una franja fija. Al lado se ve "Guardando…", "Listo, ya está publicado…" o el error, solo cuando hay algo que decir. Que haya cambios sin guardar ya lo indica el punto de la barra lateral. Lo decidió la desarrolladora.
-  - **Guardar** se deshabilita sin cambios y mientras guarda, y en ese momento dice "Guardando…". No pide confirmación: es lo que más se hace, y si se pidiera siempre, se terminaría aceptando sin leer. Lo decidió la desarrolladora.
+  - **Guardar** se deshabilita sin cambios y mientras guarda, y en ese momento dice "Guardando…". Si la sección nunca se guardó (según el resumen), está activo aunque no haya cambios: así se puede publicar el texto inicial tal como está. No pide confirmación: es lo que más se hace, y si se pidiera siempre, se terminaría aceptando sin leer. Lo decidió la desarrolladora.
   - **Cancelar** está siempre disponible. Vuelve el formulario a lo último publicado (`form.reset()`) y borra el aviso del último guardado. Si la sección tiene `scope` y se está en una página interna, vuelve a la ruta base; si no, el foco va al `h1`. No pide confirmación.
   - Un botón deshabilitado muestra el cursor de bloqueo (`not-allowed`). El de espera (`progress`) queda solo para el que está enviando (`aria-busy`), porque en un botón deshabilitado daba la impresión de que la página se había colgado.
 - **Errores:** el mensaje es el del Worker.
@@ -317,10 +339,10 @@ Están en `src/features/admin/services/`. Las mismas pantallas sirven para `/adm
 - **La dirección no cambia mientras se edita**, aunque el id siga al título. Después de un guardado exitoso (`useSaveStatus`), si el id cambió, se reemplaza la dirección con `navigate(..., { replace: true, state: KEEP_FOCUS })`: no suma una entrada al historial, no abre el diálogo porque queda dentro del `scope`, y el foco sigue en "Listo, ya está publicado…". Así, la dirección siempre corresponde a lo guardado.
 - **Foco al entrar:** al título "Editar «Laboral»" (`data-page-focus`).
 - **Errores en otro lado:** si al guardar hay errores en otros servicios o en los campos del área, un aviso `role="alert"` los nombra con un enlace para ir a corregirlos ("Corregir «Siniestros»"). El foco va al primer campo con error de este servicio o, si no tiene, al aviso.
-- **Contadores:** los máximos salen del esquema Zod (`maxLength`), no están escritos a mano. Cuentan con `.length`, igual que Zod: un emoji ocupa 2. Si contaran distinto, el contador podría decir que entra y el guardado rechazarlo.
+- **Contadores:** los máximos salen del esquema Zod (`maxLength`), no están escritos a mano. Cuentan con `[...texto].length`, igual que Zod: un emoji simple ocupa 1, y con `.length` ocuparía 2. Si contaran distinto, el contador diría que sobra texto que el guardado acepta. Hay un test que los compara.
 - **Id y enlace:** al cambiar el título se vuelve a armar el id, con `serviceId` (ver [Reglas que no se ven en los tipos](#reglas-que-no-se-ven-en-los-tipos)). El enlace resultante, `/#s-<id>`, va en la ayuda del campo Título, en la misma línea que el contador, y el lector de pantalla lo lee al entrar al campo. Un error del id se muestra como error del título.
-- **Mensaje de WhatsApp:** el mensaje por defecto se muestra como sugerencia dentro del campo y también en la ayuda, porque la sugerencia desaparece al escribir y tiene poco contraste. **Probar enlace** usa `whatsappDeServicio`, la misma función del sitio, con lo que hay en el formulario aunque no esté guardado. El mensaje por defecto necesita el nombre de la profesional, así que `ServicesPage` también lee `profesionales`. Si esa lectura falla, se puede editar igual, pero no se muestra el mensaje por defecto ni se puede probar el enlace.
-- **Enlaces:** sin subrayado (`LINK_STYLES.plain`). Los que llevan a otra pantalla tienen una flecha hacia donde van: "Volver a la lista de servicios" hacia la izquierda, "Corregir «…»" hacia la derecha.
+- **Mensaje de WhatsApp:** el mensaje por defecto se muestra como sugerencia dentro del campo y también en la ayuda, porque la sugerencia desaparece al escribir. **Probar enlace** usa `whatsappDeServicio`, la misma función del sitio, con lo que hay en el formulario aunque no esté guardado. El mensaje por defecto necesita el nombre de la profesional, así que `ServicesPage` también lee `profesionales`. Si esa lectura falla, se puede editar igual, pero no se muestra el mensaje por defecto ni se puede probar el enlace.
+- **Enlaces:** sin subrayado (`LINK_STYLES.action`). Los que llevan a otra pantalla tienen una flecha hacia donde van: "Volver a la lista de servicios" hacia la izquierda, "Corregir «…»" hacia la derecha.
 
 ### Portada
 
@@ -349,9 +371,9 @@ Pantallas de texto, con el mismo patrón que Portada: `TextField` o `TextAreaFie
 
 **Vista previa al compartir:** una `ImageView` propia dibuja una tarjeta como la de WhatsApp, con la imagen (o el recorte mientras se elige), el dominio y el título y la descripción que se están escribiendo.
 
-### Privacidad
+### Privacidad y aviso legal
 
-`privacidad/PrivacidadPage.tsx` edita el [texto con formato](#texto-con-formato) con Tiptap.
+`legal/LegalTextPage.tsx` edita el [texto con formato](#texto-con-formato) de las dos secciones con Tiptap. Solo cambian la sección y los títulos, que llegan por props desde `admin-routes.tsx`.
 
 | Archivo | Qué hace |
 |---|---|
@@ -425,10 +447,17 @@ Todas las peticiones pasan primero por el Worker (`run_worker_first`), para que 
 |---|---|
 | `/api/*` | La ruta de la API. Si no existe, 404 en JSON, nunca el `index.html` |
 | `/media/<clave>` | Una imagen de R2. Ver [Imágenes](#imágenes) |
-| `/robots.txt` | Según el entorno. Ver [SEO e indexación](#seo-e-indexación) |
+| `/robots.txt` y `/sitemap.xml` | Según el entorno. Ver [SEO e indexación](#seo-e-indexación) |
+| `/`, `/privacidad` y `/aviso-legal` | `index.html` con los datos para buscadores y vistas previas |
+| `/admin` y lo que cuelga de ahí | `index.html` con `noindex`, y React decide qué mostrar |
 | Un archivo del build | Ese archivo, que el Worker pide al binding `ASSETS` |
-| `/` y `/privacidad` | `index.html` con los datos para buscadores y vistas previas |
-| Cualquier otra, como `/admin` | `index.html` con `noindex`, y React decide qué mostrar |
+| Un archivo de `/assets/` que no existe | 404 en JSON, nunca HTML |
+| Cualquier otra dirección | 404 con `index.html`, `noindex` y el título "Página no encontrada". React dibuja la página 404 |
+| Todo lo que no sea `GET` o `HEAD` fuera de `/api` | 404 en JSON |
+
+**Por qué `not_found_handling` es `none`:** con `single-page-application`, Cloudflare respondía cualquier dirección con el inicio y un 200. Los enlaces rotos no se notaban, y una pestaña abierta antes de publicar recibía HTML cuando pedía un archivo de JavaScript viejo. Ahora lo decide `worker/controllers/page-controller.ts`.
+
+**Si se suma una página pública,** hay que agregarla en `worker/config.ts` y en `src/app/PublicSite.tsx`. Si falta en el primero, responde 404. Una página con título y texto propios va en `LEGAL_PAGES`: de esa lista salen la dirección, el `<title>` y la fecha del sitemap.
 
 ### Orden en `worker/index.ts`
 
@@ -436,32 +465,36 @@ Todas las peticiones pasan primero por el Worker (`run_worker_first`), para que 
 2. Control de origen en `/api/*`.
 3. Rutas de la API. **Las nuevas van acá**: después del 404 nunca se ejecutarían.
 4. 404 de `/api/*`.
-5. `/media` y `/robots.txt`.
+5. `/media`, `/robots.txt` y `/sitemap.xml`.
 6. Archivos del sitio.
 
 ### SEO e indexación
 
-Google y la vista previa de WhatsApp leen el HTML sin ejecutar JavaScript, así que los datos tienen que estar en el `index.html` que llega. `worker/controllers/page-controller.ts` los agrega con HTMLRewriter, a partir de la sección `seo`. Es la única clave de KV que lee: `content:seo:current`.
+Google y la vista previa de WhatsApp leen el HTML sin ejecutar JavaScript, así que los datos tienen que estar en el `index.html` que llega. `worker/controllers/page-controller.ts` los agrega con HTMLRewriter, a partir de la sección `seo`.
 
 | Etiqueta | Valor |
 |---|---|
-| `<title>`, `og:title`, `twitter:title` | `seo.titulo`. En `/privacidad`: "Política de privacidad – \<título\>" |
+| `<title>`, `og:title`, `twitter:title` | `seo.titulo`. En `/privacidad`: "Política de privacidad – \<título\>". En `/aviso-legal`: "Aviso legal – \<título\>" |
 | `description`, `og:description`, `twitter:description` | `seo.descripcion` |
 | `og:image`, `twitter:image` | `<origen>/media/<seo.imagen>` |
-| `og:url`, `canonical` | `<origen>/` o `<origen>/privacidad` |
+| `og:url`, `canonical` | `<origen>/`, `<origen>/privacidad` o `<origen>/aviso-legal` |
 | `og:type`, `og:locale`, `twitter:card` | `website`, `es_AR` y `summary_large_image` |
 
 - **Origen:** `ALLOWED_ORIGIN`, el mismo de la API del panel. Hasta el #35 está vacío en producción, así que en `npm run preview` las direcciones salen sin dominio.
-- **Si KV falla o el SEO guardado no valida**, se usa el de `ejemplo.json`. El visitante nunca ve un error por esto.
-- **Sin `ETag` en esas dos páginas:** el de `index.html` no cambia cuando se edita el SEO, y con un 304 el navegador o un buscador se quedarían con los datos viejos. Por eso el Worker pide el archivo sin condiciones y responde siempre completo.
-- **El resto del HTML** (`/admin` y direcciones que no existen, que muestran el inicio) lleva `<meta name="robots" content="noindex, nofollow">` y ningún dato de SEO.
+- **Si KV falla, o el SEO no se guardó o no valida**, se usa el de `ejemplo.json`, también en producción: solo tiene el nombre del estudio y una descripción general. El visitante nunca ve un error por esto.
+- **HTML sin `ETag`:** el de `index.html` no cambia cuando se edita el SEO, y con un 304 el navegador o un buscador se quedarían con los datos viejos. Por eso el Worker pide el archivo sin las cabeceras del visitante y responde siempre completo.
+- **El resto del HTML** (`/admin` y la página 404) lleva `<meta name="robots" content="noindex, nofollow">` y ningún dato de SEO.
+- **Datos estructurados:** `/` lleva además un JSON-LD de tipo `ProfessionalService`, con el nombre del estudio, la descripción, la dirección del sitio y la imagen del SEO. No tiene domicilio ni teléfonos: el estudio no publica un domicilio, y los teléfonos están en otra sección, que costaría una lectura más de KV por visita.
+- **`/sitemap.xml`:** las tres páginas, cada una con la fecha del último guardado de sus secciones. Existe solo en producción y con `ALLOWED_ORIGIN` cargado.
 
 **Indexación por entorno:**
 
 | | Producción | Cualquier otro entorno |
 |---|---|---|
-| `X-Robots-Tag: noindex, nofollow` | Solo `/admin` | Todas las respuestas |
-| `robots.txt` | Todo, salvo `/admin` y `/api` | Nada |
+| `X-Robots-Tag: noindex, nofollow` | `/admin` y `/api` | Todas las respuestas |
+| `robots.txt` | Todo, salvo `/admin` y `/api`, con `/api/content` permitido | Nada |
+
+**Por qué `robots.txt` permite `/api/content`:** Google ejecuta el JavaScript de la página, pero no pide lo que `robots.txt` le bloquea. Sin ese permiso vería "No pudimos cargar el sitio" en lugar del contenido. El JSON no aparece en los resultados porque lleva `noindex`.
 
 Se compara `ENVIRONMENT` con `production` exacto: vacío o mal escrito también bloquea. No hay `robots.txt` ni `_headers` en `public/`: los de la maqueta bloqueaban todo, siempre.
 
@@ -471,19 +504,19 @@ Las rutas del panel van en `worker/routes/admin.ts`, que exige la sesión de Acc
 
 | Ruta | Quién | Respuesta | Caché |
 |---|---|---|---|
-| `GET /api/content` | Cualquiera | El documento completo, armado con las 8 secciones | 30 segundos |
+| `GET /api/content` | Cualquiera | El documento completo, armado con las 9 secciones | 30 segundos en el navegador y, en producción, otros 30 en Cloudflare ([Caché del contenido](#caché-del-contenido)) |
 | `GET /api/admin/me` | Panel | `{ email, nombre }`. `nombre` sale de `ADMIN_NAMES`, o es `null` | Nunca |
 | `GET /api/admin/soporte` | Panel | `{ soporte: { whatsapp, email } }`, de `SUPPORT_CONTACT`, o `{ soporte: null }` si no valida | Nunca |
-| `GET /api/admin/content` | Panel | `{ secciones: [{ seccion, data, hash }] }`, las 8 en orden | Nunca |
+| `GET /api/admin/content` | Panel | `{ secciones: [{ seccion, data, hash }] }`, las 9 en orden | Nunca |
 | `GET /api/admin/content/:seccion` | Panel | `{ seccion, data, hash }` de esa sección. Una sección que no existe da 404 | Nunca |
 | `GET /api/admin/resumen` | Panel | `{ secciones: [{ seccion, updatedAt, updatedBy }] }`. Los dos datos son `null` si la sección nunca se guardó | Nunca |
 | `PUT /api/admin/content/:seccion` | Panel | `{ hash }` de lo guardado | Nunca |
 | `GET /api/admin/versions` | Panel | `{ versions: [{ versionId, seccion, updatedAt, updatedBy }] }`, de más nueva a más vieja | Nunca |
 | `POST /api/admin/media?uso=<uso>` | Panel | `201 { clave }` de la imagen guardada en R2. Ver [Subida de imágenes](#subida-de-imágenes) | Nunca |
 
-- **Secciones:** `portada`, `servicios-juridicos`, `servicios-contables`, `nosotras`, `profesionales`, `contacto-footer`, `seo` y `privacidad`. Ver [Cómo se guarda](#cómo-se-guarda).
+- **Secciones:** `portada`, `servicios-juridicos`, `servicios-contables`, `nosotras`, `profesionales`, `contacto-footer`, `seo`, `privacidad` y `aviso-legal`. Ver [Cómo se guarda](#cómo-se-guarda).
 - **`updatedBy`:** el nombre de `ADMIN_NAMES` si la persona está ahí; si no, su mail.
-- **`versions`:** con `?seccion=portada`, las de esa sección, hasta 5. Sin el parámetro, las de todas las secciones juntas, hasta 40. Una sección que no existe da 400.
+- **`versions`:** con `?seccion=portada`, las de esa sección, hasta 5. Sin el parámetro, las de todas las secciones juntas, hasta 45. Una sección que no existe da 400.
 
 El PUT recibe `{ hash, data }`: los datos de la sección y el `hash` que devolvió `GET /api/admin/content`, que indica sobre qué versión se editó. Una sección que nunca se guardó también tiene `hash`: el de su parte del contenido de ejemplo.
 
@@ -518,20 +551,26 @@ Controles, en orden:
 | Envío del mail | 502, con un mensaje que sugiere WhatsApp |
 
 - **El límite va antes de validar,** para que un envío inválido también cuente como intento. La clave es la IP (`CF-Connecting-IP`), que no se registra. Cloudflare cuenta por ubicación y en periodos de 60 s: es un freno, no un conteo exacto.
-- **Un reintento no manda dos mails:** el token de Turnstile sirve una sola vez, así que un segundo envío con el mismo token da 400.
+- **La misma petición no manda dos mails:** el token de Turnstile sirve una sola vez, así que repetirla da 400. **Un reintento a mano sí puede duplicar:** después de cada intento el widget entrega un token nuevo, y si lo que se perdió fue la respuesta, el primer mail ya había salido. Se acepta: es mejor recibir una consulta dos veces que perderla.
 - **Capas:** la ruta (`worker/routes/contact.ts`) suma los middlewares; el controller arma el service con lo que hay en `c.env`; el service (`contact-service.ts`) valida, verifica Turnstile y envía; `turnstile-verifier.ts` y `email-sender.ts` hablan con Cloudflare y con Google; `contact-email.ts` y `mime.ts` arman el mail, sin efectos.
 - **El mail:** asunto "Consulta web – Área jurídica" o "Consulta web – Área contable", con los datos de la persona en texto plano y en HTML. En el HTML se escapa todo lo que escribió. `Reply-To` es el email de la persona, así que "Responder" le contesta directo.
+- **Constancia de aceptación:** el mail termina con la fecha y la hora en que la persona aceptó, puestas por el Worker, y la versión publicada de la política de privacidad y del aviso legal (`acceptance.ts`). La versión es la fecha del último guardado de cada sección, leída de KV después de verificar Turnstile. Si KV falla, el mail sale igual y aclara que no se pudo consultar la versión: es peor perder la consulta. Si un texto cambió mientras la persona tenía la página abierta, figura la versión publicada al enviar, no la que leyó.
 - **Encabezados:** los acentos van codificados (RFC 2047) y cualquier salto de línea en un encabezado se rechaza antes de armar el mail. El esquema ya rechaza el nombre con saltos de línea; el control del MIME es una segunda barrera.
 - **`EmailSender`:** el tipo que usa el service. Hay dos: `createGmailSender`, el real, y `createFakeSender`, que no manda nada y registra solo el área. El falso se usa en los tests y en local con `DEV_FAKE_EMAIL=true`; con cualquier otro `ENVIRONMENT`, esa variable no tiene efecto.
+
+**Tiempo máximo:** cada llamada a Turnstile, al token de Google y a Gmail se corta a los 10 s (`EXTERNAL_TIMEOUT_MS`) y da el mismo 502. Las tres suman 30 s como máximo, menos que los 45 s que espera el navegador, así la persona recibe la respuesta del Worker. Si lo que se cortó fue el envío, Gmail pudo haberlo aceptado igual: es el mismo caso del reintento a mano.
 
 Cuando el envío falla, además de la línea de la petición se registra una con el id, la ruta y uno de estos códigos, nunca con datos de la consulta:
 
 | `errorCode` | Qué pasó | Qué revisar |
 |---|---|---|
+| `turnstile_config_failed` | Falta `TURNSTILE_SECRET_KEY` o Cloudflare la rechazó | El secreto, y que sea del mismo widget que la clave pública |
+| `turnstile_unreachable` | Turnstile no respondió a tiempo o respondió con un error. Lleva el `status` si hubo respuesta | Si se repite, el estado de Cloudflare |
 | `email_config_failed` | Falta alguno de los `GMAIL_*` | Los secretos del entorno |
-| `email_token_failed` | Google rechazó el token de actualización. Lleva el `status` | Que la contraseña del Gmail remitente no haya cambiado y que la app de Google Cloud siga en Producción. Si no, generar otro token ([implementacion.md](implementacion.md)) |
+| `email_token_failed` | Google rechazó el token de actualización o no respondió. Lleva el `status` si hubo respuesta | Que la contraseña del Gmail remitente no haya cambiado y que la app de Google Cloud siga en Producción. Si no, generar otro token ([implementacion.md](implementacion.md)) |
 | `email_send_failed` | Gmail rechazó el mail o no respondió. Lleva el `status` si hubo respuesta | El tope diario de Gmail o una caída de Google |
 | `email_header_rejected` | Un encabezado traía un salto de línea | Nada: el esquema ya debería haberlo frenado |
+| `contact_failed` | Un error no previsto al verificar o al enviar | El código: no debería pasar |
 | `invalid_contact_emails` | `CONTACT_EMAILS` no es un JSON con un mail válido en `juridica` y en `contable` | El secreto |
 
 ### Envío de las consultas
@@ -577,6 +616,7 @@ El manejador de errores lo convierte en la respuesta, siempre con el mismo forma
 | `unsupportedMediaType` | 415 | `unsupported_media_type` |
 | `tooManyRequests` | 429 | `too_many_requests` |
 | `badGateway` | 502 | `bad_gateway` |
+| `incompleteContent` | 500 | `content_incomplete`: falta guardar alguna sección (ver [Cómo se guarda](#cómo-se-guarda)) |
 | Cualquier otro error | 500 | `internal_error` |
 
 El mensaje lo ve la persona que usa el sitio: sin detalles internos ni datos personales.
@@ -608,7 +648,60 @@ Una línea JSON por petición:
 - `durationMs` puede dar 0 en Cloudflare: ahí el reloj avanza solo cuando el Worker espera algo externo, como KV.
 - En `npm run dev` también aparecen los archivos internos de Vite, porque todo pasa por el Worker.
 
+**Dónde se ven:** en producción se guardan en Cloudflare (`observability` en `wrangler.jsonc`), en el panel del Worker, sección Observability. El plan gratuito los conserva pocos días y **no avisa a nadie**: si el formulario falla, hay que entrar a mirar. Alcanza con buscar por `errorCode`.
+
 Qué no se registra y por qué: [seguridad.md](seguridad.md#errores-y-logs).
+
+### Caché del contenido
+
+En producción, `GET /api/content` pasa por `worker/middlewares/edge-cache.ts`, que guarda la respuesta 30 s con la [Cache API](https://developers.cloudflare.com/workers/runtime-apis/cache/) de Cloudflare. Así, muchas visitas seguidas cuestan una sola lectura de KV.
+
+- **La query no cuenta:** la clave es la dirección sin query. Agregar `?x=1` no esquiva la caché.
+- **Solo se guardan respuestas correctas.** Un error no queda pegado.
+- **Si la caché falla,** se lee de KV como siempre.
+- **Cada respuesta lleva su propio `X-Request-Id`** y las cabeceras de seguridad, aunque el contenido salga de la caché.
+- **Es por ubicación:** cada centro de datos de Cloudflare tiene la suya.
+- **Necesita dominio propio:** en una dirección `workers.dev` la Cache API no guarda nada, y el sitio funciona igual, sin caché.
+- **El panel no la usa:** siempre lee lo último de KV.
+
+### Velocidad de carga
+
+- **Archivos del build (`/assets/`):** se guardan un año en el navegador (`immutable`). Su nombre cambia cuando cambia su contenido, así que nunca queda uno viejo. Los de `public/`, que conservan el nombre, se revalidan en cada visita.
+- **Foto de la portada:** el Worker agrega al HTML de `/` un `preload` para cada tamaño (`worker/controllers/preload-html.ts`), y el navegador baja solo el que le corresponde. Sin eso, la foto recién se pide después de bajar el JavaScript y el contenido. Cuesta una lectura más de KV por visita. Si esa lectura falla, la página sale igual, sin precarga.
+- **El corte entre celular y escritorio** es `PORTADA_MOVIL_MEDIA`, en `shared/media.ts`: lo usan la precarga y `Hero.tsx`. Si fueran distintos, se bajarían las dos fotos.
+- **El `<img>` de la portada no lleva `src`, a propósito:** las dos fotos van en `<source>`. React crea el `<img>` antes de ponerlo en el `<picture>`, y con `src` Safari bajaba también la foto de escritorio en el celular.
+- **El contenido no se precarga.** Se probó: no mejoraba los tiempos, y WebKit, el motor de Safari, pedía `/api/content` dos veces en las pruebas.
+- **Turnstile se carga al acercarse al formulario** (`useNearScreen`, a 1000 px). Es más de la mitad de lo que bajaba cada visita: 328 KB de 571.
+
+Medido con Lighthouse en modo celular, sobre `npm run preview` con compresión (diciembre de 2026):
+
+| | Antes | Después |
+|---|---|---|
+| Rendimiento | 94 a 99 | 99 a 100 |
+| Aparece la foto de portada (LCP) | 2,2 a 2,7 s | 1,7 a 1,9 s |
+| Descarga inicial | 571 KB | 243 KB |
+
+### Respaldo diario
+
+Una tarea programada ([Cron Trigger](https://developers.cloudflare.com/workers/configuration/cron-triggers/)) corre en el mismo Worker todos los días a las 06:00 UTC, las 3 de la mañana en Argentina. Está solo en `env.production`. Entra por `scheduled` en `worker/index.ts` y sigue las capas de siempre: `backup-controller.ts`, `backup-service.ts` y los repositorios.
+
+**No está en la especificación.** Se agregó porque las 5 versiones por sección viven en el mismo KV que el contenido: si se borra ese KV, se pierden juntas.
+
+Qué guarda en el bucket `BACKUPS`, separado del de las imágenes:
+
+- **`contenido/<fecha>.json`:** las secciones guardadas, una entrada por clave de KV. Es el formato de `wrangler kv bulk put`, así que se restaura con un comando, sin un script. Una sección que nunca se guardó no aparece.
+- **`media/<clave>`:** las imágenes. Se copian solo las que faltan, y nunca se borran.
+
+Qué garantiza:
+
+1. **Primero el contenido, después las imágenes y al final la limpieza.** Si falla un paso, los siguientes no corren. Un fallo nunca borra respaldos.
+2. **Con KV vacío no escribe nada:** es una señal de que algo se borró, y se registra como error.
+3. **Conserva los 30 más nuevos** (`MAX_BACKUPS`), por cantidad y no por antigüedad: si la tarea deja de correr, los que hay no se vencen.
+4. **Se puede repetir:** dos veces el mismo día actualizan el mismo archivo.
+
+**Límites:** si se pierden algunas secciones y no todas, el respaldo de ese día sale incompleto; los de los días anteriores siguen enteros. Y como el bucket está en la misma cuenta de Cloudflare, no protege si se pierde la cuenta: para eso, cada tanto conviene bajar una copia.
+
+Registra una línea por día: `{"event":"backup","sections":9,"images":0}`, donde `images` son las nuevas, o un `errorCode`. Los códigos y los pasos para restaurar: [implementacion.md](implementacion.md#respaldo-y-restauración).
 
 ### Cuota
 
@@ -616,8 +709,7 @@ Cada archivo que pide el navegador cuenta como una petición. El [plan gratuito]
 
 KV también tiene su cuota en el [plan gratuito](https://developers.cloudflare.com/kv/platform/pricing/): 100.000 lecturas y 1.000 escrituras por día.
 
-- **Las lecturas las gastan los visitantes del sitio**, no el panel: cada visita hace 9, una del HTML (`seo`) y 8 de `GET /api/content`, una por sección. Si falta alguna sección, se suma una más, la de la [clave vieja](#migración-desde-el-documento-único).
-- **El techo es de unas 11.000 visitas por día.** No es lo que se espera recibir, sino el máximo antes de que KV empiece a fallar. Como el límite de peticiones llega antes, en 8.000, no es lo primero que se agota.
+- **Las lecturas las gastan los visitantes del sitio**, no el panel: sin la [caché](#caché-del-contenido), cada visita hace 11, dos del HTML (`seo` y `portada`) y 9 de `GET /api/content`, una por sección.- **El techo, sin contar la caché, es de unas 9.000 visitas por día.** No es lo que se espera recibir, sino el máximo antes de que KV empiece a fallar. Como el límite de peticiones llega antes, en 8.000, no es lo primero que se agota.
 - **El panel casi no gasta:** guardar una sección son dos escrituras, más los borrados de versiones viejas.
 
 Si el sitio crece, en este orden:
@@ -634,6 +726,8 @@ Si el sitio crece, en este orden:
 
 El entorno se elige al compilar, en `vite.config.ts`. Pasarle `--env` a `wrangler deploy` no lo cambia.
 
+**`npm run preview` se comporta como producción:** muestra el sitio solo si las 9 secciones están guardadas. Se guardan desde el panel con `npm run dev`, porque los dos usan el mismo KV local mientras el de producción no tenga `id`. Cuando lo tenga, hay que cargarle un respaldo: `npx wrangler kv bulk put <archivo> --binding CONTENT --env production --local`.
+
 Wrangler no hereda variables, secretos, KV ni R2 entre entornos: lo que se agrega va en los dos.
 
 ### Variables y recursos
@@ -642,6 +736,7 @@ Wrangler no hereda variables, secretos, KV ni R2 entre entornos: lo que se agreg
 |---|---|---|
 | `CONTENT` | KV | Contenido del sitio |
 | `MEDIA` | R2 | Imágenes. En local, el bucket se llama `estudio-integral-media` |
+| `BACKUPS` | R2 | [Respaldo diario](#respaldo-diario). En local, el bucket se llama `estudio-integral-respaldos` |
 | `ASSETS` | Archivos estáticos | Archivos del build. No existe en los tests: se pasa uno falso |
 | `ENVIRONMENT` | Variable | `local` o `production` |
 | `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` | Variable | Verificar el JWT de Cloudflare Access |
@@ -661,7 +756,7 @@ Los ids de KV y R2 y los valores vacíos de producción se completan en el #34 y
 
 ## Contenido
 
-El sitio recibe todo su contenido como un único JSON, que el Worker arma con las 8 secciones guardadas por separado (ver [Cómo se guarda](#cómo-se-guarda)). `shared/content/schema.ts` define su forma con Zod y es la fuente de verdad para el Worker y el panel: los tipos (`Content`, `Area`, `Servicio`, `Profesional`) salen de ahí y los mensajes de error ya están escritos para mostrarse en el panel.
+El sitio recibe todo su contenido como un único JSON, que el Worker arma con las 9 secciones guardadas por separado (ver [Cómo se guarda](#cómo-se-guarda)). `shared/content/schema.ts` define su forma con Zod y es la fuente de verdad para el Worker y el panel: los tipos (`Content`, `Area`, `Servicio`, `Profesional`) salen de ahí y los mensajes de error ya están escritos para mostrarse en el panel.
 
 `shared/content/ejemplo.json` tiene los textos de la maqueta. Los nombres, teléfonos y mails son de ejemplo.
 
@@ -680,7 +775,7 @@ El sitio recibe todo su contenido como un único JSON, que el Worker arma con la
 
 KV es el almacenamiento de Cloudflare: guarda pares clave → valor. No es una base de datos, así que no tiene tablas ni transacciones.
 
-Cada una de las 8 secciones del contenido tiene sus propias claves, y el panel guarda de a una sección:
+Cada una de las 9 secciones del contenido tiene sus propias claves, y el panel guarda de a una sección:
 
 | Sección | Parte del contenido |
 |---|---|
@@ -692,6 +787,7 @@ Cada una de las 8 secciones del contenido tiene sus propias claves, y el panel g
 | `contacto-footer` | `contacto` y `footer` |
 | `seo` | `seo` |
 | `privacidad` | `privacidad` |
+| `aviso-legal` | `avisoLegal` |
 
 La lista y el esquema de cada sección están en `shared/content/sections.ts`, porque los usan el Worker y el panel. Repartir el documento en secciones y volver a armarlo es trabajo solo del Worker, en `worker/models/content-sections.ts`.
 
@@ -707,7 +803,7 @@ La lista y el esquema de cada sección están en `shared/content/sections.ts`, p
 Al guardar una sección, en este orden:
 
 1. Se valida con el esquema de la sección: en el middleware y otra vez en el service.
-2. Si los datos son idénticos a los publicados, se devuelve ese hash sin escribir nada.
+2. Si los datos son idénticos a los publicados, se devuelve ese hash sin escribir nada. Si la sección nunca se guardó, se escribe aunque sean iguales al ejemplo: si no, no habría forma de publicarla.
 3. Se compara el `hash` recibido con el de la sección guardada. Si no coinciden, 409.
 4. Se escribe la versión nueva en el historial.
 5. Se reemplaza `content:<sección>:current`. **Recién acá se publica.**
@@ -719,27 +815,23 @@ Qué pasa si algo falla:
 - **En el paso 6:** el guardado vale. El siguiente guardado de esa sección completa la limpieza.
 - **Se pierde la respuesta y se reintenta:** por el paso 2, se devuelve el mismo hash, sin duplicar la versión ni dar conflicto.
 
-Una sección que todavía no se guardó se sirve con su parte de `ejemplo.json`.
+**Una sección que todavía no se guardó:**
 
-**Lecturas:** `GET /api/content` lee las 8 claves en paralelo y arma el documento. El HTML de `/` y `/privacidad` lee solo `content:seo:current`.
+- **En el panel**, arranca con su parte de `ejemplo.json`, en todos los entornos.
+- **En el sitio local**, también se muestra el ejemplo.
+- **En el sitio de producción**, `GET /api/content` responde 500 con `content_incomplete` y se ve "No pudimos cargar el sitio", hasta que estén guardadas las 9. Es preferible a publicar profesionales, teléfonos y textos legales de ejemplo. Lo decide `createPublicContentRepository`: solo `ENVIRONMENT=local` habilita el ejemplo.
 
-**Demora:** KV tiene consistencia eventual. Un cambio puede tardar alrededor de un minuto en verse en todas las ubicaciones de Cloudflare, más los 30 segundos de caché del navegador. Por eso, al guardar, el panel dice "Listo, ya está publicado. Suele verse en segundos, en algunos casos puede tardar hasta un minuto." Se evaluó pasar a D1 para que se viera al instante, y la desarrolladora decidió seguir con KV: el sitio se lee mucho más de lo que se edita, y KV está pensado para ese uso.
+**Lecturas:** `GET /api/content` lee las 9 claves en paralelo y arma el documento. El HTML de `/privacidad` y el de `/aviso-legal` leen solo `content:seo:current`, y el de `/`, también `content:portada:current`, para [precargar la foto](#velocidad-de-carga).
+
+**Demora:** KV tiene consistencia eventual. Un cambio puede tardar alrededor de un minuto en verse en todas las ubicaciones de Cloudflare, más hasta 30 segundos de la caché de Cloudflare y 30 de la del navegador. Por eso, al guardar, el panel dice "Listo, ya está publicado. Suele verse en segundos, en algunos casos puede tardar hasta dos minutos." Se evaluó pasar a D1 para que se viera al instante, y la desarrolladora decidió seguir con KV: el sitio se lee mucho más de lo que se edita, y KV está pensado para ese uso.
 
 **Caso límite: dos guardados de la misma sección dentro del mismo minuto.** Por esa misma demora, si dos personas guardan **la misma** sección con menos de un minuto de diferencia, las dos pueden ver el hash anterior, y queda publicado el último guardado sin que el primero reciba el 409. Se acepta porque son dos editoras que guardan pocas veces, y porque las dos versiones quedan en el historial. Con secciones distintas esto no pasa. Un control estricto necesitaría otro servicio, que la especificación no incluye.
 
-#### Migración desde el documento único
+#### Cambios en el esquema
 
-Hasta el #60, todo el contenido estaba en una sola clave, `content:current`. La migración es automática: no hay que correr nada.
+**Al agregar un campo obligatorio o cambiar su formato:** lo que ya está guardado queda con la forma anterior, y no se valida al leer. Hay que agregarlo como opcional o actualizar antes lo guardado.
 
-- Al leer una sección que no tiene `content:<sección>:current`, el Worker busca `content:current`. Si existe y valida, copia la parte de esa sección con el mismo `versionId`, la misma fecha y la misma autora, y la escribe como versión y como publicada.
-- Las claves salen de esos datos, así que repetir la migración escribe exactamente lo mismo y no duplica versiones.
-- `GET /api/content` lee `content:current` una sola vez, aunque falten las 8 secciones.
-- `content:current` y las versiones `content:v:…` no se borran: quedan sin uso, como respaldo.
-- Si `content:current` no valida, por ejemplo porque se guardó en local antes del #17, no se migra y cada sección muestra su parte del ejemplo.
-
-Para comprobarla en local: abrir el sitio con `npm run dev` y listar las claves con `npx wrangler kv key list --binding CONTENT --local`. Tienen que aparecer las 8 claves `content:<sección>:current`.
-
-**Al agregar un campo obligatorio al esquema o cambiar su formato:** lo que ya está guardado queda con la forma anterior, y no se valida al leer. Hay que agregarlo como opcional o actualizar antes lo guardado.
+**Al agregar una sección con el sitio ya publicado:** hasta que se guarde, el sitio entero responde `content_incomplete`. Antes de desplegar, hay que cargar en KV su clave `content:<sección>:current`, con el mismo formato que las demás y con `wrangler kv bulk put`, como en [una restauración](implementacion.md#restaurar-el-contenido).
 
 **Si guardaste contenido en local antes del #17**, quedó sin `portada.imagenMovil` y con la privacidad como texto plano. Para volver al contenido de ejemplo, detener `npm run dev` y borrar la carpeta `.wrangler/state/`. Se pierde todo lo guardado en el KV y el R2 locales: después, correr `npm run media:local`. En producción todavía no hay nada guardado.
 
@@ -748,11 +840,13 @@ Para comprobarla en local: abrir el sitio con `npm run dev` y listar las claves 
 - La sección `contacto-pie` pasó a llamarse `contacto-footer`, y su campo `pie`, `footer`. Lo guardado en `content:contacto-pie:*` ya no se lee, y la sección muestra el ejemplo hasta que se vuelva a guardar.
 - `profesionales` pasó de una lista a `{ juridica, contable }`. Lo guardado como lista no valida y rompe el sitio local.
 
-Se resuelve igual que arriba: detener `npm run dev`, borrar `.wrangler/state/` y correr `npm run media:local`. Un `content:current` viejo, con `pie` o con la lista, tampoco valida, así que no se migra y cada sección muestra su parte del ejemplo.
+Se resuelve igual que arriba: detener `npm run dev`, borrar `.wrangler/state/` y correr `npm run media:local`.
+
+**Si solo guardaste contenido en local antes del #60**, está en `content:current`, una clave única que ya no se lee: cada sección muestra el ejemplo hasta que se guarde.
 
 ### Texto con formato
 
-`privacidad.texto` no es un texto plano: es el JSON que produce Tiptap, el editor del panel (ver [Privacidad](#privacidad)). Lo define `shared/content/rich-text.ts` y lo muestra `RichText`.
+`privacidad.texto` y `avisoLegal.texto` no son texto plano: son el JSON que produce Tiptap, el editor del panel (ver [Privacidad y aviso legal](#privacidad-y-aviso-legal)). Lo define `shared/content/rich-text.ts` y lo muestra `RichText`.
 
 | Admite | No admite |
 |---|---|
@@ -766,7 +860,7 @@ Se resuelve igual que arriba: detener `npm run dev`, borrar `.wrangler/state/` y
 - **Largo:** hasta 30.000 caracteres, contando solo el texto.
 - **Para admitir algo nuevo:** sumarlo en el esquema, en `RichText` y en el editor del panel (`rich-text-extensions.ts` y `RICH_TEXT_FORMATS`). Si falta en `RichText`, TypeScript avisa.
 
-El texto de `ejemplo.json` es provisorio. El definitivo lo escribe la abogada del estudio.
+Los dos textos de `ejemplo.json` son provisorios, y lo dicen. Los definitivos los escribe la abogada del estudio.
 
 **Por qué Tiptap.** Los tres editores evaluados son de código libre (diciembre de 2026):
 
@@ -889,6 +983,8 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 - **En escritorio, la foto de cada profesional mide hasta 360 px de ancho.** En la maqueta ocupa todo el ancho de la tarjeta, pero en 4:5 no entraba en la pantalla. En el celular sí va a todo el ancho, como pide la especificación.
 - **En escritorio, la portada ocupa el 80 % del alto de la pantalla**, con un máximo de 640 px, y crece solo si el texto no entra. La maqueta la fija en 780 px; la desarrolladora la bajó porque era demasiado alta. En el celular mide 560 px, o el alto de la pantalla si es menor.
 - **El logo es `public/logo.webp`**, hecho a partir de `apple-touch-icon.png`, que sigue en PNG porque iOS lo necesita así. Es la versión para fondos oscuros: sin fondo y con los trazos azules pasados a blanco, porque no se verían sobre el encabezado ni el footer. Mide 137 × 121 px; para mostrarlo más grande hace falta el original del logo, idealmente en SVG.
+- **Íconos para Android:** `icon-192.webp`, `icon-512.webp` e `icon-maskable-512.webp`, hechos a partir del logo original de 1254 px, que no está en el repositorio. El *maskable* tiene más margen porque Android lo recorta en círculo. Los declara `public/manifest.webmanifest`, con `display: browser`: el acceso directo abre el sitio en el navegador, no como una aplicación.
+- **`theme-color` es `night-900`:** la barra del navegador en el celular toma el color de la portada.
 - **Fondo azul detrás del rebote en el celular:** `html` es `night-900` y `body`, crema, con al menos el alto de la pantalla. Al tirar más allá del principio o del final, iPhone muestra el fondo de `html`: así asoma azul, como la portada y el footer, y no una franja crema. El rebote es el del sistema, no hay código que lo produzca. Si el panel (#22) necesita otro color, se cambia ahí.
 - **Los enlaces del footer y de Contacto están más separados que en la maqueta**, porque cada uno ocupa 44 px de alto para poder tocarlo bien.
 - **Nombre accesible de los botones de WhatsApp del menú:** "Comunicate con el área legal por WhatsApp", en lugar del ejemplo del #14 ("Escribir por WhatsApp al área legal"). WCAG 2.5.3 pide que contenga el texto visible, para que funcione el control por voz.
@@ -915,7 +1011,9 @@ Cada test va al lado del archivo que prueba: `App.tsx` y `App.test.tsx`.
 - **Errores de los formularios a 15 px,** con `field-error`. Lo pidió la desarrolladora: al tamaño del texto normal competían con el campo. Se aplicó en el sitio y en el panel.
 - **Cambios respecto de la maqueta en el formulario:** la verificación antispam (Turnstile) va antes del botón, porque la pide la especificación y la maqueta no la tiene; y el enlace a la política de privacidad se abre en otra pestaña, porque ahora es una página aparte y así no se pierde lo escrito.
 - **`area` y `consentimiento` aceptan cualquier texto y cualquier booleano en la entrada,** y recién después exigen el área válida y el `true`: así el formulario puede empezar sin área elegida y con la casilla sin marcar, con tipos que coinciden con los de react-hook-form.
-- **Sin texto de ayuda dentro del editor vacío:** necesitaba otra dependencia (`@tiptap/extension-placeholder`), y la política de privacidad es obligatoria: nunca está vacía.
+- **Sin texto de ayuda dentro del editor vacío:** necesitaba otra dependencia (`@tiptap/extension-placeholder`), y los dos textos legales son obligatorios: nunca están vacíos.
+- **Aviso legal:** no está en la especificación ni en la maqueta. Se sumó en la revisión previa al lanzamiento, con la aprobación de la desarrolladora. Tiene la misma estructura que la política de privacidad y comparte con ella la página, el editor y el límite de 30.000 caracteres (`MAX_TEXTO_LEGAL`).
+- **Sin plazo de respuesta en la confirmación del formulario:** la maqueta prometía responder en 48 horas hábiles, y estaba fijo en el código. Lo sacó la desarrolladora. El único plazo que puede verse es el del texto de Contacto, que se edita desde el panel.
 - **Versiones que no son la última:**
 
 | Paquete | Versión | Motivo |

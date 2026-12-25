@@ -1,6 +1,8 @@
 import { env } from 'cloudflare:workers';
 import type { Content } from '@shared/content/schema';
-import { exampleContent } from '../models/example-content';
+import { SECCIONES, type Seccion } from '@shared/content/sections';
+import { exampleContent, exampleSections } from '../models/example-content';
+import { createContentRepository } from '../repositories/content-repository';
 
 export const example = exampleContent;
 
@@ -9,10 +11,14 @@ export const portadaTitled = (titulo: string): Content['portada'] => ({
   titulo,
 });
 
-export const contentTitled = (titulo: string): Content => ({
-  ...example,
-  portada: portadaTitled(titulo),
-});
+export async function saveExample() {
+  const repository = createContentRepository(env.CONTENT);
+  const save = async <S extends Seccion>(seccion: S) => {
+    const { hash } = await repository.getSection(seccion);
+    await repository.saveSection(seccion, exampleSections[seccion], hash, 'editora@example.com');
+  };
+  await Promise.all(SECCIONES.map((seccion) => save(seccion)));
+}
 
 export function kvWith(overrides: Partial<KVNamespace>): KVNamespace {
   return new Proxy(env.CONTENT, {

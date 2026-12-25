@@ -2,7 +2,7 @@ import * as z from 'zod';
 import { textoConFormato } from './rich-text';
 
 export const MAX_SERVICIOS_POR_AREA = 20;
-export const MAX_PRIVACIDAD = 30_000;
+export const MAX_TEXTO_LEGAL = 30_000;
 
 const SECCION = { error: 'Falta completar esta sección.' };
 
@@ -163,9 +163,10 @@ export const contentSchema = z.object(
       SECCION,
     ),
     privacidad: z.object(
-      { texto: textoConFormato('la política de privacidad', MAX_PRIVACIDAD) },
+      { texto: textoConFormato('la política de privacidad', MAX_TEXTO_LEGAL) },
       SECCION,
     ),
+    avisoLegal: z.object({ texto: textoConFormato('el aviso legal', MAX_TEXTO_LEGAL) }, SECCION),
   },
   { error: 'El contenido del sitio no es válido.' },
 );
