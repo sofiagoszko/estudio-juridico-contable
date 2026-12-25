@@ -47,7 +47,7 @@ interface Problem {
   area: Area;
 }
 
-interface ContactFormProps {
+export interface ContactFormProps {
   professionals: Profesionales;
   ref?: Ref<ContactFormHandle>;
   send?: SendContact;
