@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import type { Content } from '@shared/content/schema';
+import type { PublicContent } from '@shared/content/schema';
 import { PublicSite } from '@/app/PublicSite';
 import { ADMIN_PATH } from '@/config';
 import { AdminLoadingScreen } from '@/features/admin/layout/AdminLoadingScreen';
@@ -8,7 +8,7 @@ import { fetchContent } from '@/lib/content-api';
 const AdminApp = lazy(() => import('@/features/admin/AdminApp'));
 
 interface AppProps {
-  loadContent?: (signal: AbortSignal) => Promise<Content>;
+  loadContent?: (signal: AbortSignal) => Promise<PublicContent>;
 }
 
 export function App({ loadContent = fetchContent }: AppProps) {

@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import type { Area, Content, Servicio } from '@shared/content/schema';
+import type { Area, PublicContent, Servicio } from '@shared/content/schema';
 import type { ContactFormHandle } from '@/features/contact/ContactForm';
 import { ContactSection } from '@/features/contact/ContactSection';
 import { AboutSection } from '@/features/home/AboutSection';
@@ -7,7 +7,7 @@ import { Hero } from '@/features/home/Hero';
 import { ServicesSection } from '@/features/home/ServicesSection';
 import { useScrollToInitialAnchor } from '@/hooks/useScrollToInitialAnchor';
 
-export function HomePage({ content }: { content: Content }) {
+export function HomePage({ content }: { content: PublicContent }) {
   const { portada, areas, nosotras, profesionales, contacto } = content;
   const contactForm = useRef<ContactFormHandle>(null);
 

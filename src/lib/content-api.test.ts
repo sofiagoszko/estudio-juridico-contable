@@ -1,7 +1,9 @@
 import { expect, test, vi } from 'vitest';
 import { fetchContent } from '@/lib/content-api';
-import ejemplo from '@shared/content/ejemplo.json';
+import contenidoCompleto from '@shared/content/ejemplo.json';
+import { publicContentSchema } from '@shared/content/schema';
 
+const ejemplo = publicContentSchema.parse(contenidoCompleto);
 const signal = new AbortController().signal;
 const respondWith = (response: Response) => vi.fn<typeof fetch>(() => Promise.resolve(response));
 

@@ -53,7 +53,7 @@ function ContactoFooterFields() {
       <Group title="Footer">
         <TextAreaField
           label="Descripción"
-          help="Una frase corta que se ve debajo del logo, al final de cada página. Los teléfonos y mails salen de Profesionales."
+          help="Una frase corta que se ve debajo del logo, al final de cada página. Los mails salen de Profesionales."
           {...register('footer.descripcion')}
           error={errors.footer?.descripcion?.message}
           counter={counter(descripcion, maxOf(footer.shape.descripcion))}

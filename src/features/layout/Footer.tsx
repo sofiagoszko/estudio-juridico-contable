@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Content } from '@shared/content/schema';
+import type { PublicContent } from '@shared/content/schema';
 import { NOMBRE_ESTUDIO } from '@shared/sitio';
 import { Container } from '@/components/Container';
 import { Link } from '@/components/Link';
@@ -12,10 +12,9 @@ import {
   sectionHref,
   serviceGroups,
 } from '@/features/layout/navigation';
-import { telHref } from '@/utils/phone';
 
 interface FooterProps {
-  content: Pick<Content, 'areas' | 'profesionales' | 'footer'>;
+  content: Pick<PublicContent, 'areas' | 'profesionales' | 'footer'>;
   inert: boolean;
 }
 
@@ -51,18 +50,13 @@ export function Footer({ content, inert }: FooterProps) {
             </nav>
             <div className="flex min-w-0 flex-col items-start">
               <FooterTitle>Contacto</FooterTitle>
-              {contacts.map(({ area, shortLabel, telefono }) => (
+              {contacts.map(({ area, shortLabel, email }) => (
                 <p key={area} className="text-base">
                   {shortLabel}:{' '}
-                  <Link variant="footer" href={telHref(telefono)}>
-                    {telefono}
+                  <Link variant="footer" href={`mailto:${email}`}>
+                    {email}
                   </Link>
                 </p>
-              ))}
-              {contacts.map(({ area, email }) => (
-                <Link key={area} variant="footer" href={`mailto:${email}`}>
-                  {email}
-                </Link>
               ))}
             </div>
             <div className="col-span-full flex min-w-0 flex-col items-start min-[66rem]:col-span-1">

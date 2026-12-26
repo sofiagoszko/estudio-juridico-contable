@@ -366,7 +366,9 @@ La guía completa, en orden: [implementacion.md](implementacion.md#publicar-el-s
 
 El enlace no envía mensajes: abre el chat con el texto escrito y la persona tiene que tocar "Enviar".
 
-**Riesgo aceptado:** el número es público. Está en el enlace, en la API pública de contenido y, como teléfono, en el footer del sitio. Un bot puede leerlo y el código no lo puede evitar.
+**Riesgo aceptado:** el número de WhatsApp no se muestra como texto en ninguna página, pero es público. Está en el enlace y en la API pública de contenido, que lo necesita para armarlo. Un bot puede leerlo y el código no lo puede evitar mientras haya enlaces de WhatsApp.
+
+**El teléfono de cada profesional no se publica:** se ve solo en el panel, y `GET /api/content` no lo entrega. Los datos que salen de la ficha se eligen uno por uno, así que un campo nuevo tampoco se publica por descuido. Hay un test.
 
 Lo que sí ayuda se configura en el teléfono de cada profesional:
 

@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import type { Content } from '@shared/content/schema';
+import type { PublicContent } from '@shared/content/schema';
 import { Section } from '@/components/Section';
 import { ContactDetails } from '@/features/contact/ContactDetails';
 import type { ContactFormHandle } from '@/features/contact/ContactForm';
@@ -7,8 +7,8 @@ import { LazyContactForm } from '@/features/contact/LazyContactForm';
 import { ANCHORS } from '@/features/layout/navigation';
 
 interface ContactSectionProps {
-  contact: Content['contacto'];
-  professionals: Content['profesionales'];
+  contact: PublicContent['contacto'];
+  professionals: PublicContent['profesionales'];
   formRef?: Ref<ContactFormHandle>;
 }
 

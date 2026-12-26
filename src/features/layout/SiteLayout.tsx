@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import type { Content } from '@shared/content/schema';
+import type { PublicContent } from '@shared/content/schema';
 import { Footer } from '@/features/layout/Footer';
 import { Header } from '@/features/layout/Header';
 import { ANCHORS } from '@/features/layout/navigation';
 
 interface SiteLayoutProps {
-  content: Pick<Content, 'areas' | 'profesionales' | 'footer'>;
+  content: Pick<PublicContent, 'areas' | 'profesionales' | 'footer'>;
   solidHeader?: boolean;
   children: ReactNode;
 }

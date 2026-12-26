@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import type { Profesionales } from '@shared/content/schema';
 import { Link } from '@/components/Link';
 import { CONTACT_AREAS } from '@/config';
-import { telHref } from '@/utils/phone';
 
 interface ContactDetailsProps {
   professionals: Profesionales;
@@ -16,14 +15,11 @@ export function ContactDetails({ professionals, schedule }: ContactDetailsProps)
       className="flex min-w-0 flex-[4_1_18.75rem] flex-col gap-7"
     >
       {CONTACT_AREAS.map(({ area, title }) => {
-        const { nombre, telefono, email } = professionals[area];
+        const { nombre, email } = professionals[area];
 
         return (
           <DetailBlock key={area} title={title}>
             <p className="text-body-sm">{nombre}</p>
-            <Link variant="contact" href={telHref(telefono)}>
-              {telefono}
-            </Link>
             <Link variant="contact" href={`mailto:${email}`}>
               {email}
             </Link>
