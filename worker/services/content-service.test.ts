@@ -1,9 +1,9 @@
 import { reset } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
-import { contentSchema } from '@shared/content/schema';
+import { publicContentSchema } from '@shared/content/schema';
 import { afterEach, expect, test } from 'vitest';
 import { createContentRepository } from '../repositories/content-repository';
-import { example, portadaTitled } from '../test/content';
+import { example, portadaTitled, publicExample } from '../test/content';
 import { createContentService } from './content-service';
 
 const LAURA = 'laura@example.com';
@@ -17,7 +17,7 @@ afterEach(async () => {
 const hashOf = async (seccion: 'portada' | 'seo') => (await repository.getSection(seccion)).hash;
 
 test('sin datos guardados publica el ejemplo', async () => {
-  expect(await service.getPublished()).toEqual(example);
+  expect(await service.getPublished()).toEqual(publicExample);
 });
 
 test('arma el documento completo con lo guardado en cada sección, y valida', async () => {
@@ -31,8 +31,8 @@ test('arma el documento completo con lo guardado en cada sección, y valida', as
 
   const published = await service.getPublished();
 
-  expect(contentSchema.parse(published)).toEqual({
-    ...example,
+  expect(publicContentSchema.parse(published)).toEqual({
+    ...publicExample,
     portada: portadaTitled('Estudio nuevo'),
     seo: { ...example.seo, titulo: 'Otro' },
   });

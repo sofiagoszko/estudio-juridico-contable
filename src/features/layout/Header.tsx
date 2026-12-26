@@ -1,4 +1,4 @@
-import type { Content } from '@shared/content/schema';
+import type { PublicContent } from '@shared/content/schema';
 import { Container } from '@/components/Container';
 import { HEADER_SOLID_AFTER_PX } from '@/config';
 import { DesktopNav } from '@/features/layout/DesktopNav';
@@ -8,7 +8,7 @@ import { serviceGroups } from '@/features/layout/navigation';
 import { useScrolled } from '@/hooks/useScrolled';
 
 interface HeaderProps {
-  content: Pick<Content, 'areas' | 'profesionales'>;
+  content: Pick<PublicContent, 'areas' | 'profesionales'>;
   solid: boolean;
   menuOpen: boolean;
   onMenuOpenChange: (open: boolean) => void;

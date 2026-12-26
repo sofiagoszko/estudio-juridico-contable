@@ -1,4 +1,4 @@
-import type { Area, Profesional } from '@shared/content/schema';
+import type { Area } from '@shared/content/schema';
 import { type DatosSecciones, seccionSchemas } from '@shared/content/sections';
 import { whatsappDeProfesional } from '@shared/whatsapp';
 import { useEffect, useState } from 'react';
@@ -16,7 +16,8 @@ import { useSaveStatus } from '@/features/admin/sections/useSectionSave';
 type ProfesionalesValues = DatosSecciones['profesionales'];
 
 const PROFESIONAL_SHAPE = seccionSchemas.profesionales.shape.juridica.shape;
-const isField = (key: string): key is keyof Profesional => key in PROFESIONAL_SHAPE;
+type Field = keyof typeof PROFESIONAL_SHAPE;
+const isField = (key: string): key is Field => key in PROFESIONAL_SHAPE;
 const FIELDS = Object.keys(PROFESIONAL_SHAPE).filter(isField);
 
 export function ProfesionalesPage({ title }: { title: string }) {
@@ -35,7 +36,7 @@ function ProfessionalTabs() {
   const status = useSaveStatus();
   const [active, setActive] = useState<Area>(CONTACT_AREAS[0].area);
   const [seenStatus, setSeenStatus] = useState(status);
-  const [errorToFocus, setErrorToFocus] = useState<{ path: `${Area}.${keyof Profesional}` }>();
+  const [errorToFocus, setErrorToFocus] = useState<{ path: `${Area}.${Field}` }>();
 
   // Un error al guardar puede quedar en la pestaña que no se ve: se pasa a esa pestaña.
   if (status !== seenStatus) {
@@ -122,7 +123,7 @@ function ProfessionalFields({ area }: { area: Area }) {
         label="Teléfono"
         type="tel"
         autoComplete="off"
-        help="Se muestra en Contacto, en el footer y en la pantalla de consulta enviada. Por ejemplo, +54 9 221 555-0101."
+        help="Queda solo en el panel: no se publica en el sitio. Por ejemplo, +54 9 221 555-0101."
         {...register(`${area}.telefono`)}
         error={fieldErrors?.telefono?.message}
       />

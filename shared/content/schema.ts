@@ -171,12 +171,22 @@ export const contentSchema = z.object(
   { error: 'El contenido del sitio no es válido.' },
 );
 
+const profesionalPublicoSchema = profesionalSchema.omit({ telefono: true });
+
+export const publicContentSchema = contentSchema.extend({
+  profesionales: z.object(
+    { juridica: profesionalPublicoSchema, contable: profesionalPublicoSchema },
+    SECCION,
+  ),
+});
+
 function mismoNombre(a: string, b: string): boolean {
   return a.localeCompare(b, 'es', { sensitivity: 'base' }) === 0;
 }
 
 export type Content = z.infer<typeof contentSchema>;
+export type PublicContent = z.infer<typeof publicContentSchema>;
 export type Area = 'juridica' | 'contable';
 export type Servicio = z.infer<ReturnType<typeof servicioDe>>;
-export type Profesional = z.infer<typeof profesionalSchema>;
-export type Profesionales = Content['profesionales'];
+export type Profesional = z.infer<typeof profesionalPublicoSchema>;
+export type Profesionales = PublicContent['profesionales'];

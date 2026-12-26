@@ -155,6 +155,20 @@ test('envía los datos limpios con el token y muestra la confirmación con el fo
   expect(screen.getByText('juan@correo.com')).toBeVisible();
 });
 
+test('la confirmación ofrece el WhatsApp de las dos áreas para los temas urgentes', async () => {
+  await renderForm();
+  fillValid();
+  fireEvent.click(submitButton());
+  await screen.findByRole('heading', { name: 'Recibimos tu consulta' });
+
+  expect(
+    screen.getByRole('link', { name: 'Escribir por WhatsApp al área jurídica' }),
+  ).toHaveAttribute('href', whatsappDeProfesional(professionals.juridica));
+  expect(
+    screen.getByRole('link', { name: 'Escribir por WhatsApp al área contable' }),
+  ).toHaveAttribute('href', whatsappDeProfesional(professionals.contable));
+});
+
 test('mientras envía, el botón queda deshabilitado y un segundo envío no sale', async () => {
   let finish: (() => void) | undefined;
   const send = vi.fn<SendContact>(

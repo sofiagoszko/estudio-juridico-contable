@@ -23,15 +23,14 @@ test('enlaza las cuatro secciones', () => {
   ]);
 });
 
-test('el teléfono de cada área se puede llamar con el número completo', () => {
-  expect(screen.getByRole('link', { name: '+54 9 221 555-0101' })).toHaveAttribute(
-    'href',
-    'tel:+5492215550101',
-  );
-  expect(screen.getByRole('link', { name: '+54 9 221 555-0102' })).toHaveAttribute(
-    'href',
-    'tel:+5492215550102',
-  );
+test.each([
+  ['Jurídico', content.profesionales.juridica.email],
+  ['Contable', content.profesionales.contable.email],
+])('muestra el mail del área: %s', (label, email) => {
+  const link = screen.getByRole('link', { name: email });
+
+  expect(link).toHaveAttribute('href', `mailto:${email}`);
+  expect(link.parentElement).toHaveTextContent(`${label}: ${email}`);
 });
 
 test('enlaza la política de privacidad y el aviso legal, e informa el órgano de control', () => {

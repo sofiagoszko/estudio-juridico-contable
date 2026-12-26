@@ -1,10 +1,11 @@
 import { env } from 'cloudflare:workers';
-import type { Content } from '@shared/content/schema';
+import { type Content, publicContentSchema } from '@shared/content/schema';
 import { SECCIONES, type Seccion } from '@shared/content/sections';
 import { exampleContent, exampleSections } from '../models/example-content';
 import { createContentRepository } from '../repositories/content-repository';
 
 export const example = exampleContent;
+export const publicExample = publicContentSchema.parse(exampleContent);
 
 export const portadaTitled = (titulo: string): Content['portada'] => ({
   ...example.portada,

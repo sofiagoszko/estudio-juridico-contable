@@ -1,4 +1,4 @@
-import type { Content } from '@shared/content/schema';
+import type { PublicContent } from '@shared/content/schema';
 import { ContentErrorScreen } from '@/features/content-status/ContentErrorScreen';
 import { LoadingScreen } from '@/features/content-status/LoadingScreen';
 import { HomePage } from '@/features/home/HomePage';
@@ -9,7 +9,7 @@ import { NotFoundPage } from '@/features/not-found/NotFoundPage';
 import { useContent } from '@/hooks/useContent';
 
 interface PublicSiteProps {
-  loadContent: (signal: AbortSignal) => Promise<Content>;
+  loadContent: (signal: AbortSignal) => Promise<PublicContent>;
 }
 
 export function PublicSite({ loadContent }: PublicSiteProps) {
@@ -41,7 +41,7 @@ export function PublicSite({ loadContent }: PublicSiteProps) {
   );
 }
 
-function textPageAt(path: string, { privacidad, avisoLegal }: Content) {
+function textPageAt(path: string, { privacidad, avisoLegal }: PublicContent) {
   switch (path) {
     case PRIVACY_PATH:
       return <LegalPage title="Política de privacidad" text={privacidad.texto} />;

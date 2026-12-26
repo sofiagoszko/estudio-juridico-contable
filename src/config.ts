@@ -20,8 +20,6 @@ export const DESKTOP_MEDIA_QUERY = '(min-width: 61.3125rem)';
 export const DROPDOWN_CLOSE_DELAY_MS = 180;
 export const DROPDOWN_IGNORE_CLICK_AFTER_HOVER_MS = 700;
 
-export const COPY_FEEDBACK_MS = 4000;
-
 const TURNSTILE_TEST_SITE_KEY = '1x00000000000000000000AA';
 // Pendiente: la clave del widget real (docs/implementacion.md). Vacía, el formulario publicado no se puede enviar.
 const TURNSTILE_PRODUCTION_SITE_KEY = '';

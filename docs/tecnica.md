@@ -108,7 +108,6 @@ Están en `src/components/` y no aceptan `className`: lo que cambia se elige con
 | `Link` | Enlaces: en texto (`text`), de navegación (`nav`), acciones de tarjeta (`action`), datos de contacto (`contact`) y footer (`footer`). Todos miden 44 px de alto, salvo `text` |
 | `Card` | Tarjeta de servicio. `actions` queda siempre abajo si la tarjeta se estira |
 | `SectionLabel` | Rótulo corto arriba de un título |
-| `CopyButton` | Copia `value`. `description` completa el nombre para lectores de pantalla: "Copiar teléfono del área jurídica" |
 | `Section` | Sección con ancla, título y descripción. Ya descuenta el alto del encabezado |
 | `RichText` | Muestra un [texto con formato](#texto-con-formato) del contenido |
 | `Container` | Ancho máximo de 1200 px y margen lateral |
@@ -189,9 +188,9 @@ Está en `src/features/layout/`. `navigation.ts` define las direcciones, las anc
 
 ### Datos de contacto
 
-Teléfonos, mails y WhatsApp salen siempre de la ficha de cada profesional, en `profesionales.juridica` y `profesionales.contable`. Se muestran en Sobre nosotras, en la columna lateral de Contacto, en el footer y en el menú móvil. Un test comprueba que, al cambiar un teléfono o un mail, no quede el anterior en ningún lado.
+Los mails y los WhatsApp salen siempre de la ficha de cada profesional, en `profesionales.juridica` y `profesionales.contable`. Los mails se muestran en Sobre nosotras, en la columna lateral de Contacto y en el footer. Un test comprueba que, al cambiar un mail, no quede el anterior en ningún lado, y otro, que no aparezca ningún número.
 
-- **Enlaces para llamar:** se arman con `telHref()`, de `src/utils/phone.ts`, que quita espacios, guiones y paréntesis. No agrega el código de país: el teléfono se carga completo, como "+54 9 221 555-0101".
+- **El teléfono no se muestra en ninguna página:** publicarlo como texto podía traerles llamadas molestas a las profesionales. Es un cambio respecto de la especificación, que lo pedía en la pantalla de consulta enviada. El campo `telefono` sigue en el panel, pero `GET /api/content` no lo entrega: el sitio recibe `PublicContent`, sin ese campo, y `toPublicContent`, en `worker/models/content-sections.ts`, elige uno por uno los datos que se publican. No se usa para WhatsApp, que tiene el suyo.
 - **Nombres de las áreas en Contacto y en el footer:** están en `CONTACT_AREAS`, en `src/config.ts`.
 
 ### "Dejar un mensaje"
@@ -225,7 +224,7 @@ Está en `src/features/contact/ContactForm.tsx` y sigue `06-estados-formulario.h
 - **429, 502 o sin conexión:** un aviso arriba del botón con el mensaje del Worker y un enlace para escribir por WhatsApp a la profesional del área elegida. Lo escrito se conserva.
 - **Si se corta la conexión,** el aviso dice que no se pudo confirmar si la consulta llegó: el navegador no puede saber si se perdió el envío o solo la respuesta.
 - **Después de cualquier intento**, el widget de Turnstile se reinicia, porque cada token sirve una sola vez.
-- **Enviada:** `ContactSuccess` reemplaza al formulario, con el foco en "Recibimos tu consulta", el nombre y el email de la persona, y los teléfonos de las dos áreas. "Enviar otra consulta" vacía todo y deja el foco en el nombre.
+- **Enviada:** `ContactSuccess` reemplaza al formulario, con el foco en "Recibimos tu consulta", el nombre y el email de la persona, y un enlace de WhatsApp por área para los temas urgentes. "Enviar otra consulta" vacía todo y deja el foco en el nombre.
 
 **Turnstile:** `src/lib/turnstile.ts` carga el script de Cloudflare una sola vez, en modo explícito, y `TurnstileField` dibuja el widget en español. Se carga recién [al acercarse al formulario](#velocidad-de-carga), y su alto queda reservado para que el botón no salte. La clave de sitio está en `src/config.ts` y depende del entorno: con `npm run dev` es la de prueba de Cloudflare, que siempre aprueba, y en el build es `TURNSTILE_PRODUCTION_SITE_KEY`. **Todavía está vacía**, hasta que exista el widget real (ver [implementacion.md](implementacion.md#1-turnstile-antispam)). Así, el sitio nunca se publica sin antispam por un olvido: sin clave, el formulario muestra "No pudimos cargar la verificación" y no se envía. Lo mismo pasa en `npm run preview`.
 
@@ -504,7 +503,7 @@ Las rutas del panel van en `worker/routes/admin.ts`, que exige la sesión de Acc
 
 | Ruta | Quién | Respuesta | Caché |
 |---|---|---|---|
-| `GET /api/content` | Cualquiera | El documento completo, armado con las 9 secciones | 30 segundos en el navegador y, en producción, otros 30 en Cloudflare ([Caché del contenido](#caché-del-contenido)) |
+| `GET /api/content` | Cualquiera | El documento armado con las 9 secciones, sin el teléfono de las profesionales | 30 segundos en el navegador y, en producción, otros 30 en Cloudflare ([Caché del contenido](#caché-del-contenido)) |
 | `GET /api/admin/me` | Panel | `{ email, nombre }`. `nombre` sale de `ADMIN_NAMES`, o es `null` | Nunca |
 | `GET /api/admin/soporte` | Panel | `{ soporte: { whatsapp, email } }`, de `SUPPORT_CONTACT`, o `{ soporte: null }` si no valida | Nunca |
 | `GET /api/admin/content` | Panel | `{ secciones: [{ seccion, data, hash }] }`, las 9 en orden | Nunca |
@@ -855,7 +854,7 @@ Por ejemplo, un horario de feriados en Contacto:
 4. **Sitio:** mostrarlo en el componente que corresponda, en `src/features/`. Si es opcional, contemplar que falte.
 5. **Tests y guía:** probar el campo en el test de la pantalla y explicarlo en `docs/producto.md`, que es también la Ayuda del panel.
 
-El Worker no cambia: valida y guarda con el mismo esquema. Si el campo es una foto, se usa `ImageField` y hay que sumar su uso y sus medidas en `shared/media.ts` y en `src/config.ts`.
+El Worker no cambia: valida y guarda con el mismo esquema. La excepción es la ficha de cada profesional: para que un campo nuevo llegue al sitio hay que sumarlo en `toPublicProfessional`, en `worker/models/content-sections.ts`. Si el campo es una foto, se usa `ImageField` y hay que sumar su uso y sus medidas en `shared/media.ts` y en `src/config.ts`.
 
 ### Agregar una sección
 
@@ -863,7 +862,7 @@ Cada sección tiene su clave en KV, su pantalla y su botón Guardar. En este ord
 
 1. **`shared/content/schema.ts`:** el bloque nuevo, dentro de `contentSchema`. Y su valor en `ejemplo.json`.
 2. **`shared/content/sections.ts`:** el nombre en `SECCIONES` y su esquema en `seccionSchemas`. El nombre es parte de la clave de KV y de la dirección del panel: cambiarlo después deja sin leer lo guardado.
-3. **`worker/models/content-sections.ts`:** cómo se separa del documento (`toSections`) y cómo se vuelve a armar (`toContent`).
+3. **`worker/models/content-sections.ts`:** cómo se separa del documento (`toSections`) y cómo se arma lo que recibe el sitio (`toPublicContent`).
 4. **`worker/repositories/content-repository.ts`** (su lectura en `getAll`) **y `worker/services/content-service.ts`** (`sectionData`).
 5. **`src/config.ts`:** su nombre visible en `ADMIN_SECTIONS`. Sin esto, no aparece en el menú del panel.
 6. **`src/features/admin/`:** su pantalla, con `SectionEditor` (ver [Guardado por sección](#guardado-por-sección)), y su caso en `sectionRoute`, de `admin-routes.tsx`.

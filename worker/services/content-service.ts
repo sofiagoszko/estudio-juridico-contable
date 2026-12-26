@@ -1,4 +1,4 @@
-import type { Content } from '@shared/content/schema';
+import type { Content, PublicContent } from '@shared/content/schema';
 import {
   type DatosSecciones,
   SECCIONES,
@@ -7,7 +7,7 @@ import {
 } from '@shared/content/sections';
 import { MAX_VERSIONS } from '../config';
 import type { LegalVersions } from '../models/acceptance';
-import { toContent } from '../models/content-sections';
+import { toPublicContent } from '../models/content-sections';
 import { exampleContent } from '../models/example-content';
 import type { AllSections } from '../models/section-version';
 import { parseOrThrow } from '../models/validation';
@@ -18,8 +18,8 @@ export function createContentService(repository: ContentRepository, nameFor: Nam
   const nameOrEmail = (email: string) => nameFor(email) ?? email;
 
   return {
-    async getPublished(): Promise<Content> {
-      return toContent(sectionData(await repository.getAll()));
+    async getPublished(): Promise<PublicContent> {
+      return toPublicContent(sectionData(await repository.getAll()));
     },
 
     async getSeoOrDefault(): Promise<Content['seo']> {

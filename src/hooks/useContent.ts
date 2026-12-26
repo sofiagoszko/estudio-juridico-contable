@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Content } from '@shared/content/schema';
+import type { PublicContent } from '@shared/content/schema';
 
 type ContentState =
-  { status: 'loading' } | { status: 'error' } | { status: 'ready'; content: Content };
+  { status: 'loading' } | { status: 'error' } | { status: 'ready'; content: PublicContent };
 
 export function useContent(
-  load: (signal: AbortSignal) => Promise<Content>,
+  load: (signal: AbortSignal) => Promise<PublicContent>,
 ): ContentState & { retry: () => void } {
   const [state, setState] = useState<ContentState>({ status: 'loading' });
   const [retries, setRetries] = useState(0);

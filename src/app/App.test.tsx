@@ -157,14 +157,11 @@ test('cada enlace interno de la navegación tiene su destino en la página', asy
   expect(missing).toEqual([]);
 });
 
-test('cambiar el teléfono y el mail de una profesional los cambia en todo el sitio', () => {
+test('cambiar el mail de una profesional lo cambia en todo el sitio', () => {
   const { juridica, contable } = ejemplo.profesionales;
   const content = contentSchema.parse({
     ...ejemplo,
-    profesionales: {
-      juridica: { ...juridica, telefono: '+54 9 11 4444-5555', email: 'nuevo@example.com' },
-      contable,
-    },
+    profesionales: { juridica: { ...juridica, email: 'nuevo@example.com' }, contable },
   });
   const { container } = render(
     <SiteLayout content={content}>
@@ -181,12 +178,20 @@ test('cambiar el teléfono y el mail de una profesional los cambia en todo el si
       'mailto:nuevo@example.com',
     );
   }
-  for (const place of [contact, footer]) {
-    expect(place.getByRole('link', { name: '+54 9 11 4444-5555' })).toHaveAttribute(
-      'href',
-      'tel:+5491144445555',
-    );
-  }
   expect(container).not.toHaveTextContent('juridico@example.com');
-  expect(container).not.toHaveTextContent('+54 9 221 555-0101');
+});
+
+test('el sitio no muestra el teléfono ni el número de WhatsApp de las profesionales', () => {
+  const content = contentSchema.parse(ejemplo);
+  const { container } = render(
+    <SiteLayout content={content}>
+      <HomePage content={content} />
+    </SiteLayout>,
+  );
+
+  for (const { telefono, whatsapp } of Object.values(content.profesionales)) {
+    expect(container).not.toHaveTextContent(telefono);
+    expect(container).not.toHaveTextContent(whatsapp);
+  }
+  expect(container.querySelector('a[href^="tel:"]')).toBeNull();
 });

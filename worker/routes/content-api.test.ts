@@ -10,6 +10,7 @@ import {
   kvRecordingReads,
   kvWith,
   portadaTitled,
+  publicExample,
   saveExample,
   storedKeys,
 } from '../test/content';
@@ -85,7 +86,22 @@ describe('GET /api/content', () => {
     const response = await request('/api/content', undefined, { ENVIRONMENT: 'local' });
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual(example);
+    expect(await response.json()).toEqual(publicExample);
+  });
+
+  test('no publica el teléfono de las profesionales, que sigue en el panel', async () => {
+    await saveExample();
+
+    const published = await (await request('/api/content')).text();
+    const professionals = (await adminSections()).find(
+      ({ seccion }) => seccion === 'profesionales',
+    );
+
+    expect(published).not.toContain('telefono');
+    for (const { telefono } of Object.values(example.profesionales)) {
+      expect(published).not.toContain(telefono);
+    }
+    expect(professionals?.data).toEqual(example.profesionales);
   });
 
   test('en producción, si falta guardar una sección da error en lugar del ejemplo, hasta que se guarda', async () => {
@@ -115,7 +131,7 @@ describe('GET /api/content', () => {
 
     expect(response.headers.get('Cache-Control')).toBe('public, max-age=30');
     expect(await response.json()).toEqual({
-      ...example,
+      ...publicExample,
       portada: portadaTitled('Estudio nuevo'),
     });
   });
@@ -131,7 +147,7 @@ describe('GET /api/content', () => {
 
     expect(readsOfFirst).toBeGreaterThan(0);
     expect(reads).toHaveLength(readsOfFirst);
-    expect(await second.json()).toEqual(example);
+    expect(await second.json()).toEqual(publicExample);
     expect(second.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
     expect(second.headers.get('X-Content-Type-Options')).toBe('nosniff');
     expect(second.headers.get('X-Request-Id')).toBeTruthy();

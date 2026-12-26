@@ -93,8 +93,9 @@ Arriba hay dos pestañas: **Área jurídica** y **Área contable**. Tocá la tuy
 
 Cada área tiene siempre una profesional, por eso el área no se puede cambiar.
 
-Tu teléfono, tu WhatsApp y tu mail se cargan solo acá, y el sitio los usa en todos lados: Sobre nosotras, Contacto, el footer y el menú del celular. Si los cambiás acá, cambian en todo el sitio.
+Tu WhatsApp y tu mail se cargan solo acá, y el sitio los usa en todos lados. Si los cambiás acá, cambian en todo el sitio.
 
+- **Teléfono:** queda solo en el panel y no se publica en el sitio. Quien quiera hablarte tiene tu mail y los botones de WhatsApp, que abren el chat sin mostrar el número en la página.
 - **WhatsApp:** escribí 549, la característica sin el 0 y el número sin el 15, todo junto y sin espacios. Por ejemplo, 5492215550101. Si falta o sobra algo, el panel te avisa mientras escribís. Cuando está bien, muestra cómo queda el enlace y **Probar enlace** lo abre para que lo pruebes.
 - **Foto:** conviene una foto vertical, con la cara cerca del centro.
 
