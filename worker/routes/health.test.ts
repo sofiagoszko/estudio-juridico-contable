@@ -1,5 +1,6 @@
 import { exports } from 'cloudflare:workers';
 import { expect, test } from 'vitest';
+import '../index';
 
 test('GET /api/health responde que el Worker está activo', async () => {
   const response = await exports.default.fetch('http://localhost/api/health');

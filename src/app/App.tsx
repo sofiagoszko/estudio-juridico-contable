@@ -1,9 +1,26 @@
-import { NOMBRE_ESTUDIO } from '@shared/sitio';
+import { lazy, Suspense } from 'react';
+import type { PublicContent } from '@shared/content/schema';
+import { PublicSite } from '@/app/PublicSite';
+import { ADMIN_PATH } from '@/config';
+import { AdminLoadingScreen } from '@/features/admin/layout/AdminLoadingScreen';
+import { fetchContent } from '@/lib/content-api';
 
-export function App() {
-  return (
-    <main className="p-6">
-      <h1 className="font-serif text-3xl text-night-900">{NOMBRE_ESTUDIO}</h1>
-    </main>
-  );
+const AdminApp = lazy(() => import('@/features/admin/AdminApp'));
+
+interface AppProps {
+  loadContent?: (signal: AbortSignal) => Promise<PublicContent>;
+}
+
+export function App({ loadContent = fetchContent }: AppProps) {
+  const { pathname } = window.location;
+
+  if (pathname === ADMIN_PATH || pathname.startsWith(`${ADMIN_PATH}/`)) {
+    return (
+      <Suspense fallback={<AdminLoadingScreen />}>
+        <AdminApp />
+      </Suspense>
+    );
+  }
+
+  return <PublicSite loadContent={loadContent} />;
 }

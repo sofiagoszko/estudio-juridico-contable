@@ -1,4 +1,4 @@
-import type { Area, Profesional, Servicio } from './content/schema';
+import type { Profesional, Servicio } from './content/schema';
 
 const TRATAMIENTOS = /^(?:\p{L}+\.\s*|(?:dra?|cdora?|lic)\s+)+/iu;
 
@@ -15,25 +15,16 @@ export function mensajePorDefecto(
   return `Hola ${nombreDePila(nombre)}, quiero hacer una consulta${tema}.`;
 }
 
-export function profesionalDeArea(profesionales: Profesional[], area: Area): Profesional {
-  const profesional = profesionales.find((candidata) => candidata.area === area);
-
-  if (!profesional) {
-    throw new Error(`No hay una profesional cargada para el área "${area}".`);
-  }
-  return profesional;
-}
-
-export function whatsappDeProfesional(profesional: Profesional): string {
+export function whatsappDeProfesional(
+  profesional: Pick<Profesional, 'nombre' | 'whatsapp'>,
+): string {
   return buildWhatsappUrl(profesional.whatsapp, mensajePorDefecto(profesional));
 }
 
 export function whatsappDeServicio(
-  profesionales: Profesional[],
-  area: Area,
-  servicio: Servicio,
+  profesional: Pick<Profesional, 'nombre' | 'whatsapp'>,
+  servicio: Pick<Servicio, 'titulo' | 'mensajeWhatsapp'>,
 ): string {
-  const profesional = profesionalDeArea(profesionales, area);
   const mensajePropio = servicio.mensajeWhatsapp?.trim();
 
   return buildWhatsappUrl(

@@ -5,7 +5,7 @@ import { contentSchema } from './schema';
 type Ruta = (string | number)[];
 
 const SERVICIO: Ruta = ['areas', 'juridica', 'servicios', 0];
-const PROFESIONAL: Ruta = ['profesionales', 0];
+const PROFESIONAL: Ruta = ['profesionales', 'juridica'];
 
 function ejemploCon(ruta: Ruta, valor: unknown): unknown {
   const copia: unknown = structuredClone(ejemplo);
@@ -91,13 +91,51 @@ describe('servicios', () => {
     expect(errores(ejemploCon([...SERVICIO, 'mensajeWhatsapp'], valor))).toEqual([]);
   });
 
-  test.each<[string, Ruta, string]>([
-    ['en la misma área', ['areas', 'juridica', 'servicios', 1, 'id'], 'familia-y-sucesiones'],
-    ['entre las dos áreas', ['areas', 'contable', 'servicios', 0, 'id'], 'laboral'],
-  ])('rechaza un id repetido %s', (_caso, path, id) => {
+  test('rechaza un id repetido en la misma área', () => {
+    const path = ['areas', 'juridica', 'servicios', 1, 'id'];
+    const id = 'juridica-familia-y-sucesiones';
+
     expect(errores(ejemploCon(path, id))).toEqual([
       { path, message: `Ya hay otro servicio con el identificador "${id}".` },
     ]);
+  });
+
+  test.each<[string, Ruta, string]>([
+    ['jurídico', [...SERVICIO, 'id'], 'juridica-'],
+    ['contable', ['areas', 'contable', 'servicios', 0, 'id'], 'contable-'],
+  ])('exige que el id de un servicio %s empiece con su área', (_caso, path, prefijo) => {
+    expect(errores(ejemploCon(path, 'laboral'))).toEqual([
+      { path, message: `El identificador tiene que empezar con "${prefijo}".` },
+    ]);
+  });
+
+  test('un id con el prefijo de la otra área no vale, así que nunca se repite entre áreas', () => {
+    const path = ['areas', 'contable', 'servicios', 0, 'id'];
+
+    expect(errores(ejemploCon(path, 'juridica-laboral'))).toEqual([
+      { path, message: 'El identificador tiene que empezar con "contable-".' },
+    ]);
+  });
+
+  test.each(['Laboral', 'laboral', 'LABORÁL'])(
+    'rechaza un servicio llamado "%s" si ya hay otro "Laboral" en la misma área',
+    (titulo) => {
+      const path = ['areas', 'juridica', 'servicios', 0, 'titulo'];
+      const repetido = ['areas', 'juridica', 'servicios', 1, 'titulo'];
+
+      expect(errores(ejemploCon(path, titulo))).toEqual([
+        {
+          path: repetido,
+          message: 'Ya hay otro servicio llamado "Laboral" en esta área. Cambiá el título.',
+        },
+      ]);
+    },
+  );
+
+  test('acepta el mismo nombre en las dos áreas', () => {
+    expect(errores(ejemploCon(['areas', 'contable', 'servicios', 0, 'titulo'], 'Laboral'))).toEqual(
+      [],
+    );
   });
 
   test.each(['Con Mayúsculas', 'con_guion_bajo', '-laboral', 'sucesión', ''])(
@@ -166,44 +204,25 @@ describe('profesionales', () => {
     ]);
   });
 
-  test('rechaza un área inexistente', () => {
-    const path = [...PROFESIONAL, 'area'];
+  test.each(['juridica', 'contable'])('exige la profesional del área %s', (area) => {
+    const path = ['profesionales', area];
 
-    expect(errores(ejemploCon(path, 'penal'))).toEqual([
-      { path, message: 'El área tiene que ser jurídica o contable.' },
-    ]);
-  });
-
-  test.each([1, 3])('rechaza %i profesionales', (cantidad) => {
-    const [laura, carolina] = ejemplo.profesionales;
-    const lista = [laura, carolina, { ...carolina, id: 'otra' }].slice(0, cantidad);
-
-    expect(errores(ejemploCon(['profesionales'], lista))).toEqual([
-      { path: ['profesionales'], message: 'Tiene que haber exactamente dos profesionales.' },
-    ]);
-  });
-
-  test('rechaza dos profesionales en la misma área', () => {
-    expect(errores(ejemploCon([...PROFESIONAL, 'area'], 'contable'))).toEqual([
-      {
-        path: ['profesionales'],
-        message: 'Tiene que haber una profesional por área: una jurídica y una contable.',
-      },
-    ]);
-  });
-
-  test('rechaza dos profesionales con el mismo id', () => {
-    expect(errores(ejemploCon([...PROFESIONAL, 'id'], 'carolina-diaz'))).toEqual([
-      {
-        path: ['profesionales'],
-        message: 'Las dos profesionales tienen el mismo identificador.',
-      },
+    expect(errores(ejemploCon(path, undefined))).toEqual([
+      { path, message: 'Falta completar esta sección.' },
     ]);
   });
 });
 
 describe('imágenes', () => {
   const path = ['portada', 'imagen'];
+
+  test('exige también la foto de la portada para el celular', () => {
+    const movil = ['portada', 'imagenMovil'];
+
+    expect(errores(ejemploCon(movil, undefined))).toEqual([
+      { path: movil, message: 'Subí una imagen JPG o PNG.' },
+    ]);
+  });
 
   test('acepta una clave con el uso y un uuid', () => {
     const clave = 'portada/3f2b8c1e-9d4a-4c57-8a36-0e5d7f9b1c22.webp';
@@ -225,6 +244,27 @@ describe('imágenes', () => {
       { path, message: 'La imagen no es válida. Volvé a subirla.' },
     ]);
   });
+});
+
+test.each([
+  ['ausente', undefined, 'Completá la política de privacidad.'],
+  [
+    'guardada como texto plano',
+    'Tus datos se tratan según la ley.',
+    'El texto tiene un formato que el sitio no admite. Usá solo títulos, párrafos, listas, negrita, cursiva y enlaces.',
+  ],
+])('rechaza una política de privacidad %s', (_caso, valor, message) => {
+  const path = ['privacidad', 'texto'];
+
+  expect(errores(ejemploCon(path, valor))).toEqual([{ path, message }]);
+});
+
+test('el error de un aviso legal ausente lo nombra', () => {
+  const path = ['avisoLegal', 'texto'];
+
+  expect(errores(ejemploCon(path, undefined))).toEqual([
+    { path, message: 'Completá el aviso legal.' },
+  ]);
 });
 
 describe('estructura', () => {

@@ -2,8 +2,9 @@
   "portada": {
     "rotulo": "Abogacía · Contabilidad e impuestos",
     "titulo": "Estudio Integral Jurídico-Contable",
-    "bajada": "Resolvemos tus temas legales, contables e impositivos en un solo lugar: una abogada y una asesora impositiva que trabajan tu consulta en conjunto.",
-    "imagen": "hero-luz.jpg"
+    "subtitulo": "Resolvemos tus temas legales, contables e impositivos en un solo lugar: una abogada y una asesora impositiva que trabajan tu consulta en conjunto.",
+    "imagen": "hero-luz.webp",
+    "imagenMovil": "hero-luz-movil.webp"
   },
   "areas": {
     "juridica": {
@@ -11,25 +12,25 @@
       "descripcion": "Te asesoramos y representamos en conflictos familiares, laborales y por siniestros, desde la primera consulta hasta la resolución.",
       "servicios": [
         {
-          "id": "familia-y-sucesiones",
+          "id": "juridica-familia-y-sucesiones",
           "titulo": "Familia y sucesiones",
           "resumenMenu": "Divorcios, alimentos, sucesiones",
           "descripcion": "Divorcios, alimentos, cuidado personal y régimen de comunicación. Iniciamos y seguimos sucesiones y declaratorias de herederos."
         },
         {
-          "id": "laboral",
+          "id": "juridica-laboral",
           "titulo": "Laboral",
           "resumenMenu": "Despidos, liquidaciones, accidentes",
           "descripcion": "Despidos, liquidaciones finales, accidentes de trabajo e intercambio de telegramas, tanto para trabajadores como para empleadores."
         },
         {
-          "id": "siniestros",
+          "id": "juridica-siniestros",
           "titulo": "Siniestros",
           "resumenMenu": "Accidentes de tránsito y daños",
           "descripcion": "Reclamos por accidentes de tránsito y daños ante aseguradoras, en mediación y en sede judicial."
         },
         {
-          "id": "otros-servicios",
+          "id": "juridica-otros-servicios",
           "titulo": "Otros servicios",
           "resumenMenu": "Contratos, cartas documento, mediaciones",
           "descripcion": "Contratos de alquiler, cartas documento, mediaciones y otras consultas civiles. Si no sabés por dónde empezar, contanos tu caso y te orientamos."
@@ -41,37 +42,37 @@
       "descripcion": "Para monotributistas, autónomos y pequeños contribuyentes que quieren tener sus obligaciones ante ARCA y ARBA en orden.",
       "servicios": [
         {
-          "id": "monotributo",
+          "id": "contable-monotributo",
           "titulo": "Monotributo",
           "resumenMenu": "Alta, recategorización y baja",
           "descripcion": "Alta, recategorización semestral, pago mensual y baja. Te ayudamos a elegir la categoría correcta según lo que facturás."
         },
         {
-          "id": "facturacion-electronica",
+          "id": "contable-facturacion-electronica",
           "titulo": "Facturación electrónica",
           "resumenMenu": "Punto de venta y facturas en ARCA",
           "descripcion": "Habilitamos tu punto de venta en ARCA y te mostramos cómo emitir facturas desde la computadora o el celular."
         },
         {
-          "id": "ingresos-brutos",
+          "id": "contable-ingresos-brutos",
           "titulo": "Ingresos Brutos",
           "resumenMenu": "Inscripción y declaraciones en ARBA",
           "descripcion": "Inscripción en ARBA, régimen simplificado o general, y presentación de las declaraciones juradas."
         },
         {
-          "id": "responsables-inscriptos",
+          "id": "contable-responsables-inscriptos",
           "titulo": "Responsables inscriptos",
           "resumenMenu": "IVA y Ganancias",
           "descripcion": "IVA y Ganancias, mensuales y anuales, para quienes superan los topes del monotributo."
         },
         {
-          "id": "ganancias-y-bienes-personales",
+          "id": "contable-ganancias-y-bienes-personales",
           "titulo": "Ganancias y Bienes Personales",
           "resumenMenu": "Declaraciones juradas anuales",
           "descripcion": "Declaraciones juradas anuales de personas humanas. También el formulario F.572 (SIRADIG) si trabajás en relación de dependencia."
         },
         {
-          "id": "consultas-puntuales",
+          "id": "contable-consultas-puntuales",
           "titulo": "Consultas puntuales",
           "resumenMenu": "Una duda o un trámite aislado",
           "descripcion": "Una duda concreta, una intimación de ARCA o ARBA, o un trámite aislado. Lo resolvemos en una consulta."
@@ -85,37 +86,33 @@
     "titulo": "Sobre nosotras",
     "texto": "Somos una abogada y una asesora impositiva que decidimos trabajar juntas porque muchos temas de la vida cotidiana tienen una parte legal y otra impositiva: una sucesión con bienes a declarar, un despido con su liquidación, un alquiler que hay que facturar. Atendemos cada consulta de forma personal y te explicamos cada paso con claridad."
   },
-  "profesionales": [
-    {
-      "id": "laura-fernandez",
+  "profesionales": {
+    "juridica": {
       "nombre": "Dra. Laura Fernández",
       "titulo": "Abogada (UBA)",
       "matriculaOTrayectoria": "Colegio de Abogados, T.º 58 F.º 214",
       "descripcion": "Amplia experiencia en derecho de familia, sucesiones y laboral. Prioriza los acuerdos cuando son posibles y el litigio cuando hace falta.",
-      "foto": "profile.png",
+      "foto": "profile.webp",
       "telefono": "+54 9 221 555-0101",
       "whatsapp": "5492215550101",
-      "email": "juridico@estudiointegral.com.ar",
-      "area": "juridica"
+      "email": "juridico@example.com"
     },
-    {
-      "id": "carolina-diaz",
+    "contable": {
       "nombre": "Carolina Díaz",
       "titulo": "Asesora impositiva",
       "matriculaOTrayectoria": "Años de trabajo en estudios contables",
       "descripcion": "Se formó trabajando en estudios contables y conoce de cerca los trámites ante ARCA y ARBA: monotributo, Ingresos Brutos y facturación electrónica. Te explica cada paso sin vueltas.",
-      "foto": "profile.png",
+      "foto": "profile.webp",
       "telefono": "+54 9 221 555-0102",
       "whatsapp": "5492215550102",
-      "email": "contable@estudiointegral.com.ar",
-      "area": "contable"
+      "email": "contable@example.com"
     }
-  ],
+  },
   "contacto": {
     "texto": "Escribinos y te respondemos dentro de las 48 horas hábiles. La primera respuesta no tiene costo.",
     "horario": "Lunes a viernes de 9 a 18 hs"
   },
-  "pie": {
+  "footer": {
     "descripcion": "Asesoramiento jurídico, contable e impositivo para particulares y pequeños contribuyentes."
   },
   "seo": {
@@ -124,6 +121,166 @@
     "imagen": "hero-luz.jpg"
   },
   "privacidad": {
-    "texto": "Tus datos se tratan según la Ley 25.326. La Agencia de Acceso a la Información Pública es el órgano de control de esa ley."
+    "texto": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            { "type": "text", "text": "Texto provisorio.", "marks": [{ "type": "bold" }] },
+            { "type": "text", "text": " La versión definitiva la redacta la abogada del estudio." }
+          ]
+        },
+        {
+          "type": "heading",
+          "attrs": { "level": 2 },
+          "content": [{ "type": "text", "text": "Marco legal" }]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Tus datos se tratan según la Ley 25.326. El órgano de control de esa ley es la "
+            },
+            {
+              "type": "text",
+              "text": "Agencia de Acceso a la Información Pública",
+              "marks": [
+                { "type": "link", "attrs": { "href": "https://www.argentina.gob.ar/aaip" } }
+              ]
+            },
+            { "type": "text", "text": "." }
+          ]
+        },
+        {
+          "type": "heading",
+          "attrs": { "level": 2 },
+          "content": [{ "type": "text", "text": "Qué va a explicar esta página" }]
+        },
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Quién es responsable de los datos y cómo contactarla."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    { "type": "text", "text": "Qué datos se piden, para qué y por cuánto tiempo." }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [{ "type": "text", "text": "Qué proveedores intervienen." }]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    { "type": "text", "text": "Cómo acceder a los datos, corregirlos o borrarlos." }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "avisoLegal": {
+    "texto": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            { "type": "text", "text": "Texto provisorio.", "marks": [{ "type": "bold" }] },
+            { "type": "text", "text": " La versión definitiva la redacta la abogada del estudio." }
+          ]
+        },
+        {
+          "type": "heading",
+          "attrs": { "level": 2 },
+          "content": [{ "type": "text", "text": "Qué va a explicar esta página" }]
+        },
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Quiénes son las titulares del sitio y cómo contactarlas."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Qué alcance tiene la información publicada en el sitio."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    { "type": "text", "text": "Cómo se pueden usar los textos y las imágenes." }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [{ "type": "text", "text": "Qué ley se aplica." }]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
   }
 }

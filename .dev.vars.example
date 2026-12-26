@@ -1,5 +1,23 @@
+# Clave secreta del widget de Turnstile. Ver docs/implementacion.md.
+# Para probar sin el widget real, la clave de prueba pública de Cloudflare: 1x0000000000000000000000000000000AA
 TURNSTILE_SECRET_KEY=
-EMAIL_API_KEY=
+
+# Envío de las consultas con la API de Gmail. Ver docs/implementacion.md.
+GMAIL_CLIENT_ID=
+GMAIL_CLIENT_SECRET=
+GMAIL_REFRESH_TOKEN=
+# El Gmail que autorizó el token: es el remitente de las consultas.
+GMAIL_SENDER=
+
+# Adónde llega cada consulta, por área. En local, tus casillas de prueba. Por ejemplo:
+# {"juridica":"prueba1@example.com","contable":"prueba2@example.com"}
+CONTACT_EMAILS=
+
+# Nombre de cada usuaria del panel, por mail. Por ejemplo: {"desarrollo@example.com":"Desarrollo"}
+ADMIN_NAMES=
 
 # "true" simula una sesión de Access. Solo funciona en local.
 DEV_AUTH_BYPASS=
+
+# "true" no manda mails: registra solo el área de la consulta. Solo funciona en local.
+DEV_FAKE_EMAIL=
